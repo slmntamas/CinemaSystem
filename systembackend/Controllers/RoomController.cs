@@ -1,0 +1,130 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using systembackend.Models;
+using systembackend.DTOs;
+
+namespace systembackend.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    [Authorize(Roles = "Admin")]
+    public class RoomController : ControllerBase
+    {
+        private readonly CinemaDbContext _context;
+
+        public RoomController(CinemaDbContext context)
+        {
+            _context = context;
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<RoomDto>>> GetRooms()
+        {
+            return await _context.Rooms
+                .OrderBy(r => r.RoomName)
+                .Select(r => new RoomDto
+                {
+                    Id = r.Id,
+                    RoomName = r.RoomName,
+                    TotalRows = r.TotalRows,
+                    TotalColumns = r.TotalColumns,
+                    DefaultCleanupTime = r.DefaultCleanupTime,
+                    IsActive = r.IsActive ?? false,
+                    SeatCount = _context.Seats.Count(s => s.RoomId == r.Id),
+
+                    IsDeletable = !_context.Screenings.Any(s => s.RoomId == r.Id)
+                })
+                .ToListAsync();
+        }
+        
+
+        [HttpPost]
+        public async Task<ActionResult<Room>> CreateRoom([FromBody] RoomCreateDTO dto)
+        {
+            try
+            {
+                var room = new Room
+                {
+                    RoomName = dto.RoomName,
+                    TotalRows = dto.TotalRows,
+                    TotalColumns = dto.TotalColumns,
+                    DefaultCleanupTime = dto.DefaultCleanupTime,
+                    IsActive = true
+                };
+
+                _context.Rooms.Add(room);
+                await _context.SaveChangesAsync();
+
+                for (int row = 1; row <= room.TotalRows; row++)
+                {
+                    for (int col = 1; col <= room.TotalColumns; col++)
+                    {
+                        _context.Seats.Add(new Seat
+                        {
+                            RoomId = room.Id,
+                            SeatTypeId = dto.DefaultSeatTypeId,
+                            RowNumber = row,
+                            SeatNumber = col,
+                            PosX = col,
+                            PosY = row,
+                            IsAvailable = true
+                        });
+                    }
+                }
+
+                await _context.SaveChangesAsync();
+                return Ok(new { message = "Terem és székek sikeresen létrehozva!", roomId = room.Id });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Hiba a terem létrehozásakor: {ex.Message}");
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteRoom(int id)
+        {
+            var room = await _context.Rooms.FindAsync(id);
+            if (room == null) return NotFound();
+
+            bool hasScreenings = await _context.Screenings.AnyAsync(s => s.RoomId == id);
+            if (hasScreenings)
+            {
+                return BadRequest("A terem nem törölhető, mert hivatkoznak rá!");
+            }
+
+            _context.Rooms.Remove(room);
+            await _context.SaveChangesAsync();
+            return Ok(new { message = "Terem és az összes hozzá tartozó szék törölve." });
+        }
+
+        // PATCH: api/Room/5/toggle-active
+        [HttpPatch("{id}/toggle-active")]
+        public async Task<IActionResult> ToggleRoomActive(int id)
+        {
+            var room = await _context.Rooms.FindAsync(id);
+            if (room == null) return NotFound();
+
+            room.IsActive = !(room.IsActive ?? true);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "Terem státusza sikeresen frissítve!", isActive = room.IsActive });
+        }
+
+        [HttpPatch("{id}/cleanup-time")]
+        public async Task<IActionResult> UpdateCleanupTime(int id, [FromBody] int cleanupTime)
+        {
+            var room = await _context.Rooms.FindAsync(id);
+            if (room == null) return NotFound();
+
+            if (cleanupTime < 0 || cleanupTime > 120)
+                return BadRequest("A takarítási idő 0 és 120 perc között lehet!");
+
+            room.DefaultCleanupTime = cleanupTime;
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "Takarítási idő sikeresen frissítve!", defaultCleanupTime = room.DefaultCleanupTime });
+        }
+    }
+}

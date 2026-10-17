@@ -1,0 +1,52 @@
+import axios from 'axios';
+
+const API_URL = 'https://localhost:7221/api/Screening';
+
+const screeningService = {
+    getAllScreenings: async () => {
+        const response = await axios.get(API_URL);
+        return response.data;
+    },
+    createScreening: async (screeningData) => {
+        const formattedData = {
+            movieId: parseInt(screeningData.movieId),
+            roomId: parseInt(screeningData.roomId),
+            startTime: screeningData.startTime,
+            basePrice: parseFloat(screeningData.basePrice),
+            priceMultiplier: parseFloat(screeningData.priceMultiplier),
+            audioLanguageId: parseInt(screeningData.audioLanguageId),
+            subtitleLanguageId: screeningData.subtitleLanguageId ? parseInt(screeningData.subtitleLanguageId) : null
+        };
+
+        const response = await axios.post(API_URL, formattedData);
+        return response.data;
+    },
+    deleteScreening: async (id) => {
+        const response = await axios.delete(`${API_URL}/${id}`);
+        return response.data;
+    },
+    getSeatTypes: async () => {
+        try {
+            const response = await axios.get(`${API_URL}/seat-types`);
+            return response.data;
+        } catch (error) {
+            console.error("Hiba a vetítési típusok lekérésekor:", error);
+            return [];
+        }
+    },
+    getLanguages: async () => {
+        try {
+            const response = await axios.get(`${API_URL}/languages`);
+            return response.data;
+        } catch (error) {
+            console.error("Hiba a nyelvek lekérésekor:", error);
+            return [];
+        }
+    },
+    getByMovie: async (movieId) => {
+        const response = await axios.get(`${API_URL}/movie/${movieId}`);
+        return response.data;
+    },
+};
+
+export default screeningService;

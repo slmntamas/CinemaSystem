@@ -1,0 +1,13 @@
+# .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Titkos és gépfüggő fájlok
+.env
+.env.*
+appsettings.Development.json
+secrets.json
+systembackend/appsettings.json

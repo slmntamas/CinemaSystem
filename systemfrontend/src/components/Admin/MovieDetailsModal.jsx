@@ -1,0 +1,268 @@
+﻿import React, { useState } from 'react';
+import movieService from '../../services/movieService';
+
+const SectionTitle = ({ children }) => (
+    <div className="flex items-center gap-4">
+        <h3 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">{children}</h3>
+        <div className="h-px flex-1 bg-slate-100"></div>
+    </div>
+);
+
+const InfoCard = ({ label, children }) => (
+    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+        <span className="text-[9px] font-black text-slate-400 uppercase block mb-1">{label}</span>
+        {children}
+    </div>
+);
+
+const formatDateTime = (value) =>
+    value ? new Date(value).toLocaleString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+
+const GROUP_ORDER = ['Rendező', 'Színész', 'Producer'];
+
+function MovieDetailsModal({ movie, isOpen, onClose, onUpdate }) {
+    const [localIsActive, setLocalIsActive] = useState(movie?.isActive ?? true);
+    const [submitting, setSubmitting] = useState(false);
+
+    if (!isOpen || !movie) return null;
+
+    const hasChanges = localIsActive !== movie.isActive;
+
+    const handleSaveStatus = async () => {
+        setSubmitting(true);
+        try {
+            await movieService.setMovieActive(movie.id, localIsActive);
+            onUpdate();
+            onClose();
+        } catch (error) {
+            console.error("Hiba a státusz mentésekor:", error);
+            alert("Hiba történt a mentéskor!");
+        } finally {
+            setSubmitting(false);
+        }
+    };
+    const creditGroups = (movie.credits || []).reduce((acc, credit) => {
+        const title = credit.occupation?.title || 'Egyéb';
+        (acc[title] = acc[title] || []).push(credit);
+        return acc;
+    }, {});
+
+    const sortedCreditGroups = Object.entries(creditGroups).sort(([a], [b]) => {
+        const ia = GROUP_ORDER.indexOf(a), ib = GROUP_ORDER.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+
+    return (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[110] flex items-center justify-center p-4 overflow-y-auto leading-relaxed text-left">
+            <div className="bg-white w-full max-w-5xl rounded-[3rem] shadow-2xl overflow-hidden my-auto border border-slate-200">
+
+                {/* FEJLÉC */}
+                <div className="p-8 border-b border-slate-100 bg-slate-50/50 flex flex-wrap justify-between items-center gap-4">
+                    <div>
+                        <h2 className="font-black tracking-tighter text-3xl text-slate-900 uppercase">Film részletei</h2>
+                        <div className="flex flex-wrap gap-4 mt-1">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">DB-ID: {movie.id}</p>
+                            <a href={`https://www.themoviedb.org/movie/${movie.tmdbId}`} target="_blank" rel="noreferrer"
+                                className="text-[10px] font-bold text-blue-500 uppercase tracking-widest hover:underline">
+                                TMDB-ID: {movie.tmdbId}
+                            </a>
+                            {movie.imdbId && (
+                                <a href={`https://www.imdb.com/title/${movie.imdbId}`} target="_blank" rel="noreferrer"
+                                    className="text-[10px] font-bold text-amber-500 uppercase tracking-widest hover:underline">
+                                    IMDb: {movie.imdbId}
+                                </a>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                        <div className="bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner">
+                            <button
+                                type="button"
+                                onClick={() => setLocalIsActive(true)}
+                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${localIsActive
+                                    ? 'bg-white text-emerald-600 shadow-md'
+                                    : 'text-slate-500 hover:text-slate-900'
+                                    }`}
+                            >
+                                Aktív
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setLocalIsActive(false)}
+                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${!localIsActive
+                                    ? 'bg-white text-red-600 shadow-md'
+                                    : 'text-slate-500 hover:text-slate-900'
+                                    }`}
+                            >
+                                Inaktív
+                            </button>
+                        </div>
+
+                        <button
+                            disabled={submitting || !hasChanges}
+                            onClick={handleSaveStatus}
+                            className="px-6 py-3 bg-blue-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            {submitting ? "Mentés..." : "Mentés"}
+                        </button>
+
+                        <button
+                            onClick={onClose}
+                            className="w-12 h-12 flex items-center justify-center rounded-2xl bg-white shadow-sm border border-slate-100 text-slate-400 hover:text-red-500 hover:border-red-100 transition-all font-bold text-xl"
+                        >
+                            ✕
+                        </button>
+                    </div>
+                </div>
+
+                {/* HÁTTÉRKÉP BANNER */}
+                {movie.backdropUrl && (
+                    <div className="relative h-48 overflow-hidden bg-slate-900">
+                        <img src={movie.backdropUrl} alt="" className="w-full h-full object-cover opacity-70" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent"></div>
+                    </div>
+                )}
+
+                {/* TARTALOM */}
+                <div className="p-10 space-y-12">
+                    <div className="flex flex-col lg:flex-row gap-12">
+
+                        {/* BAL OLDAL */}
+                        <div className="w-full lg:w-72 space-y-8 flex-shrink-0">
+                            <div className="relative group">
+                                <img src={movie.posterUrl} className="w-full rounded-[2.5rem] shadow-2xl border-4 border-white transition-transform group-hover:scale-[1.02]" alt="" />
+                                {!movie.posterUrl && <div className="absolute inset-0 bg-slate-100 rounded-[2.5rem] flex items-center justify-center text-slate-300 font-bold">Nincs kép</div>}
+                            </div>
+
+                            {/* RENDSZERADATOK */}
+                            <div className="bg-slate-50 p-8 rounded-[2.5rem] border border-slate-100 space-y-5">
+                                <div>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] block mb-1 ml-1">Importálva</label>
+                                    <p className="text-xs font-black text-slate-700 ml-1">{formatDateTime(movie.createdAt)}</p>
+                                </div>
+                                <div>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] block mb-1 ml-1">Utoljára módosítva</label>
+                                    <p className="text-xs font-black text-slate-700 ml-1">{formatDateTime(movie.updatedAt)}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* JOBB OLDAL */}
+                        <div className="flex-1 space-y-10">
+
+                            {/* CÍMEK */}
+                            <section className="space-y-4">
+                                <div>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Magyar megjelenítendő cím</label>
+                                    <h3 className="text-4xl font-black tracking-tighter uppercase text-slate-900 leading-tight">{movie.title}</h3>
+                                </div>
+                                <div>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Eredeti (TMDB) cím</label>
+                                    <p className="text-lg font-bold text-slate-400">{movie.originalTitle || '—'}</p>
+                                </div>
+                            </section>
+
+                            {/* SZINOPSZIS */}
+                            <section className="space-y-4">
+                                <SectionTitle>Szinopszis / Leírás</SectionTitle>
+                                <p className="w-full text-sm font-medium leading-relaxed p-6 rounded-[2rem] bg-slate-50 text-slate-600">
+                                    {movie.movieDescription || <span className="text-slate-300 italic">Nincs magyar leírás feltöltve...</span>}
+                                </p>
+                            </section>
+
+                            {/* STÁB (munkakör szerint csoportosítva) */}
+                            <section className="space-y-4">
+                                <SectionTitle>Szereplők és stáb</SectionTitle>
+                                {sortedCreditGroups.length > 0 ? (
+                                    <div className="grid md:grid-cols-2 gap-8">
+                                        {sortedCreditGroups.map(([occupation, credits]) => (
+                                            <div key={occupation} className="space-y-3">
+                                                <p className="text-[10px] font-black text-blue-500 uppercase tracking-widest">
+                                                    {occupation} ({credits.length})
+                                                </p>
+                                                <div className="flex flex-wrap gap-x-4 gap-y-2">
+                                                    {credits.map(credit => (
+                                                        <span key={`${credit.personalId}-${credit.occupationId}`} className="text-[11px] font-black text-slate-700 uppercase leading-none">
+                                                            {credit.personal?.fullName || "Ismeretlen"}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-[10px] font-bold text-slate-300 uppercase italic">Nincs betöltve szereplőgárda</p>
+                                )}
+                            </section>
+
+                            {/* TECHNIKAI ADATOK */}
+                            <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <InfoCard label="Hossz">
+                                    <div className="flex items-end gap-1">
+                                        <span className="font-black text-slate-800">{movie.durationMinutes || 0}</span>
+                                        <span className="text-[10px] font-bold text-slate-400 mb-0.5">PERC</span>
+                                    </div>
+                                </InfoCard>
+
+                                <InfoCard label="Kiadás éve">
+                                    <p className="font-black text-slate-800">{movie.releaseDate?.split('-')[0] || 'N/A'}</p>
+                                </InfoCard>
+
+                                <InfoCard label="Értékelés">
+                                    <span className="font-black text-slate-800"> {Number(movie.voteAverage || 0).toFixed(1)}</span>
+                                </InfoCard>
+
+                                <InfoCard label="Nyelv">
+                                    <span className="font-black text-slate-800 uppercase text-sm">
+                                        {movie.originalLanguage?.isoCode || '?'}
+                                    </span>
+                                </InfoCard>
+
+                                <InfoCard label="Korhatár">
+                                    <div className="w-8 h-8 rounded-full border-2 border-red-600 flex items-center justify-center text-red-600 font-black text-xs">
+                                        {movie.ageRating}
+                                    </div>
+                                </InfoCard>
+
+                                <InfoCard label="Szavazatok">
+                                    <p className="font-black text-slate-800">{(movie.voteCount ?? 0).toLocaleString('hu-HU')}</p>
+                                </InfoCard>
+
+                                <InfoCard label="Népszerűség">
+                                    <p className="font-black text-slate-800">{Number(movie.popularity || 0).toFixed(1)}</p>
+                                </InfoCard>
+
+                                <InfoCard label="Stúdió">
+                                    <p className="font-black text-slate-800 text-xs uppercase leading-tight">{movie.studio?.name || 'N/A'}</p>
+                                </InfoCard>
+                            </section>
+
+                            
+
+                            {/* MŰFAJOK */}
+                            <section className="space-y-4">
+                                <SectionTitle>Műfajok</SectionTitle>
+                                <div className="flex flex-wrap gap-2">
+                                    {movie.genres?.length > 0 ? (
+                                        movie.genres.map(g => (
+                                            <span key={g.id} className="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-black uppercase tracking-tighter border border-slate-200">
+                                                {g.type}
+                                            </span>
+                                        ))
+                                    ) : (
+                                        <p className="text-[10px] font-bold text-slate-300 uppercase italic">Nincs megadva műfaj</p>
+                                    )}
+                                </div>
+                            </section>
+
+                            
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default MovieDetailsModal;

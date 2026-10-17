@@ -1,0 +1,165 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using systembackend.Models;
+using systembackend.DTOs;
+
+namespace systembackend.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    [Authorize(Roles = "Admin")]
+    public class ScreeningController : ControllerBase
+    {
+        private readonly CinemaDbContext _context;
+
+        public ScreeningController(CinemaDbContext context)
+        {
+            _context = context;
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<object>>> GetScreenings()
+        {
+            return await _context.Screenings
+                .Include(s => s.Movie)
+                .Include(s => s.Room)
+                .Select(s => new {
+                    s.Id,
+                    s.RoomId,
+                    MovieTitle = s.Movie.Title,
+                    RoomName = s.Room.RoomName,
+                    s.StartTime,
+                    s.BasePrice,
+                    s.PriceMultiplier,
+                    DurationMinutes = s.Movie.DurationMinutes,
+                    CleanupMinutes = s.Room.DefaultCleanupTime
+                })
+                .OrderBy(s => s.StartTime)
+                .ToListAsync();
+        }
+        // GET: api/Screening/movie/5
+        [AllowAnonymous]
+        [HttpGet("movie/{movieId}")]
+        public async Task<ActionResult<IEnumerable<object>>> GetScreeningsByMovie(int movieId)
+        {
+            var now = DateTime.Now;
+
+            var list = await _context.Screenings
+                .Where(s => s.MovieId == movieId
+                         && s.StartTime > now
+                         && s.Movie.IsActive == true
+                         && s.Room.IsActive == true)
+                .OrderBy(s => s.StartTime)
+                .Select(s => new
+                {
+                    s.Id,
+                    s.StartTime,
+                    RoomName = s.Room.RoomName,
+                    Price = s.BasePrice * s.PriceMultiplier,
+                    AudioLanguage = s.AudioLanguage.Name,
+                    SubtitleLanguage = s.SubtitleLanguage != null ? s.SubtitleLanguage.Name : null
+                })
+                .ToListAsync();
+
+            return Ok(list);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateScreening([FromBody] ScreeningCreateDto dto)
+        {
+            if (dto == null) return BadRequest("Érvénytelen adatok.");
+
+            try
+            {
+                var movie = await _context.Movies.FindAsync(dto.MovieId);
+                if (movie == null) return NotFound("A film nem található.");
+                if (movie.IsActive != true)
+                    return BadRequest("Inaktív filmre nem írható ki vetítés!");
+
+                var room = await _context.Rooms.FindAsync(dto.RoomId);
+                if (room == null) return NotFound("A terem nem található.");
+
+                // Ütközésvizsgálat
+                var newStart = dto.StartTime;
+                var newEnd = newStart.AddMinutes(movie.DurationMinutes + room.DefaultCleanupTime);
+
+                var candidates = await _context.Screenings
+                    .Include(s => s.Movie)
+                    .Where(s => s.RoomId == dto.RoomId
+                             && s.StartTime < newEnd
+                             && s.StartTime > newStart.AddHours(-24))
+                    .ToListAsync();
+
+                var conflict = candidates.FirstOrDefault(s =>
+                    s.StartTime.AddMinutes((s.Movie?.DurationMinutes ?? 0) + room.DefaultCleanupTime) > newStart);
+
+                if (conflict != null)
+                {
+                    var freeFrom = conflict.StartTime.AddMinutes((conflict.Movie?.DurationMinutes ?? 0) + room.DefaultCleanupTime);
+                    return Conflict($"{newStart:yyyy. MM. dd. HH:mm} – ütközés: a(z) {room.RoomName} terem foglalt " +
+                                    $"({conflict.Movie?.Title}, {conflict.StartTime:HH:mm}), legkorábban {freeFrom:HH:mm}-tól szabad.");
+                }
+
+                var newScreening = new Screening
+                {
+                    MovieId = dto.MovieId,
+                    RoomId = dto.RoomId,
+                    StartTime = dto.StartTime,
+                    BasePrice = dto.BasePrice,
+                    PriceMultiplier = dto.PriceMultiplier,
+                    AudioLanguageId = dto.AudioLanguageId,
+                    SubtitleLanguageId = dto.SubtitleLanguageId
+                };
+
+                _context.Screenings.Add(newScreening);
+                await _context.SaveChangesAsync();
+
+                return Ok(new { message = "Vetítés sikeresen rögzítve!", id = newScreening.Id });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Belső szerverhiba: {ex.Message}");
+            }
+        }
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteScreening(int id)
+        {
+            var screening = await _context.Screenings.FindAsync(id);
+            if (screening == null) return NotFound("A vetítés nem található.");
+
+            try
+            {
+                _context.Screenings.Remove(screening);
+                await _context.SaveChangesAsync();
+                return Ok(new { message = "Vetítés sikeresen törölve." });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Hiba a törlés során: {ex.Message}");
+            }
+        }
+
+        [HttpGet("seat-types")]
+        public async Task<ActionResult<IEnumerable<object>>> GetScreeningSeatTypes()
+        {
+            var types = await _context.SeatTypes
+                .Select(st => new {
+                    id = st.Id,
+                    typeName = st.TypeName,
+                    multiplier = st.Multiplier
+                })
+                .ToListAsync();
+            return Ok(types);
+        }
+
+        [HttpGet("languages")]
+        public async Task<ActionResult<IEnumerable<object>>> GetLanguages()
+        {
+            var languages = await _context.Languages
+                .Select(l => new { l.Id, l.Name, l.IsoCode })
+                .ToListAsync();
+            return Ok(languages);
+        }
+    }
+}

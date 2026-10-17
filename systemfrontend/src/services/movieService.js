@@ -1,0 +1,44 @@
+import axios from 'axios';
+
+const API_URL = 'https://localhost:7221/api';
+
+const movieService = {
+    getAllMovies: async () => {
+        try {
+            const response = await axios.get(`${API_URL}/Movie`);
+            return response.data;
+        } catch (error) {
+            console.error("Hiba a filmek lekérésekor:", error);
+            throw error;
+        }
+    },
+
+    getMovieById: async (id) => {
+        const response = await axios.get(`${API_URL}/Movie/${id}`);
+        return response.data;
+    },
+
+    searchTmdb: async (query) => {
+        const response = await axios.get(`${API_URL}/Movie/tmdb/search?query=${query}`);
+        return response.data;
+    },
+
+    importMovie: async (tmdbId) => {
+        const response = await axios.post(`${API_URL}/Movie/import/${tmdbId}`);
+        return response.data;
+    },
+
+    getTmdbDetails: async (tmdbId) => {
+        const response = await axios.get(`${API_URL}/Movie/tmdb/details/${tmdbId}`);
+        return response.data;
+    },
+
+    setMovieActive: async (id, isActive) => {
+        const response = await axios.patch(`${API_URL}/Movie/${id}/active`, isActive, {
+            headers: { 'Content-Type': 'application/json' }
+        });
+        return response.data;
+    }
+};
+
+export default movieService;
