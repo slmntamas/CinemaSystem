@@ -33,10 +33,8 @@ const movieService = {
         return response.data;
     },
 
-    setMovieActive: async (id, isActive) => {
-        const response = await axios.patch(`${API_URL}/Movie/${id}/active`, isActive, {
-            headers: { 'Content-Type': 'application/json' }
-        });
+    setMovieStatus: async (id, isActive, showStatus) => {
+        const response = await axios.patch(`${API_URL}/Movie/${id}/status`, { isActive, showStatus });
         return response.data;
     }
 };

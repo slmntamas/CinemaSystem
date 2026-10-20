@@ -21,21 +21,32 @@ const formatDateTime = (value) =>
 const GROUP_ORDER = ['Rendező', 'Színész', 'Producer'];
 
 function MovieDetailsModal({ movie, isOpen, onClose, onUpdate }) {
-    const [localIsActive, setLocalIsActive] = useState(movie?.isActive ?? true);
+    const [localIsActive, setLocalIsActive] = useState(movie?.isActive ?? false);
+    const [localShowStatus, setLocalShowStatus] = useState(movie?.showStatus ?? 'Draft');
     const [submitting, setSubmitting] = useState(false);
 
     if (!isOpen || !movie) return null;
 
-    const hasChanges = localIsActive !== movie.isActive;
+    const hasChanges = localIsActive !== movie.isActive || localShowStatus !== movie.showStatus;
+
+    const activate = () => {
+        setLocalIsActive(true);
+        setLocalShowStatus(movie.isActive ? movie.showStatus : 'Draft');
+    };
+
+    const deactivate = () => {
+        setLocalIsActive(false);
+        setLocalShowStatus('Draft');
+    };
 
     const handleSaveStatus = async () => {
         setSubmitting(true);
         try {
-            await movieService.setMovieActive(movie.id, localIsActive);
+            await movieService.setMovieStatus(movie.id, localIsActive, localShowStatus);
             onUpdate();
             onClose();
         } catch (error) {
-            console.error("Hiba a státusz mentésekor:", error);
+            console.error("Hiba az állapot mentésekor:", error);
             alert("Hiba történt a mentéskor!");
         } finally {
             setSubmitting(false);
@@ -79,7 +90,7 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate }) {
                         <div className="bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner">
                             <button
                                 type="button"
-                                onClick={() => setLocalIsActive(true)}
+                                onClick={activate}
                                 className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${localIsActive
                                     ? 'bg-white text-emerald-600 shadow-md'
                                     : 'text-slate-500 hover:text-slate-900'
@@ -89,7 +100,7 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate }) {
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setLocalIsActive(false)}
+                                onClick={deactivate}
                                 className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${!localIsActive
                                     ? 'bg-white text-red-600 shadow-md'
                                     : 'text-slate-500 hover:text-slate-900'
@@ -97,6 +108,26 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate }) {
                             >
                                 Inaktív
                             </button>
+                        </div>
+
+                        <div className={`bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner ${!localIsActive ? 'opacity-40 pointer-events-none' : ''}`}>
+                            {[
+                                ['Draft', 'Előkészítés', 'text-blue-600'],
+                                ['ComingSoon', 'Hamarosan', 'text-amber-600'],
+                                ['NowShowing', 'Műsoron', 'text-emerald-600']
+                            ].map(([value, label, color]) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    onClick={() => setLocalShowStatus(value)}
+                                    className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${localShowStatus === value
+                                        ? `bg-white ${color} shadow-md`
+                                        : 'text-slate-500 hover:text-slate-900'
+                                        }`}
+                                >
+                                    {label}
+                                </button>
+                            ))}
                         </div>
 
                         <button

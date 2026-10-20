@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using systembackend.Models;
+using systembackend.Services;
 using systembackend.DTOs;
 
 namespace systembackend.Controllers
@@ -49,6 +50,7 @@ namespace systembackend.Controllers
                 .Where(s => s.MovieId == movieId
                          && s.StartTime > now
                          && s.Movie.IsActive == true
+                         && s.Movie.InternalNote != MovieShowStatus.Draft
                          && s.Room.IsActive == true)
                 .OrderBy(s => s.StartTime)
                 .Select(s => new
@@ -99,6 +101,12 @@ namespace systembackend.Controllers
                     var freeFrom = conflict.StartTime.AddMinutes((conflict.Movie?.DurationMinutes ?? 0) + room.DefaultCleanupTime);
                     return Conflict($"{newStart:yyyy. MM. dd. HH:mm} – ütközés: a(z) {room.RoomName} terem foglalt " +
                                     $"({conflict.Movie?.Title}, {conflict.StartTime:HH:mm}), legkorábban {freeFrom:HH:mm}-tól szabad.");
+                }
+
+                if (movie.InternalNote != MovieShowStatus.NowShowing)
+                {
+                    movie.InternalNote = MovieShowStatus.NowShowing;
+                    movie.UpdatedAt = DateTime.Now;
                 }
 
                 var newScreening = new Screening

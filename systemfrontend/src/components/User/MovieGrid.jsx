@@ -22,7 +22,7 @@ function MovieGrid({ movies, loading, emptyText }) {
 
     return (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 animate-in fade-in duration-500">
-            {movies.map(movie => <MovieCard key={movie.id} movie={movie} />)}
+            {movies.map(movie => <MovieCard key={movie.id} movie={movie} soon={movie.showStatus === 'ComingSoon'} />)}
         </div>
     );
 }

@@ -47,7 +47,7 @@ function MovieDetailPage() {
         );
     }
 
-    if (notFound || !movie || !movie.isActive) {
+    if (notFound || !movie || !movie.isActive || movie.showStatus === 'Draft') {
         return (
             <div className="py-40 text-center space-y-4">
                 <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] italic">A film nem található.</p>
@@ -141,7 +141,9 @@ function MovieDetailPage() {
 
                 {Object.keys(days).length === 0 ? (
                     <div className="py-16 text-center bg-white rounded-[2.5rem] border border-dashed border-slate-200">
-                        <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] italic">Jelenleg nincs kiírt vetítés erre a filmre.</p>
+                        <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] italic">
+                            {movie.showStatus === 'ComingSoon' ? 'Hamarosan érkezik.' : 'Jelenleg nincs kiírt vetítés erre a filmre.'}
+                        </p>
                     </div>
                 ) : (
                     <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm divide-y divide-slate-50 overflow-hidden">

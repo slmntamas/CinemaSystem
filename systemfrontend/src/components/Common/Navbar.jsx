@@ -20,7 +20,7 @@ function Navbar() {
             </Link>
 
             <div className="flex items-center gap-8">
-                <NavLink to="/" end className={linkClass}>Műsoron</NavLink>
+                <NavLink to="/" end className={linkClass}>Kezdőlap</NavLink>
                 <NavLink to="/filmek" className={linkClass}>Filmek</NavLink>
             </div>
 

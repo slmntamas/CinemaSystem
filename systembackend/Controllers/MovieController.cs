@@ -64,13 +64,15 @@ namespace systembackend.Controllers
             }
         }
 
-        // GET: api/Movie
+        // GET: api/Movie (publikus; a nem admin hívó az inaktív és Előkészítés filmeket nem kapja meg)
         [HttpGet]
         public async Task<IActionResult> GetMovies()
         {
             try
             {
                 var now = DateTime.Now;
+                var isAdmin = User.IsInRole("Admin");
+
                 var rows = await _context.Movies
                     .OrderByDescending(m => m.ReleaseDate)
                     .Select(m => new
@@ -99,6 +101,7 @@ namespace systembackend.Controllers
                             GenreNames = m.Genres.Select(g => g.Type).ToList()
                         },
                         RawPoster = m.PosterUrl,
+                        RawNote = m.InternalNote,
                         VoteCount = m.VoteCount,
                         DirectorCount = m.Credits.Count(c => c.Occupation.Title == "Rendező"),
                         ActorCount = m.Credits.Count(c => c.Occupation.Title == "Színész")
@@ -107,8 +110,9 @@ namespace systembackend.Controllers
 
                 var movies = rows.Select(r =>
                 {
-                    var missing = new List<string>();
+                    r.Dto.ShowStatus = MovieShowStatus.Resolve(r.RawNote, r.Dto.UpcomingScreeningCount);
 
+                    var missing = new List<string>();
                     if (string.IsNullOrWhiteSpace(r.RawPoster) || r.RawPoster == ImageBaseUrl) missing.Add("Poszter");
                     if (string.IsNullOrWhiteSpace(r.Dto.Title)) missing.Add("Cím");
                     if (string.IsNullOrWhiteSpace(r.Dto.OriginalTitle)) missing.Add("Eredeti cím");
@@ -120,9 +124,11 @@ namespace systembackend.Controllers
                     if (r.ActorCount == 0) missing.Add("Szereplők");
                     if (r.Dto.OriginalLanguageId == null) missing.Add("Nyelv");
 
-                    r.Dto.MissingFields = missing;
+                    r.Dto.MissingFields = isAdmin ? missing : new List<string>();
                     return r.Dto;
-                }).ToList();
+                })
+                .Where(d => isAdmin || (d.IsActive && d.ShowStatus != MovieShowStatus.Draft))
+                .ToList();
 
                 return Ok(movies);
             }
@@ -132,11 +138,12 @@ namespace systembackend.Controllers
             }
         }
 
-        // GET: api/Movie/5
+        // GET: api/Movie/5 (publikus; inaktív vagy Előkészítés filmet csak az admin lát)
         [HttpGet("{id}")]
         public async Task<IActionResult> GetMovie(int id)
         {
             var movie = await _context.Movies
+                .AsNoTracking()
                 .Include(m => m.Genres)
                 .Include(m => m.Studio)
                 .Include(m => m.OriginalLanguage)
@@ -147,23 +154,61 @@ namespace systembackend.Controllers
             if (movie == null)
                 return NotFound("A film nem található.");
 
-            movie.InternalNote = null;   // ÚJ: belső megjegyzés ne menjen ki a publikus oldalra
+            var upcoming = await _context.Screenings.CountAsync(s => s.MovieId == id && s.StartTime > DateTime.Now);
+            var showStatus = MovieShowStatus.Resolve(movie.InternalNote, upcoming);
+
+            if (!User.IsInRole("Admin") && (movie.IsActive != true || showStatus == MovieShowStatus.Draft))
+                return NotFound("A film nem található.");
+
             FixUrls(movie);
-            return Ok(movie);
+
+            // Az InternalNote szándékosan nincs a válaszban
+            return Ok(new
+            {
+                movie.Id,
+                movie.TmdbId,
+                movie.ImdbId,
+                movie.Title,
+                movie.OriginalTitle,
+                movie.MovieDescription,
+                movie.ReleaseDate,
+                movie.DurationMinutes,
+                movie.AgeRating,
+                movie.PosterUrl,
+                movie.BackdropUrl,
+                movie.VoteAverage,
+                movie.VoteCount,
+                movie.Popularity,
+                movie.CreatedAt,
+                movie.UpdatedAt,
+                movie.IsActive,
+                movie.OriginalLanguageId,
+                movie.Studio,
+                movie.OriginalLanguage,
+                movie.Genres,
+                movie.Credits,
+                ShowStatus = showStatus
+            });
         }
-        // PATCH: api/Movie/5/active
+
+        // PATCH: api/Movie/5/status
         [Authorize(Roles = "Admin")]
-        [HttpPatch("{id}/active")]
-        public async Task<IActionResult> SetMovieActive(int id, [FromBody] bool isActive)
+        [HttpPatch("{id}/status")]
+        public async Task<IActionResult> SetMovieStatus(int id, [FromBody] MovieStatusRequest request)
         {
+            if (!MovieShowStatus.IsValid(request.ShowStatus))
+                return BadRequest("Érvénytelen állapot.");
+
             var movie = await _context.Movies.FindAsync(id);
             if (movie == null) return NotFound("A film nem található.");
 
-            movie.IsActive = isActive;
+            movie.IsActive = request.IsActive;
+            // Inaktív filmnél mindig Előkészítés: az újraaktivált film sosem lesz véletlenül publikus
+            movie.InternalNote = request.IsActive ? request.ShowStatus : MovieShowStatus.Draft;
             movie.UpdatedAt = DateTime.Now;
             await _context.SaveChangesAsync();
 
-            return Ok(new { message = "Film státusza sikeresen frissítve!", isActive = movie.IsActive });
+            return Ok(new { message = "Film állapota sikeresen frissítve!" });
         }
 
         [Authorize(Roles = "Admin")]

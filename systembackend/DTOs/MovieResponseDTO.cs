@@ -19,6 +19,7 @@
         public DateTime? UpdatedAt { get; set; }
 
         public List<string> GenreNames { get; set; } = new();
+        public string ShowStatus { get; set; } = "Draft";
         public List<string> MissingFields { get; set; } = new();
     }
 }

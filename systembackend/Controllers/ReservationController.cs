@@ -2,6 +2,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using systembackend.Models;
+using systembackend.DTOs;
+using systembackend.Services;
 
 namespace systembackend.Controllers
 {
@@ -41,6 +43,7 @@ namespace systembackend.Controllers
                     s.PriceMultiplier,
                     MovieTitle = s.Movie.Title,
                     MovieActive = s.Movie.IsActive,
+                    MovieNote = s.Movie.InternalNote,
                     RoomName = s.Room.RoomName,
                     RoomActive = s.Room.IsActive,
                     s.Room.TotalRows,
@@ -52,7 +55,7 @@ namespace systembackend.Controllers
 
             if (screening == null) return NotFound("A vetítés nem található.");
             if (screening.StartTime <= now) return BadRequest("Erre a vetítésre már nem lehet jegyet foglalni.");
-            if (screening.MovieActive != true || screening.RoomActive != true)
+            if (screening.MovieActive != true || screening.RoomActive != true || screening.MovieNote == MovieShowStatus.Draft)
                 return BadRequest("Ez a vetítés jelenleg nem foglalható.");
 
             var seats = await _context.Seats
@@ -71,7 +74,6 @@ namespace systembackend.Controllers
                 })
                 .ToListAsync();
 
-            // Véglegesített vagy még le nem járt foglalások
             var reservations = await _context.ReservedSeats
                 .Where(r => r.ScreeningId == screeningId && (r.IsConfirmed == true || r.ExpiresAt > now))
                 .Select(r => new { r.SeatId, r.UserId, r.IsConfirmed, r.ExpiresAt })
@@ -145,16 +147,14 @@ namespace systembackend.Controllers
 
             if (screening == null) return NotFound("A vetítés nem található.");
             if (screening.StartTime <= now) return BadRequest("Erre a vetítésre már nem lehet jegyet foglalni.");
-            if (screening.Movie?.IsActive != true || screening.Room?.IsActive != true)
+            if (screening.Movie?.IsActive != true || screening.Room?.IsActive != true || screening.Movie.InternalNote == MovieShowStatus.Draft)
                 return BadRequest("Ez a vetítés jelenleg nem foglalható.");
 
-            // A székek ehhez a teremhez tartoznak és elérhetők
             var validSeatCount = await _context.Seats
                 .CountAsync(s => s.RoomId == screening.RoomId && seatIds.Contains(s.Id) && s.IsAvailable != false);
             if (validSeatCount != seatIds.Count)
                 return BadRequest("A kiválasztott székek közül legalább egy nem elérhető.");
 
-            // Saját korábbi és lejárt, meg nem erősített foglalások (ezeket cseréljük)
             var stale = await _context.ReservedSeats
                 .Where(r => r.ScreeningId == screeningId
                          && r.IsConfirmed != true
@@ -219,10 +219,5 @@ namespace systembackend.Controllers
 
             return Ok(new { message = "Foglalás visszavonva." });
         }
-    }
-
-    public class HoldRequest
-    {
-        public List<int> SeatIds { get; set; } = new();
     }
 }

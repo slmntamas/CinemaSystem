@@ -120,7 +120,8 @@ namespace systembackend.Services
                 Popularity = (decimal)root.GetProperty("popularity").GetDouble(),
                 OriginalLanguageId = dbLang.Id,
                 StudioId = studioId,
-                IsActive = true,
+                IsActive = false,
+                InternalNote = MovieShowStatus.Draft,
                 Genres = new List<Genre>(),
                 CreatedAt = DateTime.Now,
                 UpdatedAt = DateTime.Now

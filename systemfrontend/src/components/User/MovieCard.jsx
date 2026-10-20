@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 
-const MovieCard = ({ movie }) => {
+const MovieCard = ({ movie, soon = false }) => {
     const isNew = useMemo(() => {
         const fourteenDaysAgo = new Date();
         fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
@@ -25,7 +25,7 @@ const MovieCard = ({ movie }) => {
                 )}
 
                 <div className="absolute top-4 left-4 flex flex-col gap-2">
-                    {isNew && (
+                    {isNew && !soon && (
                         <span className="bg-amber-400 text-slate-950 text-[8px] font-black px-3 py-1 rounded-full uppercase tracking-widest shadow-lg">
                             Premier
                         </span>
@@ -50,15 +50,21 @@ const MovieCard = ({ movie }) => {
                     {movie.genreNames?.join(' • ') || 'Műfaj ismeretlen'}
                 </p>
 
-                <div className="pt-2 flex items-center gap-2 text-slate-400">
-                    <span className="text-[10px] font-black uppercase">{movie.durationMinutes} perc</span>
-                    <span className="w-1 h-1 bg-slate-200 rounded-full"></span>
-                    <span className="text-[10px] font-black uppercase">{movie.releaseDate?.split('-')[0]}</span>
-                </div>
+                {soon ? (
+                    <p className="pt-2 text-[9px] font-black uppercase tracking-widest text-amber-600">Hamarosan érkezik</p>
+                ) : (
+                    <>
+                        <div className="pt-2 flex items-center gap-2 text-slate-400">
+                            <span className="text-[10px] font-black uppercase">{movie.durationMinutes} perc</span>
+                            <span className="w-1 h-1 bg-slate-200 rounded-full"></span>
+                            <span className="text-[10px] font-black uppercase">{movie.releaseDate?.split('-')[0]}</span>
+                        </div>
 
-                <p className={`text-[9px] font-black uppercase tracking-widest ${movie.upcomingScreeningCount > 0 ? 'text-emerald-600' : 'text-slate-300'}`}>
-                    {movie.upcomingScreeningCount > 0 ? `${movie.upcomingScreeningCount} vetítés` : 'Nincs kiírt vetítés'}
-                </p>
+                        <p className={`text-[9px] font-black uppercase tracking-widest ${movie.upcomingScreeningCount > 0 ? 'text-emerald-600' : 'text-slate-300'}`}>
+                            {movie.upcomingScreeningCount > 0 ? `${movie.upcomingScreeningCount} vetítés` : 'Nincs kiírt vetítés'}
+                        </p>
+                    </>
+                )}
             </div>
         </Link>
     );

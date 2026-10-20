@@ -22,7 +22,7 @@ function MoviesPage() {
         const fetchMovies = async () => {
             try {
                 const data = await movieService.getAllMovies();
-                setMovies(data.filter(m => m.isActive));
+                setMovies(data.filter(m => m.isActive && m.showStatus !== 'Draft'));
             } catch (err) {
                 console.error("Hiba a filmek betöltésekor:", err);
             } finally {
