@@ -1,10 +1,9 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthProvider';
 import { useAuth } from './context/AuthContext';
 
 import Sidebar from './components/Common/Sidebar';
 import Navbar from './components/Common/Navbar';
-
 
 import Home from './pages/User/Home';
 import MoviesPage from './pages/User/MoviesPage';
@@ -16,6 +15,7 @@ import MovieHub from './pages/Admin/MovieHub';
 import AdminPage from './pages/Admin/AdminPage';
 import ScreeningPage from './pages/Admin/ScreeningPage';
 import HallsPage from './pages/Admin/HallsPage';
+import BookingPage from './pages/User/BookingPage';
 
 // --- LAYOUTOK ---
 const UserLayout = () => (
@@ -29,6 +29,14 @@ const UserLayout = () => (
         </footer>
     </div>
 );
+
+const RequireAuth = () => {
+    const { user } = useAuth();
+    const location = useLocation();
+
+    if (!user?.token) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    return <Outlet />;
+};
 
 const AdminLayout = () => {
     const { user } = useAuth();
@@ -56,11 +64,9 @@ function App() {
                         <Route path="/" element={<Home />} />
                         <Route path="/filmek" element={<MoviesPage />} />
                         <Route path="/film/:id" element={<MovieDetailPage />} />
-                        <Route path="/foglalas/:screeningId" element={
-                            <div className="p-20 text-center font-black opacity-20 uppercase tracking-widest">
-                                Jegyfoglalás fejlesztés alatt
-                            </div>
-                        } />
+                        <Route element={<RequireAuth />}>
+                            <Route path="/foglalas/:screeningId" element={<BookingPage />} />
+                        </Route>
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/regisztracio" element={<RegisterPage />} />
                     </Route>

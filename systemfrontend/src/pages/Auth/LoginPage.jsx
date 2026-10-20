@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import authService from '../../services/authService';
 
@@ -9,6 +9,7 @@ function LoginPage() {
     const [error, setError] = useState('');
     const { login } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -17,7 +18,7 @@ function LoginPage() {
         try {
             const data = await authService.login(email, password);
             login(data);
-            navigate(data.role === 'Admin' ? '/admin' : '/');
+            navigate(data.role === 'Admin' ? '/admin' : (location.state?.from || '/'));
         } catch (err) {
             setError(err.response?.data?.message || 'Szerver hiba történt!');
         }
