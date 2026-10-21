@@ -16,6 +16,7 @@ import AdminPage from './pages/Admin/AdminPage';
 import ScreeningPage from './pages/Admin/ScreeningPage';
 import HallsPage from './pages/Admin/HallsPage';
 import BookingPage from './pages/User/BookingPage';
+import PricesPage from './pages/User/PricesPage';
 
 // --- LAYOUTOK ---
 const UserLayout = () => (
@@ -63,6 +64,7 @@ function App() {
                     <Route element={<UserLayout />}>
                         <Route path="/" element={<Home />} />
                         <Route path="/filmek" element={<MoviesPage />} />
+                        <Route path="/jegyarak" element={<PricesPage />} />
                         <Route path="/film/:id" element={<MovieDetailPage />} />
                         <Route element={<RequireAuth />}>
                             <Route path="/foglalas/:screeningId" element={<BookingPage />} />
