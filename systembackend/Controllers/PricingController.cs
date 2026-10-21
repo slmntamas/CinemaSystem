@@ -34,7 +34,6 @@ namespace systembackend.Controllers
                 .Select(t => new { t.Id, t.Name, t.DiscountMultiplier })
                 .ToListAsync();
 
-            // Csak a publikusan látható, jövőbeli vetítések alapárai
             var basePrices = await _context.Screenings
                 .Where(s => s.StartTime > now
                          && s.Movie.IsActive == true

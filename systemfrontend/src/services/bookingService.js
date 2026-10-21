@@ -1,0 +1,27 @@
+import axios from 'axios';
+
+const API_URL = 'https://localhost:7221/api/Booking';
+
+const bookingService = {
+    getTicketTypes: async () => {
+        const response = await axios.get(`${API_URL}/ticket-types`);
+        return response.data;
+    },
+
+    checkout: async (screeningId, seats) => {
+        const response = await axios.post(`${API_URL}/screening/${screeningId}/checkout`, { seats });
+        return response.data;
+    },
+
+    getMine: async () => {
+        const response = await axios.get(`${API_URL}/mine`);
+        return response.data;
+    },
+
+    cancel: async (bookingId) => {
+        const response = await axios.post(`${API_URL}/${bookingId}/cancel`);
+        return response.data;
+    }
+};
+
+export default bookingService;

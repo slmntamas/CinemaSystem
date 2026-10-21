@@ -17,6 +17,7 @@ import ScreeningPage from './pages/Admin/ScreeningPage';
 import HallsPage from './pages/Admin/HallsPage';
 import BookingPage from './pages/User/BookingPage';
 import PricesPage from './pages/User/PricesPage';
+import MyBookingsPage from './pages/User/MyBookingsPage';
 
 // --- LAYOUTOK ---
 const UserLayout = () => (
@@ -68,6 +69,7 @@ function App() {
                         <Route path="/film/:id" element={<MovieDetailPage />} />
                         <Route element={<RequireAuth />}>
                             <Route path="/foglalas/:screeningId" element={<BookingPage />} />
+                            <Route path="/foglalasaim" element={<MyBookingsPage />} />
                         </Route>
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/regisztracio" element={<RegisterPage />} />

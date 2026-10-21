@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect, useCallback } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import reservationService from '../../services/reservationService';
+import bookingService from '../../services/bookingService';
 
 const formatDateTime = (value) =>
     new Date(value).toLocaleString('hu-HU', { weekday: 'long', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -13,6 +14,7 @@ const getErrorMessage = (err, fallback) =>
 
 const seatLabel = (seat) => `${seat.posY}${String.fromCharCode(64 + seat.posX)}`;
 
+// A székméret a terem oszlopszámához igazodik (20-40 px), hogy a rács beférjen
 const getSeatSize = (columns) => Math.max(20, Math.min(40, Math.floor(640 / columns) - 4));
 
 const seatClass = (seat, isSelected) => {
@@ -29,7 +31,10 @@ const seatClass = (seat, isSelected) => {
 
 function BookingPage() {
     const { screeningId } = useParams();
+    const navigate = useNavigate();
     const [data, setData] = useState(null);
+    const [ticketInfo, setTicketInfo] = useState(null);
+    const [choices, setChoices] = useState({});
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [selectedIds, setSelectedIds] = useState([]);
@@ -57,6 +62,18 @@ function BookingPage() {
         load();
     }, [load]);
 
+    useEffect(() => {
+        const loadTypes = async () => {
+            try {
+                setTicketInfo(await bookingService.getTicketTypes());
+            } catch (err) {
+                console.error("Hiba a jegytípusok betöltésekor:", err);
+            }
+        };
+        loadTypes();
+    }, []);
+
+    // Visszaszámláló a szerver által adott hátralévő időből
     useEffect(() => {
         if (deadline === null) return;
 
@@ -92,15 +109,30 @@ function BookingPage() {
 
     const { screening, seats } = data;
     const hasHold = secondsLeft !== null;
-
     const seatSize = getSeatSize(screening.totalColumns);
     const gap = seatSize < 30 ? 4 : 8;
+
+    // Jegytípusok: a gyermekjegy csak a megengedett korhatárig választható
+    const allowedTypes = (ticketInfo?.types || []).filter(
+        t => !t.isChild || screening.ageRating <= ticketInfo.childMaxAgeRating
+    );
+    const defaultTypeId = allowedTypes[0]?.id;
+    const typeOf = (seat) => {
+        const chosen = choices[seat.id];
+        return allowedTypes.some(t => t.id === chosen) ? chosen : defaultTypeId;
+    };
+    const discountOf = (seat) =>
+        allowedTypes.find(t => t.id === typeOf(seat))?.discountMultiplier ?? 1;
+    const ticketPrice = (seat) => Math.round(seat.price * discountOf(seat));
 
     const seatAt = (x, y) => seats.find(s => s.posX === x && s.posY === y);
     const mySeats = seats.filter(s => s.status === 'mine');
     const selectedSeats = seats.filter(s => selectedIds.includes(s.id) && s.status === 'free');
     const shownSeats = hasHold ? mySeats : selectedSeats;
-    const total = shownSeats.reduce((sum, s) => sum + s.price, 0);
+    const total = hasHold
+        ? mySeats.reduce((sum, s) => sum + ticketPrice(s), 0)
+        : selectedSeats.reduce((sum, s) => sum + s.price, 0);
+    const hasDiscount = hasHold && mySeats.some(s => discountOf(s) < 1);
 
     const toggleSeat = (seat) => {
         if (hasHold || seat.status !== 'free') return;
@@ -137,9 +169,28 @@ function BookingPage() {
         setNotice('');
         try {
             await reservationService.release(screeningId);
+            setChoices({});
             await load();
         } catch (err) {
             setActionError(getErrorMessage(err, 'Nem sikerült a visszavonás!'));
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handlePay = async () => {
+        setSubmitting(true);
+        setActionError('');
+        setNotice('');
+        try {
+            await bookingService.checkout(
+                screeningId,
+                mySeats.map(s => ({ seatId: s.id, ticketTypeId: typeOf(s) }))
+            );
+            navigate('/foglalasaim', { state: { success: true } });
+        } catch (err) {
+            setActionError(getErrorMessage(err, 'A fizetés nem sikerült!'));
+            await load();
         } finally {
             setSubmitting(false);
         }
@@ -218,8 +269,10 @@ function BookingPage() {
                 </div>
 
                 {/* ÖSSZESÍTŐ */}
-                <aside className="w-full lg:w-72 flex-shrink-0 lg:sticky lg:top-24 bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-8 space-y-6">
-                    <h2 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">Kiválasztott helyek</h2>
+                <aside className="w-full lg:w-80 flex-shrink-0 lg:sticky lg:top-24 bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-8 space-y-6">
+                    <h2 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">
+                        {hasHold ? 'Jegyek' : 'Kiválasztott helyek'}
+                    </h2>
 
                     {hasHold && (
                         <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 text-center">
@@ -245,9 +298,24 @@ function BookingPage() {
                     ) : (
                         <div className="space-y-2">
                             {shownSeats.map(s => (
-                                <div key={s.id} className="flex justify-between items-center bg-slate-50 px-4 py-2 rounded-xl">
-                                    <span className="text-[10px] font-black text-slate-700 uppercase">{seatLabel(s)} • {s.seatTypeName}</span>
-                                    <span className="text-[10px] font-black text-slate-900">{s.price.toLocaleString('hu-HU')} Ft</span>
+                                <div key={s.id} className="bg-slate-50 px-4 py-3 rounded-xl space-y-2">
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-[10px] font-black text-slate-700 uppercase">{seatLabel(s)} • {s.seatTypeName}</span>
+                                        <span className="text-[10px] font-black text-slate-900">
+                                            {(hasHold ? ticketPrice(s) : s.price).toLocaleString('hu-HU')} Ft
+                                        </span>
+                                    </div>
+                                    {hasHold && allowedTypes.length > 0 && (
+                                        <select
+                                            value={typeOf(s)}
+                                            onChange={(e) => setChoices({ ...choices, [s.id]: Number(e.target.value) })}
+                                            className="w-full bg-white border-2 border-slate-100 rounded-xl py-2 px-3 text-[10px] font-black uppercase outline-none focus:border-blue-600 transition-all"
+                                        >
+                                            {allowedTypes.map(t => (
+                                                <option key={t.id} value={t.id}>{t.name}</option>
+                                            ))}
+                                        </select>
+                                    )}
                                 </div>
                             ))}
                         </div>
@@ -257,16 +325,25 @@ function BookingPage() {
                         <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Összesen</span>
                         <span className="text-2xl font-black text-emerald-600 tracking-tighter">{total.toLocaleString('hu-HU')} Ft</span>
                     </div>
-                    <p className="text-[9px] font-bold text-slate-300 uppercase tracking-wider -mt-3">Felnőtt jegyárral számolva, a kedvezmények a következő lépésben.</p>
+
+                    {!hasHold && (
+                        <p className="text-[9px] font-bold text-slate-300 uppercase tracking-wider -mt-3">Felnőtt jegyárral számolva, a jegytípust a lefoglalás után választhatod.</p>
+                    )}
+                    {hasDiscount && (
+                        <p className="text-[9px] font-bold text-amber-500 uppercase tracking-wider -mt-3">
+                            A kedvezményes jegyekhez belépéskor igazolvány vagy életkor igazolása szükséges.
+                        </p>
+                    )}
 
                     {hasHold ? (
                         <div className="space-y-3">
                             <button
                                 type="button"
-                                disabled
-                                className="w-full bg-slate-900 text-white font-black py-4 rounded-2xl text-[10px] tracking-widest uppercase opacity-50 cursor-not-allowed"
+                                disabled={submitting || allowedTypes.length === 0}
+                                onClick={handlePay}
+                                className="w-full bg-slate-900 hover:bg-blue-700 text-white font-black py-4 rounded-2xl text-[10px] tracking-widest uppercase transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                Tovább a fizetéshez (hamarosan)
+                                {submitting ? 'Feldolgozás...' : `Fizetés • ${total.toLocaleString('hu-HU')} Ft`}
                             </button>
                             <button
                                 type="button"
@@ -274,8 +351,11 @@ function BookingPage() {
                                 onClick={handleRelease}
                                 className="w-full bg-white border-2 border-slate-100 hover:border-red-500 hover:bg-red-50 text-slate-400 hover:text-red-600 font-black py-3 rounded-2xl text-[10px] tracking-widest uppercase transition-all active:scale-95 disabled:opacity-50"
                             >
-                                {submitting ? 'Folyamatban...' : 'Foglalás visszavonása'}
+                                Foglalás visszavonása
                             </button>
+                            <p className="text-[9px] font-bold text-slate-300 uppercase tracking-wider text-center">
+                                Szimulált fizetés, nem terheljük a kártyádat.
+                            </p>
                         </div>
                     ) : (
                         <div className="space-y-3">

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import pricingService from '../../services/pricingService';
 
-const VIP_SEAT_TYPE_ID = 4; // ugyanaz, mint a terem szerkesztőben és a foglalásnál
+const VIP_SEAT_TYPE_ID = 4; 
 
 const formatFt = (value) => `${Math.round(value).toLocaleString('hu-HU')} Ft`;
 
