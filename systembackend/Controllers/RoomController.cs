@@ -31,7 +31,7 @@ namespace systembackend.Controllers
                     TotalColumns = r.TotalColumns,
                     DefaultCleanupTime = r.DefaultCleanupTime,
                     IsActive = r.IsActive ?? false,
-                    SeatCount = _context.Seats.Count(s => s.RoomId == r.Id),
+                    SeatCount = _context.Seats.Count(s => s.RoomId == r.Id && s.IsAvailable != false),
 
                     IsDeletable = !_context.Screenings.Any(s => s.RoomId == r.Id)
                 })

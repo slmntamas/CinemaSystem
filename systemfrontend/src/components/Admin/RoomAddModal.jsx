@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import roomService from '../../services/roomService';
 
+const SEAT_TYPE_IDS = [1, 4];
 function RoomAddModal({ isOpen, onClose, onSuccess }) {
     const [formData, setFormData] = useState({
         roomName: '',
@@ -15,9 +16,8 @@ function RoomAddModal({ isOpen, onClose, onSuccess }) {
     useEffect(() => {
         if (isOpen) {
             const loadSeatTypes = async () => {
-                const types = await roomService.getSeatTypes();
+                const types = (await roomService.getSeatTypes()).filter(t => SEAT_TYPE_IDS.includes(t.id));
                 setSeatTypes(types);
-
                 if (types.length > 0) {
                     setFormData(prev => ({ ...prev, defaultSeatTypeId: types[0].id }));
                 }

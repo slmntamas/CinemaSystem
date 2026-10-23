@@ -51,6 +51,35 @@ namespace systembackend.Controllers
             return Ok(new { message = "Szék típusa frissítve!" });
         }
 
+        // PATCH: api/Seat/5/available
+        [HttpPatch("{id}/available")]
+        public async Task<IActionResult> SetSeatAvailable(int id, [FromBody] bool isAvailable)
+        {
+            var seat = await _context.Seats.FindAsync(id);
+            if (seat == null) return NotFound();
+
+            seat.IsAvailable = isAvailable;
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = isAvailable ? "Szék újra elérhető." : "Szék kivonva a használatból.", isAvailable });
+        }
+
+        // POST: api/Seat/deactivation-impact
+        // Hány jövőbeli foglalást vagy jegyet érintene a székek inaktiválása
+        [HttpPost("deactivation-impact")]
+        public async Task<IActionResult> GetDeactivationImpact([FromBody] List<int> seatIds)
+        {
+            var now = DateTime.Now;
+
+            var affected = await _context.ReservedSeats
+                .CountAsync(r => r.SeatId != null
+                              && seatIds.Contains(r.SeatId.Value)
+                              && r.Screening!.StartTime > now
+                              && (r.IsConfirmed == true || r.ExpiresAt > now));
+
+            return Ok(new { affected });
+        }
+
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteSeat(int id)
         {

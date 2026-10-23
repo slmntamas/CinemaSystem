@@ -116,6 +116,27 @@ const roomService = {
             console.error("Hiba a takarítási idő módosításakor:", error);
             throw error;
         }
+    },
+    setSeatAvailable: async (seatId, isAvailable) => {
+        try {
+            const response = await axios.patch(`${SEAT_API_URL}/${seatId}/available`, isAvailable, {
+                headers: { 'Content-Type': 'application/json' }
+            });
+            return response.data;
+        } catch (error) {
+            console.error("Hiba a szék állapotának módosításakor:", error);
+            throw error;
+        }
+    },
+
+    getDeactivationImpact: async (seatIds) => {
+        try {
+            const response = await axios.post(`${SEAT_API_URL}/deactivation-impact`, seatIds);
+            return response.data;
+        } catch (error) {
+            console.error("Hiba az inaktiválás hatásának lekérésekor:", error);
+            throw error;
+        }
     }
 
 };

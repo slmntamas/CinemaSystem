@@ -41,8 +41,22 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
 
     const getSeatAt = (x, y) => localSeats.find(s => s.posX === x && s.posY === y);
 
+    const changedAvail = (seat) => {
+        const ss = serverSeats.find(s => s.id === seat.id);
+        return !!ss && ss.isAvailable !== seat.isAvailable;
+    };
+
     const handleCellClick = (x, y) => {
         const existingSeat = getSeatAt(x, y);
+
+        if (selectedTypeId === -1) {
+            if (existingSeat && !existingSeat.isNew) {
+                setLocalSeats(localSeats.map(s =>
+                    (s.posX === x && s.posY === y) ? { ...s, isAvailable: s.isAvailable === false } : s
+                ));
+            }
+            return;
+        }
 
         if (selectedTypeId === 0) {
             if (existingSeat) {
@@ -89,10 +103,22 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                 return ss && ss.seatTypeId !== ls.seatTypeId;
             });
 
+            const toAvailability = localSeats.filter(changedAvail);
+
+            const toDeactivate = toAvailability.filter(s => s.isAvailable === false).map(s => s.id);
+            if (toDeactivate.length > 0) {
+                const { affected } = await roomService.getDeactivationImpact(toDeactivate);
+                if (affected > 0 && !window.confirm(
+                    `Az inaktiválás ${affected} jövőbeli foglalást vagy jegyet érint. A meglévő jegyek érvényesek maradnak, de az érintett vendégeket neked kell értesíteni. Folytatod?`
+                )) return;
+            }
+
             const requests = [
                 ...toDelete.map(s => roomService.deleteSeat(s.id)),
                 ...toAdd.map(s => roomService.addSeat(s)),
-                ...toUpdate.map(s => roomService.updateSeatType(s.id, s.seatTypeId))
+                ...toUpdate.map(s => roomService.updateSeatType(s.id, s.seatTypeId)),
+                ...toUpdate.map(s => roomService.updateSeatType(s.id, s.seatTypeId)),
+                ...toAvailability.map(s => roomService.setSeatAvailable(s.id, s.isAvailable))
             ];
 
             if (localIsActive !== room.isActive) {
@@ -115,12 +141,18 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
         }
     };
 
-    const getSeatStyles = (typeId, isNew, isModified) => {
-        const type = seatTypes.find(t => t.id === typeId);
+    const getSeatStyles = (seat) => {
+        if (seat.isAvailable === false) {
+            let base = 'bg-slate-300 border-slate-400 shadow-slate-200';
+            if (changedAvail(seat)) base += " ring-4 ring-amber-400 ring-offset-2";
+            return base;
+        }
+
+        const type = seatTypes.find(t => t.id === seat.seatTypeId);
         let base = type ? `${type.color} ${type.border} ${type.shadow}` : 'bg-slate-400 border-slate-500';
 
-        if (isNew) base += " ring-4 ring-emerald-400 ring-offset-2";
-        if (isModified) base += " ring-4 ring-amber-400 ring-offset-2";
+        if (seat.isNew) base += " ring-4 ring-emerald-400 ring-offset-2";
+        if (seat.isModified || changedAvail(seat)) base += " ring-4 ring-amber-400 ring-offset-2";
 
         return base;
     };
@@ -129,44 +161,63 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[110] flex items-center justify-center p-4 leading-relaxed text-left">
             <div className="bg-white w-full max-w-6xl rounded-[3rem] shadow-2xl overflow-hidden my-auto border border-slate-200 flex flex-col max-h-[95vh]">
 
-                <div className="px-8 py-5 border-b border-slate-100 bg-slate-50/50 flex flex-wrap justify-between items-center gap-4">
-                    <div className="flex flex-col gap-3">
-                        <div className="flex items-center gap-6">
-                            <div>
-                                <h2 className="font-black tracking-tighter text-xl text-slate-900 uppercase">{room.roomName}</h2>
-                                <div className="flex gap-3 mt-0.5">
-                                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">DB: {serverSeats.length} szék</span>
-                                    <span className="text-[9px] font-bold text-blue-500 uppercase tracking-widest italic">Helyi: {localSeats.length} szék</span>
-                                </div>
-                            </div>
+                {/* FEJLÉC */}
+                <div className="bg-slate-50/50 border-b border-slate-100">
 
-                            <div className="bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner">
-                                <button
-                                    type="button"
-                                    onClick={() => setLocalIsActive(true)}
-                                    className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${localIsActive
-                                        ? 'bg-white text-emerald-600 shadow-md'
-                                        : 'text-slate-500 hover:text-slate-900'
-                                        }`}
-                                >
-                                    Aktív
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setLocalIsActive(false)}
-                                    className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${!localIsActive
-                                        ? 'bg-white text-red-600 shadow-md'
-                                        : 'text-slate-500 hover:text-slate-900'
-                                        }`}
-                                >
-                                    Inaktív
-                                </button>
+                    {/* 1. sor: azonosítás + mentés */}
+                    <div className="px-8 pt-6 pb-4 flex justify-between items-start gap-4">
+                        <div className="min-w-0">
+                            <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase">{room.roomName}</h2>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">DB: {serverSeats.length} szék</span>
+                                <span className="text-[10px] font-bold text-blue-500 uppercase tracking-widest italic">Helyi: {localSeats.length} szék</span>
                             </div>
                         </div>
 
+                        <div className="flex items-center gap-3 shrink-0">
+                            <button
+                                disabled={submitting}
+                                onClick={handleSaveChanges}
+                                className="px-6 py-2.5 bg-blue-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95 disabled:opacity-50"
+                            >
+                                {submitting ? "Mentés..." : "Mentés"}
+                            </button>
+
+                            <button
+                                onClick={onClose}
+                                className="w-10 h-10 flex items-center justify-center rounded-2xl bg-white shadow-sm border border-slate-100 text-slate-400 hover:text-red-500 hover:border-red-100 transition-all font-bold text-xl"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* 2. sor: vezérlősáv */}
+                    <div className="px-8 pb-5 flex flex-wrap items-center justify-between gap-4">
+                        <div className="bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner">
+                            <button
+                                type="button"
+                                onClick={() => setLocalIsActive(true)}
+                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${localIsActive
+                                    ? 'bg-white text-emerald-600 shadow-md'
+                                    : 'text-slate-500 hover:text-slate-900'}`}
+                            >
+                                Aktív
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setLocalIsActive(false)}
+                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${!localIsActive
+                                    ? 'bg-white text-red-600 shadow-md'
+                                    : 'text-slate-500 hover:text-slate-900'}`}
+                            >
+                                Inaktív
+                            </button>
+                        </div>
+
                         <div className="flex items-center gap-3">
-                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                                Terem végleges törlése addig elérhető, amíg nincs művelet a teremmel:
+                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider hidden md:inline">
+                                Végleges törlés csak vetítés nélküli teremnél
                             </span>
                             <button
                                 type="button"
@@ -182,7 +233,7 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                                         alert(err.response?.data || "Hiba történt a törlés során.");
                                     }
                                 }}
-                                className={`px-4 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all shadow-sm ${room.isDeletable
+                                className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all shadow-sm ${room.isDeletable
                                     ? 'bg-red-50 text-red-600 border-2 border-red-200 hover:bg-red-600 hover:text-white active:scale-95'
                                     : 'bg-slate-100 text-slate-300 border-2 border-slate-100 cursor-not-allowed opacity-60'
                                     }`}
@@ -190,23 +241,6 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                                 Törlés
                             </button>
                         </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                        <button
-                            disabled={submitting}
-                            onClick={handleSaveChanges}
-                            className="px-6 py-3 bg-blue-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95 disabled:opacity-50"
-                        >
-                            {submitting ? "Mentés..." : "Változtatások mentése"}
-                        </button>
-
-                        <button
-                            onClick={onClose}
-                            className="w-11 h-11 flex items-center justify-center rounded-2xl bg-white shadow-sm border border-slate-100 text-slate-400 hover:text-red-500 hover:border-red-100 transition-all font-bold text-xl"
-                        >
-                            ✕
-                        </button>
                     </div>
                 </div>
                 {/* TAKARÍTÁSI IDŐ */}
@@ -226,9 +260,6 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                         />
                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">perc</span>
                     </div>
-                    <span className="text-[9px] font-bold text-slate-300 uppercase tracking-wider">
-                        Jelenlegi érték: {room.defaultCleanupTime ?? 20} perc
-                    </span>
                 </div>
 
                 {/* ESZKÖZTÁR */}
@@ -249,6 +280,19 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                     </div>
 
                     <div className="h-6 w-px bg-slate-200"></div>
+
+                    {/* Szék inaktiválása */}
+                    <div className="flex items-center gap-3">
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Szék inaktiválása:</span>
+                        <button
+                            onClick={() => setSelectedTypeId(-1)}
+                            title="Kattints egy székre az inaktiváláshoz vagy újraaktiváláshoz (pl. megsérült)"
+                            className={`flex items-center gap-2 px-4 py-2 rounded-xl border-2 transition-all ${selectedTypeId === -1 ? 'border-slate-900 bg-slate-50 shadow-md scale-105' : 'border-slate-100 opacity-60'}`}
+                        >
+                            <div className="w-3 h-3 rounded-full bg-slate-300"></div>
+                            <span className="text-[10px] font-black uppercase tracking-tighter">Inaktív / Aktív</span>
+                        </button>
+                    </div>
 
                     {/* Szék lehelyezése */}
                     <div className="flex items-center gap-3 flex-wrap">
@@ -285,13 +329,15 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                                                 onClick={() => handleCellClick(x, y)}
                                                 className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center cursor-pointer transition-all duration-200 border-2
                                                     ${seat
-                                                        ? `${getSeatStyles(seat.seatTypeId, seat.isNew, seat.isModified)} text-white shadow-lg`
+                                                    ? `${getSeatStyles(seat)} text-white shadow-lg`
                                                         : 'bg-slate-50 border-dashed border-slate-200 hover:bg-white'}
                                                     hover:scale-110 active:scale-90
                                                 `}
                                             >
                                                 {seat && (
-                                                    <span className="text-[9px] font-black leading-none">{y}{String.fromCharCode(64 + x)}</span>
+                                                    <span className={`text-[9px] font-black leading-none ${seat.isAvailable === false ? 'text-slate-500 line-through' : ''}`}>
+                                                        {y}{String.fromCharCode(64 + x)}
+                                                    </span>
                                                 )}
                                             </div>
                                         );
@@ -310,6 +356,10 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                     <div className="flex items-center gap-2">
                         <div className="w-3 h-3 rounded-full bg-amber-400"></div>
                         <span className="text-[8px] font-black uppercase tracking-widest">Módosított</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 rounded-full bg-slate-300"></div>
+                        <span className="text-[8px] font-black uppercase tracking-widest">Inaktív szék</span>
                     </div>
                 </div>
             </div>
