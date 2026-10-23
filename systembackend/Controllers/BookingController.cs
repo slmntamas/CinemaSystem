@@ -62,7 +62,7 @@ namespace systembackend.Controllers
 
             if (screening == null) return NotFound("A vetítés nem található.");
             if (screening.StartTime <= now) return BadRequest("Erre a vetítésre már nem lehet jegyet vásárolni.");
-            if (screening.Movie?.IsActive != true || screening.Room?.IsActive != true || screening.Movie.InternalNote == MovieShowStatus.Draft)
+            if (screening.Movie?.IsActive != true || screening.Room?.IsActive != true || screening.Movie.InternalNote != MovieShowStatus.NowShowing)
                 return BadRequest("Ez a vetítés jelenleg nem foglalható.");
 
             // A kiválasztott székeknek pontosan a felhasználó érvényes foglalásaival kell egyezniük

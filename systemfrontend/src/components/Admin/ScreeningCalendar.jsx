@@ -96,6 +96,10 @@ function ScreeningCalendar({ screenings }) {
                             <div className="w-3 h-3 rounded bg-emerald-500"></div>
                             <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Takarítás</span>
                         </div>
+                        <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded bg-blue-100 border-2 border-dashed border-blue-400"></div>
+                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Nem publikus</span>
+                        </div>
                     </div>
                     <select
                         value={roomFilter}
@@ -128,7 +132,6 @@ function ScreeningCalendar({ screenings }) {
                     {days.map(({ dayStart, dayEnd, segments, laneCount }) => {
                         const isToday = dayStart.toDateString() === new Date().toDateString();
                         const total = dayEnd.getTime() - dayStart.getTime();
-                        // Idő → százalék a nap sávján belül (a napon kívüli rész levágva)
                         const pct = (t) =>
                             ((Math.min(Math.max(t, dayStart.getTime()), dayEnd.getTime()) - dayStart.getTime()) / total) * 100;
 
@@ -158,23 +161,28 @@ function ScreeningCalendar({ screenings }) {
                                         const cleanLeft = pct(seg.movieEnd);
                                         const cleanWidth = pct(seg.cleanEnd) - cleanLeft;
                                         const s = seg.screening;
-                                        const tooltip = `${s.movieTitle} • ${s.roomName}\n${formatTime(seg.start)} – ${formatTime(seg.movieEnd)} (film)\n${formatTime(seg.movieEnd)} – ${formatTime(seg.cleanEnd)} (takarítás)`;
+                                        const published = s.showStatus === 'NowShowing';
+                                        const tooltip = `${s.movieTitle} • ${s.roomName}${published ? '' : ' (nem publikus)'}\n${formatTime(seg.start)} – ${formatTime(seg.movieEnd)} (film)\n${formatTime(seg.movieEnd)} – ${formatTime(seg.cleanEnd)} (takarítás)`;
 
                                         return (
                                             <div key={s.id}>
                                                 {movieWidth > 0 && (
                                                     <div title={tooltip}
-                                                        className="absolute bg-blue-600 rounded-lg px-2 flex flex-col justify-center overflow-hidden shadow-sm"
+                                                        className={`absolute rounded-lg px-2 flex flex-col justify-center overflow-hidden ${published
+                                                            ? 'bg-blue-600 shadow-sm'
+                                                            : 'bg-blue-100 border-2 border-dashed border-blue-400'}`}
                                                         style={{ left: `${movieLeft}%`, width: `${movieWidth}%`, top, height: LANE_HEIGHT - 8 }}>
-                                                        <span className="text-[9px] font-black text-white uppercase tracking-tighter leading-tight truncate">{s.movieTitle}</span>
-                                                        <span className="text-[8px] font-bold text-blue-200 uppercase leading-tight truncate">
+                                                        <span className={`text-[9px] font-black uppercase tracking-tighter leading-tight truncate ${published ? 'text-white' : 'text-blue-700'}`}>{s.movieTitle}</span>
+                                                        <span className={`text-[8px] font-bold uppercase leading-tight truncate ${published ? 'text-blue-200' : 'text-blue-400'}`}>
                                                             {formatTime(seg.start)} • {s.roomName}
                                                         </span>
                                                     </div>
                                                 )}
                                                 {cleanWidth > 0 && (
                                                     <div title={tooltip}
-                                                        className="absolute bg-emerald-500 rounded-lg"
+                                                        className={`absolute rounded-lg ${published
+                                                            ? 'bg-emerald-500'
+                                                            : 'bg-emerald-100 border-2 border-dashed border-emerald-400'}`}
                                                         style={{ left: `${cleanLeft}%`, width: `${cleanWidth}%`, top, height: LANE_HEIGHT - 8 }}></div>
                                                 )}
                                             </div>

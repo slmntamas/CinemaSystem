@@ -22,13 +22,15 @@ namespace systembackend.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<object>>> GetScreenings()
         {
-            return await _context.Screenings
-                .Include(s => s.Movie)
-                .Include(s => s.Room)
-                .Select(s => new {
+            var rows = await _context.Screenings
+                .Select(s => new
+                {
                     s.Id,
                     s.RoomId,
+                    s.MovieId,
                     MovieTitle = s.Movie.Title,
+                    MovieActive = s.Movie.IsActive,
+                    MovieNote = s.Movie.InternalNote,
                     RoomName = s.Room.RoomName,
                     s.StartTime,
                     s.BasePrice,
@@ -38,6 +40,22 @@ namespace systembackend.Controllers
                 })
                 .OrderBy(s => s.StartTime)
                 .ToListAsync();
+
+            return Ok(rows.Select(r => new
+            {
+                r.Id,
+                r.RoomId,
+                r.MovieId,
+                r.MovieTitle,
+                r.MovieActive,
+                ShowStatus = MovieShowStatus.Resolve(r.MovieNote, 0),
+                r.RoomName,
+                r.StartTime,
+                r.BasePrice,
+                r.PriceMultiplier,
+                r.DurationMinutes,
+                r.CleanupMinutes
+            }));
         }
         // GET: api/Screening/movie/5
         [AllowAnonymous]
@@ -50,7 +68,7 @@ namespace systembackend.Controllers
                 .Where(s => s.MovieId == movieId
                          && s.StartTime > now
                          && s.Movie.IsActive == true
-                         && s.Movie.InternalNote != MovieShowStatus.Draft
+                         && s.Movie.InternalNote == MovieShowStatus.NowShowing
                          && s.Room.IsActive == true)
                 .OrderBy(s => s.StartTime)
                 .Select(s => new
@@ -101,12 +119,6 @@ namespace systembackend.Controllers
                     var freeFrom = conflict.StartTime.AddMinutes((conflict.Movie?.DurationMinutes ?? 0) + room.DefaultCleanupTime);
                     return Conflict($"{newStart:yyyy. MM. dd. HH:mm} – ütközés: a(z) {room.RoomName} terem foglalt " +
                                     $"({conflict.Movie?.Title}, {conflict.StartTime:HH:mm}), legkorábban {freeFrom:HH:mm}-tól szabad.");
-                }
-
-                if (movie.InternalNote != MovieShowStatus.NowShowing)
-                {
-                    movie.InternalNote = MovieShowStatus.NowShowing;
-                    movie.UpdatedAt = DateTime.Now;
                 }
 
                 var newScreening = new Screening
