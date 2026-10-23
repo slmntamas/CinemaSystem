@@ -95,7 +95,7 @@ function MovieDetailPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-[10px] font-bold text-red-600 border-2 border-red-600 w-8 h-8 flex items-center justify-center rounded-full">{movie.ageRating}</span>
+                        <span className="text-[10px] font-bold text-red-600 border-2 border-red-600 w-8 h-8 flex items-center justify-center rounded-full">{movie.ageRating >= 0 ? movie.ageRating : '?'}</span>
                         <span className="px-3 py-1.5 bg-white border border-slate-100 rounded-xl text-[10px] font-black text-slate-700 uppercase">{movie.durationMinutes} perc</span>
                         <span className="px-3 py-1.5 bg-white border border-slate-100 rounded-xl text-[10px] font-black text-slate-700 uppercase">{movie.releaseDate?.split('-')[0]}</span>
                         <span className="px-3 py-1.5 bg-white border border-slate-100 rounded-xl text-[10px] font-black text-amber-500 uppercase">⭐ {Number(movie.voteAverage || 0).toFixed(1)}</span>

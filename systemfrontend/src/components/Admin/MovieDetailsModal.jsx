@@ -20,10 +20,12 @@ const formatDateTime = (value) =>
 
 const GROUP_ORDER = ['Rendező', 'Színész', 'Producer'];
 
-function MovieDetailsModal({ movie, isOpen, onClose, onUpdate }) {
+function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
     const [localIsActive, setLocalIsActive] = useState(movie?.isActive ?? false);
     const [localShowStatus, setLocalShowStatus] = useState(movie?.showStatus ?? 'Draft');
     const [submitting, setSubmitting] = useState(false);
+    const [syncing, setSyncing] = useState(false);
+    const [syncResult, setSyncResult] = useState(null);
 
     if (!isOpen || !movie) return null;
 
@@ -52,6 +54,22 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate }) {
             setSubmitting(false);
         }
     };
+
+    const handleSync = async () => {
+        setSyncing(true);
+        setSyncResult(null);
+        try {
+            const result = await movieService.syncMovie(movie.id);
+            setSyncResult(result);
+            await onReload(movie.id);
+        } catch (error) {
+            console.error("Hiba a szinkronizálás során:", error);
+            setSyncResult({ error: typeof error.response?.data === 'string' ? error.response.data : 'A szinkronizálás nem sikerült.' });
+        } finally {
+            setSyncing(false);
+        }
+    };
+
     const creditGroups = (movie.credits || []).reduce((acc, credit) => {
         const title = credit.occupation?.title || 'Egyéb';
         (acc[title] = acc[title] || []).push(credit);
@@ -68,84 +86,122 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate }) {
             <div className="bg-white w-full max-w-5xl rounded-[3rem] shadow-2xl overflow-hidden my-auto border border-slate-200">
 
                 {/* FEJLÉC */}
-                <div className="p-8 border-b border-slate-100 bg-slate-50/50 flex flex-wrap justify-between items-center gap-4">
-                    <div>
-                        <h2 className="font-black tracking-tighter text-3xl text-slate-900 uppercase">Film részletei</h2>
-                        <div className="flex flex-wrap gap-4 mt-1">
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">DB-ID: {movie.id}</p>
-                            <a href={`https://www.themoviedb.org/movie/${movie.tmdbId}`} target="_blank" rel="noreferrer"
-                                className="text-[10px] font-bold text-blue-500 uppercase tracking-widest hover:underline">
-                                TMDB-ID: {movie.tmdbId}
-                            </a>
-                            {movie.imdbId && (
-                                <a href={`https://www.imdb.com/title/${movie.imdbId}`} target="_blank" rel="noreferrer"
-                                    className="text-[10px] font-bold text-amber-500 uppercase tracking-widest hover:underline">
-                                    IMDb: {movie.imdbId}
+                <div className="bg-slate-50/50 border-b border-slate-100">
+
+                    {/* 1. sor: azonosítás */}
+                    <div className="px-8 pt-6 pb-4 flex justify-between items-start gap-4">
+                        <div className="min-w-0">
+                            <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase">Film részletei</h2>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">DB-ID: {movie.id}</p>
+                                <a href={`https://www.themoviedb.org/movie/${movie.tmdbId}`} target="_blank" rel="noreferrer"
+                                    className="text-[10px] font-bold text-blue-500 uppercase tracking-widest hover:underline">
+                                    TMDB-ID: {movie.tmdbId}
                                 </a>
-                            )}
+                                {movie.imdbId && (
+                                    <a href={`https://www.imdb.com/title/${movie.imdbId}`} target="_blank" rel="noreferrer"
+                                        className="text-[10px] font-bold text-amber-500 uppercase tracking-widest hover:underline">
+                                        IMDb: {movie.imdbId}
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 shrink-0">
+                            <button
+                                disabled={submitting || !hasChanges}
+                                onClick={handleSaveStatus}
+                                className="px-6 py-2.5 bg-blue-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                {submitting ? "Mentés..." : "Mentés"}
+                            </button>
+
+                            <button
+                                onClick={onClose}
+                                className="w-10 h-10 flex items-center justify-center rounded-2xl bg-white shadow-sm border border-slate-100 text-slate-400 hover:text-red-500 hover:border-red-100 transition-all font-bold text-xl"
+                            >
+                                ✕
+                            </button>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                        <div className="bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner">
-                            <button
-                                type="button"
-                                onClick={activate}
-                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${localIsActive
-                                    ? 'bg-white text-emerald-600 shadow-md'
-                                    : 'text-slate-500 hover:text-slate-900'
-                                    }`}
-                            >
-                                Aktív
-                            </button>
-                            <button
-                                type="button"
-                                onClick={deactivate}
-                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${!localIsActive
-                                    ? 'bg-white text-red-600 shadow-md'
-                                    : 'text-slate-500 hover:text-slate-900'
-                                    }`}
-                            >
-                                Inaktív
-                            </button>
-                        </div>
+                    {/* 2. sor: vezérlősáv */}
+                    <div className="px-8 pb-5 flex flex-wrap items-center justify-between gap-4">
 
-                        <div className={`bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner ${!localIsActive ? 'opacity-40 pointer-events-none' : ''}`}>
-                            {[
-                                ['Draft', 'Előkészítés', 'text-blue-600'],
-                                ['ComingSoon', 'Hamarosan', 'text-amber-600'],
-                                ['NowShowing', 'Műsoron', 'text-emerald-600']
-                            ].map(([value, label, color]) => (
+                        {/* Állapot + Mentés */}
+                        <div className="flex flex-wrap items-center gap-3">
+                            <div className="bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner">
                                 <button
-                                    key={value}
                                     type="button"
-                                    onClick={() => setLocalShowStatus(value)}
-                                    className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${localShowStatus === value
-                                        ? `bg-white ${color} shadow-md`
-                                        : 'text-slate-500 hover:text-slate-900'
-                                        }`}
+                                    onClick={activate}
+                                    className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${localIsActive
+                                        ? 'bg-white text-emerald-600 shadow-md'
+                                        : 'text-slate-500 hover:text-slate-900'}`}
                                 >
-                                    {label}
+                                    Aktív
                                 </button>
-                            ))}
+                                <button
+                                    type="button"
+                                    onClick={deactivate}
+                                    className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${!localIsActive
+                                        ? 'bg-white text-red-600 shadow-md'
+                                        : 'text-slate-500 hover:text-slate-900'}`}
+                                >
+                                    Inaktív
+                                </button>
+                            </div>
+
+                            <div className={`bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner ${!localIsActive ? 'opacity-40 pointer-events-none' : ''}`}>
+                                {[
+                                    ['Draft', 'Előkészítés', 'text-blue-600'],
+                                    ['ComingSoon', 'Hamarosan', 'text-amber-600'],
+                                    ['NowShowing', 'Műsoron', 'text-emerald-600']
+                                ].map(([value, label, color]) => (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        onClick={() => setLocalShowStatus(value)}
+                                        className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${localShowStatus === value
+                                            ? `bg-white ${color} shadow-md`
+                                            : 'text-slate-500 hover:text-slate-900'}`}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+
                         </div>
 
+                        {/* Adatkezelés */}
                         <button
-                            disabled={submitting || !hasChanges}
-                            onClick={handleSaveStatus}
-                            className="px-6 py-3 bg-blue-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                            type="button"
+                            disabled={syncing}
+                            onClick={handleSync}
+                            className="px-5 py-3 bg-white border-2 border-slate-100 hover:border-blue-500 text-slate-500 hover:text-blue-600 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50"
                         >
-                            {submitting ? "Mentés..." : "Mentés"}
-                        </button>
-
-                        <button
-                            onClick={onClose}
-                            className="w-12 h-12 flex items-center justify-center rounded-2xl bg-white shadow-sm border border-slate-100 text-slate-400 hover:text-red-500 hover:border-red-100 transition-all font-bold text-xl"
-                        >
-                            ✕
+                            {syncing ? 'Szinkronizálás...' : '↻ TMDB szinkronizálás'}
                         </button>
                     </div>
                 </div>
+
+                {syncResult && (
+                    <div className="px-8 py-4 bg-slate-50 border-b border-slate-100 space-y-1">
+                        {syncResult.error ? (
+                            <p className="text-[10px] font-black text-red-500 uppercase tracking-wider">{syncResult.error}</p>
+                        ) : (
+                            <>
+                                <p className="text-[10px] font-black text-emerald-600 uppercase tracking-wider">
+                                    {syncResult.filled.length > 0 ? `Pótolva: ${syncResult.filled.join(', ')}` : 'Nem volt pótolható adat.'}
+                                </p>
+                                {syncResult.unavailable.length > 0 && (
+                                    <p className="text-[10px] font-black text-amber-600 uppercase tracking-wider">
+                                        A TMDB-n nincs adat: {syncResult.unavailable.join(', ')}
+                                    </p>
+                                )}
+                            </>
+                        )}
+                    </div>
+                )}
 
                 {/* HÁTTÉRKÉP BANNER */}
                 {movie.backdropUrl && (
@@ -252,7 +308,7 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate }) {
 
                                 <InfoCard label="Korhatár">
                                     <div className="w-8 h-8 rounded-full border-2 border-red-600 flex items-center justify-center text-red-600 font-black text-xs">
-                                        {movie.ageRating}
+                                        {movie.ageRating >= 0 ? movie.ageRating : '?'}
                                     </div>
                                 </InfoCard>
 

@@ -43,7 +43,7 @@ function MoviesPage() {
             || m.title.toLowerCase().includes(term)
             || (m.originalTitle || '').toLowerCase().includes(term);
         const matchesGenre = genre === 'all' || (m.genreNames || []).includes(genre);
-        const matchesAge = maxAge === 'all' || m.ageRating <= Number(maxAge);
+        const matchesAge = maxAge === 'all' || (m.ageRating >= 0 && m.ageRating <= Number(maxAge));
         return matchesSearch && matchesGenre && matchesAge;
     });
 

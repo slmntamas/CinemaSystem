@@ -36,6 +36,10 @@ const movieService = {
     setMovieStatus: async (id, isActive, showStatus) => {
         const response = await axios.patch(`${API_URL}/Movie/${id}/status`, { isActive, showStatus });
         return response.data;
+    },
+    syncMovie: async (id) => {
+        const response = await axios.post(`${API_URL}/Movie/${id}/sync`);
+        return response.data;
     }
 };
 

@@ -42,7 +42,7 @@ const MovieCard = ({ movie, soon = false }) => {
                         {movie.title}
                     </h3>
                     <span className="text-[10px] font-bold text-red-600 border-2 border-red-600 w-6 h-6 flex items-center justify-center rounded-full flex-shrink-0">
-                        {movie.ageRating}
+                        {movie.ageRating >= 0 ? movie.ageRating : '?'}
                     </span>
                 </div>
 

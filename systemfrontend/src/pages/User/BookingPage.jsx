@@ -14,7 +14,7 @@ const getErrorMessage = (err, fallback) =>
 
 const seatLabel = (seat) => `${seat.posY}${String.fromCharCode(64 + seat.posX)}`;
 
-// A székméret a terem oszlopszámához igazodik (20-40 px), hogy a rács beférjen
+// A székméret a terem oszlopszámához igazodik (20-40 px)
 const getSeatSize = (columns) => Math.max(20, Math.min(40, Math.floor(640 / columns) - 4));
 
 const seatClass = (seat, isSelected) => {
@@ -114,7 +114,7 @@ function BookingPage() {
 
     // Jegytípusok: a gyermekjegy csak a megengedett korhatárig választható
     const allowedTypes = (ticketInfo?.types || []).filter(
-        t => !t.isChild || screening.ageRating <= ticketInfo.childMaxAgeRating
+        t => !t.isChild || (screening.ageRating >= 0 && screening.ageRating <= ticketInfo.childMaxAgeRating)
     );
     const defaultTypeId = allowedTypes[0]?.id;
     const typeOf = (seat) => {

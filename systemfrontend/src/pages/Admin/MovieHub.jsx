@@ -66,6 +66,15 @@ function MovieHub() {
         }
     };
 
+    const handleReload = async (id) => {
+        await fetchMovies();
+        try {
+            setSelectedMovieForDetails(await movieService.getMovieById(id));
+        } catch (err) {
+            console.error("Hiba a film újratöltésekor:", err);
+        }
+    };
+
     return (
         <div className="p-8 max-w-7xl mx-auto space-y-8">
 
@@ -286,6 +295,7 @@ function MovieHub() {
                 isOpen={!!selectedMovieForDetails}
                 onClose={() => setSelectedMovieForDetails(null)}
                 onUpdate={fetchMovies}
+                onReload={handleReload}
             />
 
             {/* IMPORT MODAL */}

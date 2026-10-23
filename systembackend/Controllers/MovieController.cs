@@ -64,7 +64,7 @@ namespace systembackend.Controllers
             }
         }
 
-        // GET: api/Movie (publikus; a nem admin hívó az inaktív és Előkészítés filmeket nem kapja meg)
+        // GET: api/Movie
         [HttpGet]
         public async Task<IActionResult> GetMovies()
         {
@@ -123,6 +123,7 @@ namespace systembackend.Controllers
                     if (r.DirectorCount == 0) missing.Add("Rendező");
                     if (r.ActorCount == 0) missing.Add("Szereplők");
                     if (r.Dto.OriginalLanguageId == null) missing.Add("Nyelv");
+                    if (r.Dto.AgeRating < 0) missing.Add("Korhatár");
 
                     r.Dto.MissingFields = isAdmin ? missing : new List<string>();
                     return r.Dto;
@@ -138,7 +139,7 @@ namespace systembackend.Controllers
             }
         }
 
-        // GET: api/Movie/5 (publikus; inaktív vagy Előkészítés filmet csak az admin lát)
+        // GET: api/Movie/5
         [HttpGet("{id}")]
         public async Task<IActionResult> GetMovie(int id)
         {
@@ -162,7 +163,6 @@ namespace systembackend.Controllers
 
             FixUrls(movie);
 
-            // Az InternalNote szándékosan nincs a válaszban
             return Ok(new
             {
                 movie.Id,
@@ -203,12 +203,23 @@ namespace systembackend.Controllers
             if (movie == null) return NotFound("A film nem található.");
 
             movie.IsActive = request.IsActive;
-            // Inaktív filmnél mindig Előkészítés: az újraaktivált film sosem lesz véletlenül publikus
             movie.InternalNote = request.IsActive ? request.ShowStatus : MovieShowStatus.Draft;
             movie.UpdatedAt = DateTime.Now;
             await _context.SaveChangesAsync();
 
             return Ok(new { message = "Film állapota sikeresen frissítve!" });
+        }
+
+        // POST: api/Movie/5/sync 
+        [Authorize(Roles = "Admin")]
+        [HttpPost("{id}/sync")]
+        public async Task<IActionResult> SyncMovie(int id)
+        {
+            var result = await _tmdbService.SyncMovieAsync(id);
+            if (result == null) return NotFound("A film nem található.");
+            if (!result.Success) return StatusCode(502, result.Error);
+
+            return Ok(result);
         }
 
         [Authorize(Roles = "Admin")]

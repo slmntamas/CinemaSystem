@@ -15,12 +15,31 @@ const InfoCard = ({ label, children }) => (
     </div>
 );
 
+const CERT_MAP = { KN: 0, G: 0, U: 0, TP: 0, ALL: 0, PG: 6, 'PG-13': 12, '12A': 12, R: 16, 'NC-17': 18 };
+
+const mapCertification = (cert) => {
+    const upper = cert.toUpperCase();
+    if (upper in CERT_MAP) return CERT_MAP[upper];
+    const digits = cert.replace(/\D/g, '');
+    if (digits === '') return null;
+    const n = parseInt(digits);
+    if (n <= 0) return 0;
+    if (n <= 6) return 6;
+    if (n <= 12) return 12;
+    if (n <= 16) return 16;
+    return 18;
+};
+
 const getAgeRating = (movie) => {
     const results = movie.release_dates?.results || [];
-    const pick = (code) => results.find(r => r.iso_3166_1 === code)?.release_dates?.[0]?.certification;
-    const raw = pick('HU') || pick('US') || '';
-    const digits = raw.replace(/\D/g, '');
-    return digits === '' ? 0 : parseInt(digits);
+    for (const country of ['HU', 'US']) {
+        const entry = results.find(r => r.iso_3166_1 === country);
+        const cert = entry?.release_dates?.map(d => d.certification).find(c => c && c.trim() !== '');
+        if (!cert) continue;
+        const value = mapCertification(cert.trim());
+        if (value !== null) return value;
+    }
+    return '?';
 };
 
 const uniqueById = (list) => [...new Map(list.map(p => [p.id, p])).values()];
