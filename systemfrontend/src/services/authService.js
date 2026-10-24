@@ -8,8 +8,8 @@ const authService = {
         return response.data;
     },
 
-    register: async (userName, email, password) => {
-        const response = await axios.post(`${API_URL}/register`, { userName, email, password });
+    register: async (userName, email, password, firstName, lastName, birthDate) => {
+        const response = await axios.post(`${API_URL}/register`, { userName, email, password, firstName, lastName, birthDate });
         return response.data;
     }
 };

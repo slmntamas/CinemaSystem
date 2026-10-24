@@ -48,6 +48,8 @@ namespace systembackend.Controllers
         {
             var userName = request.UserName?.Trim();
             var email = request.Email?.Trim();
+            var firstName = request.FirstName?.Trim();
+            var lastName = request.LastName?.Trim();
 
             if (string.IsNullOrEmpty(userName) || string.IsNullOrEmpty(email) || string.IsNullOrEmpty(request.Password))
                 return BadRequest(new { message = "Minden mező kitöltése kötelező!" });
@@ -57,7 +59,14 @@ namespace systembackend.Controllers
                 return BadRequest(new { message = "Érvénytelen email cím!" });
             if (request.Password.Length < 6)
                 return BadRequest(new { message = "A jelszó legalább 6 karakter legyen!" });
-
+            if (string.IsNullOrEmpty(firstName) || string.IsNullOrEmpty(lastName))
+                return BadRequest(new { message = "A keresztnév és a vezetéknév megadása kötelező!" });
+            if (firstName.Length > 100 || lastName.Length > 100)
+                return BadRequest(new { message = "A név legfeljebb 100 karakter lehet!" });
+            if (request.BirthDate == null)
+                return BadRequest(new { message = "A születési dátum megadása kötelező!" });
+            if (request.BirthDate.Value >= DateOnly.FromDateTime(DateTime.Today) || request.BirthDate.Value.Year < 1900)
+                return BadRequest(new { message = "Érvénytelen születési dátum!" });
             if (await _context.Users.AnyAsync(u => u.Email == email))
                 return Conflict(new { message = "Ez az email cím már regisztrálva van!" });
             if (await _context.Users.AnyAsync(u => u.UserName == userName))
@@ -78,7 +87,13 @@ namespace systembackend.Controllers
                 RoleId = role.Id,
                 PasswordHash = "",
                 RegistrationDate = DateTime.Now,
-                LastLogin = DateTime.Now
+                LastLogin = DateTime.Now,
+                UserProfile = new UserProfile
+                {
+                    FirstName = firstName,
+                    LastName = lastName,
+                    BirthDate = request.BirthDate
+                }
             };
             user.PasswordHash = _hasher.HashPassword(user, request.Password);
 
@@ -130,5 +145,8 @@ namespace systembackend.Controllers
         public string UserName { get; set; }
         public string Email { get; set; }
         public string Password { get; set; }
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+        public DateOnly? BirthDate { get; set; }
     }
 }
