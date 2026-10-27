@@ -36,6 +36,8 @@ namespace systembackend.Controllers
             {
                 return Unauthorized(new { message = "Hibás email vagy jelszó!" });
             }
+            if (user.Role?.Type == RoleNames.SuspendedCustomer)
+                return StatusCode(403, new { message = "A fiókod fel van függesztve. Fordulj az ügyfélszolgálathoz." });
 
             user.LastLogin = DateTime.Now;
             await _context.SaveChangesAsync();
@@ -118,7 +120,6 @@ namespace systembackend.Controllers
                 }
             }
 
-            // Régi, sima szöveges jelszó: sikeres belépéskor hash-re cseréljük
             if (user.PasswordHash != password) return false;
             user.PasswordHash = _hasher.HashPassword(user, password);
             return true;

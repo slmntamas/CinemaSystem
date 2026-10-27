@@ -4,12 +4,15 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using systembackend.DTOs;
 using systembackend.Models;
+using systembackend.Services;
 
 namespace systembackend.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
+    [ServiceFilter(typeof(ActiveUserFilter))]
+
     public class ProfileController : ControllerBase
     {
         private const string HashPrefix = "AQAAAA";

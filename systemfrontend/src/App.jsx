@@ -19,6 +19,7 @@ import BookingPage from './pages/User/BookingPage';
 import PricesPage from './pages/User/PricesPage';
 import MyBookingsPage from './pages/User/MyBookingsPage';
 import ProfilePage from './pages/User/ProfilePage';
+import UsersPage from './pages/Admin/UsersPage';
 
 // --- LAYOUTOK ---
 const UserLayout = () => (
@@ -85,7 +86,7 @@ function App() {
                         <Route path="screenings" element={<ScreeningPage />} />
                         <Route path="halls" element={<HallsPage />} />
                         <Route path="bookings" element={<div className="p-10 font-black opacity-20 uppercase tracking-widest">Foglalások kezelése</div>} />
-                        <Route path="users" element={<div className="p-10 font-black opacity-20 uppercase tracking-widest">Felhasználók kezelése</div>} />
+                        <Route path="users" element={<UsersPage />} />
                     </Route>
 
                     {/* 3. REDIRECT */}

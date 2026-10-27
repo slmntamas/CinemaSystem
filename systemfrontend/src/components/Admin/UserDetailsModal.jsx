@@ -1,0 +1,246 @@
+import { useState } from 'react';
+import userAdminService from '../../services/userAdminService';
+
+const STATUS = {
+    Paid: ['Kifizetve', 'bg-emerald-50 text-emerald-600 border-emerald-100'],
+    Cancelled: ['Lemondva', 'bg-slate-100 text-slate-400 border-slate-200'],
+    Pending: ['Függőben', 'bg-amber-50 text-amber-600 border-amber-100'],
+    Failed: ['Sikertelen', 'bg-red-50 text-red-500 border-red-100'],
+    Refunded: ['Visszatérítve', 'bg-blue-50 text-blue-600 border-blue-100'],
+};
+
+const SectionTitle = ({ children }) => (
+    <div className="flex items-center gap-4">
+        <h3 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">{children}</h3>
+        <div className="h-px flex-1 bg-slate-100"></div>
+    </div>
+);
+
+const InfoCard = ({ label, children }) => (
+    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+        <span className="text-[9px] font-black text-slate-400 uppercase block mb-1">{label}</span>
+        {children}
+    </div>
+);
+
+const formatDate = (value) =>
+    value ? new Date(value).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
+
+const formatDateTime = (value) =>
+    value ? new Date(value).toLocaleString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+
+const seatLabel = (t) => `${t.posY}${String.fromCharCode(64 + t.posX)}`;
+
+const getErrorMessage = (err, fallback) =>
+    typeof err.response?.data === 'string' ? err.response.data : fallback;
+
+function UserDetailsModal({ user, isOpen, onClose, onReload }) {
+    const [busy, setBusy] = useState(false);
+
+    if (!isOpen || !user) return null;
+
+    const name = [user.lastName, user.firstName].filter(Boolean).join(' ');
+    const isSuspended = user.role === 'SuspendedCustomer';
+    const canManage = user.role === 'Customer' || isSuspended;
+
+    const handleSuspend = async () => {
+        if (!window.confirm(`Biztosan felfüggeszted a(z) ${user.userName} fiókját? Nem fog tudni belépni, a meglévő foglalásai és jegyei megmaradnak.`)) return;
+        setBusy(true);
+        try {
+            await userAdminService.suspend(user.id);
+            await onReload(user.id);
+        } catch (err) {
+            alert(getErrorMessage(err, 'A felfüggesztés nem sikerült.'));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const handleUnsuspend = async () => {
+        if (!window.confirm(`Biztosan feloldod a(z) ${user.userName} felfüggesztését?`)) return;
+        setBusy(true);
+        try {
+            await userAdminService.unsuspend(user.id);
+            await onReload(user.id);
+        } catch (err) {
+            alert(getErrorMessage(err, 'A feloldás nem sikerült.'));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const handleCancel = async (booking) => {
+        if (!window.confirm(`Biztosan lemondod a(z) ${booking.movieTitle} foglalást (#${booking.id})? A székek felszabadulnak.`)) return;
+        try {
+            await userAdminService.cancelBooking(booking.id);
+            await onReload(user.id);
+        } catch (err) {
+            alert(getErrorMessage(err, 'A lemondás nem sikerült.'));
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[110] flex items-center justify-center p-4 overflow-y-auto leading-relaxed text-left">
+            <div className="bg-white w-full max-w-4xl rounded-[3rem] shadow-2xl overflow-hidden my-auto border border-slate-200">
+
+                {/* FEJLÉC */}
+                <div className="px-8 py-6 border-b border-slate-100 bg-slate-50/50 flex justify-between items-start gap-4">
+                    <div className="flex items-center gap-4 min-w-0">
+                        <span className="w-14 h-14 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-xl font-black uppercase shrink-0">
+                            {user.userName?.[0] || '?'}
+                        </span>
+                        <div className="min-w-0">
+                            <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase truncate">{user.userName}</h2>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ID: {user.id}</span>
+                                <span className="text-[10px] font-bold text-blue-500 tracking-widest">{user.email}</span>
+                                <span className={`text-[10px] font-black uppercase tracking-widest ${isSuspended ? 'text-red-500' : 'text-slate-500'}`}>
+                                    {isSuspended ? 'Felfüggesztve' : user.role}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button
+                        onClick={onClose}
+                        className="w-10 h-10 shrink-0 flex items-center justify-center rounded-2xl bg-white shadow-sm border border-slate-100 text-slate-400 hover:text-red-500 hover:border-red-100 transition-all font-bold text-xl"
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                <div className="p-8 space-y-10">
+
+                    {/* SZEMÉLYES ADATOK */}
+                    <section className="space-y-4">
+                        <SectionTitle>Személyes adatok</SectionTitle>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <InfoCard label="Név">
+                                <p className="font-black text-slate-800 text-xs uppercase leading-tight">{name || '—'}</p>
+                            </InfoCard>
+                            <InfoCard label="Születési dátum">
+                                <p className="font-black text-slate-800 text-xs">{formatDate(user.birthDate)}</p>
+                            </InfoCard>
+                            <InfoCard label="Kor">
+                                <p className="font-black text-slate-800">{user.age ?? '—'}</p>
+                            </InfoCard>
+                            <InfoCard label="Regisztráció">
+                                <p className="font-black text-slate-800 text-xs">{formatDate(user.registrationDate)}</p>
+                            </InfoCard>
+                        </div>
+
+                        <div className="space-y-2">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Kedvelt műfajok</p>
+                            {user.genres.length > 0 ? (
+                                <div className="flex flex-wrap gap-2">
+                                    {user.genres.map(g => (
+                                        <span key={g} className="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-black uppercase tracking-tighter border border-slate-200">{g}</span>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-[10px] font-bold text-slate-300 uppercase italic">Nincs megadva</p>
+                            )}
+                        </div>
+                    </section>
+
+                    {/* FOGLALÁSOK */}
+                    <section className="space-y-4">
+                        <SectionTitle>Foglalások ({user.bookings.length})</SectionTitle>
+
+                        {user.bookings.length === 0 ? (
+                            <p className="text-[10px] font-bold text-slate-300 uppercase italic">Még nincs foglalás.</p>
+                        ) : (
+                            <div className="space-y-4">
+                                {user.bookings.map(b => {
+                                    const [label, color] = STATUS[b.bookingStatus] || [b.bookingStatus, 'bg-slate-100 text-slate-400 border-slate-200'];
+                                    return (
+                                        <div key={b.id} className="bg-slate-50 rounded-[2rem] border border-slate-100 p-6 space-y-4">
+                                            <div className="flex flex-wrap justify-between items-start gap-3">
+                                                <div>
+                                                    <h4 className="font-black text-slate-900 text-sm uppercase tracking-tighter">{b.movieTitle}</h4>
+                                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+                                                        {formatDateTime(b.startTime)} • {b.roomName}
+                                                    </p>
+                                                    <p className="text-[9px] font-bold text-blue-600 uppercase tracking-widest mt-0.5">Foglalás #{b.id}</p>
+                                                </div>
+                                                <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${color}`}>
+                                                    {label}
+                                                </span>
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                {b.tickets.map((t, i) => (
+                                                    <div key={i} className="flex justify-between items-center bg-white px-4 py-2 rounded-xl">
+                                                        <span className="text-[10px] font-black text-slate-700 uppercase">{seatLabel(t)} • {t.ticketType || 'Jegy'}</span>
+                                                        <span className="text-[10px] font-black text-slate-900">{t.finalPrice.toLocaleString('hu-HU')} Ft</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            <div className="flex flex-wrap justify-between items-center gap-3 pt-3 border-t border-slate-200">
+                                                <span className="text-base font-black text-emerald-600 tracking-tighter">{b.totalPrice.toLocaleString('hu-HU')} Ft</span>
+                                                {b.canCancel ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleCancel(b)}
+                                                        className="bg-white border-2 border-slate-100 hover:border-red-500 hover:bg-red-50 text-slate-400 hover:text-red-600 px-5 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all active:scale-95"
+                                                    >
+                                                        Lemondás
+                                                    </button>
+                                                ) : b.bookingStatus === 'Paid' ? (
+                                                    <span className="text-[9px] font-bold text-slate-300 uppercase tracking-wider">A lemondási határidő lejárt (a vetítés előtt 1 óra)</span>
+                                                ) : null}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </section>
+
+                    {/* FIÓK ÁLLAPOTA */}
+                    {canManage && (
+                        <section className="space-y-4">
+                            <SectionTitle>Fiók állapota</SectionTitle>
+
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50 rounded-[2rem] border border-slate-100 p-6">
+                                <div className="space-y-1">
+                                    <p className={`text-[10px] font-black uppercase tracking-widest ${isSuspended ? 'text-red-500' : 'text-emerald-600'}`}>
+                                        {isSuspended ? 'Felfüggesztve' : 'Aktív'}
+                                    </p>
+                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                        {isSuspended
+                                            ? 'A felhasználó nem tud belépni. A foglalásai és jegyei megmaradtak.'
+                                            : 'A felfüggesztés után a felhasználó nem tud belépni, a foglalásai megmaradnak.'}
+                                    </p>
+                                </div>
+
+                                {isSuspended ? (
+                                    <button
+                                        type="button"
+                                        disabled={busy}
+                                        onClick={handleUnsuspend}
+                                        className="px-6 py-3 bg-blue-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95 disabled:opacity-50"
+                                    >
+                                        {busy ? 'Folyamatban...' : 'Visszaállítás'}
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        disabled={busy}
+                                        onClick={handleSuspend}
+                                        className="px-6 py-3 bg-red-50 text-red-600 border-2 border-red-200 hover:bg-red-600 hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50"
+                                    >
+                                        {busy ? 'Folyamatban...' : 'Felfüggesztés'}
+                                    </button>
+                                )}
+                            </div>
+                        </section>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default UserDetailsModal;

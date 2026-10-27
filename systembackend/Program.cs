@@ -33,6 +33,8 @@ builder.Services.AddScoped<TmdbService>();
 
 builder.Services.AddScoped<TokenService>();
 
+builder.Services.AddScoped<ActiveUserFilter>();
+
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Hiányzik a Jwt:Key beállítás (dotnet user-secrets)!");
 

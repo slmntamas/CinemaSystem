@@ -10,6 +10,7 @@ namespace systembackend.Controllers
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
+    [ServiceFilter(typeof(ActiveUserFilter))]
     public class BookingController : ControllerBase
     {
         private const string ChildTicketName = "Gyermek";
@@ -65,7 +66,6 @@ namespace systembackend.Controllers
             if (screening.Movie?.IsActive != true || screening.Room?.IsActive != true || screening.Movie.InternalNote != MovieShowStatus.NowShowing)
                 return BadRequest("Ez a vetítés jelenleg nem foglalható.");
 
-            // A kiválasztott székeknek pontosan a felhasználó érvényes foglalásaival kell egyezniük
             var holds = await _context.ReservedSeats
                 .Where(r => r.ScreeningId == screeningId && r.UserId == userId
                          && r.IsConfirmed != true && r.ExpiresAt > now)

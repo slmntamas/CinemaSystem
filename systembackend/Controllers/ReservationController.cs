@@ -10,6 +10,7 @@ namespace systembackend.Controllers
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
+    [ServiceFilter(typeof(ActiveUserFilter))]
     public class ReservationController : ControllerBase
     {
         private const int HoldMinutes = 10;

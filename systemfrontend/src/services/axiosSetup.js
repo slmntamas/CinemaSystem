@@ -20,10 +20,18 @@ axios.interceptors.response.use(
     (response) => response,
     (error) => {
         const isAuthCall = (error.config?.url || '').toLowerCase().includes('/auth/');
-        if (error.response?.status === 401 && getToken() && !isAuthCall) {
+        const status = error.response?.status;
+
+        if (status === 401 && getToken() && !isAuthCall) {
             localStorage.removeItem(STORAGE_KEY);
             window.location.href = '/login';
         }
+
+        if (status === 403 && error.response?.data?.code === 'suspended' && getToken() && !isAuthCall) {
+            localStorage.removeItem(STORAGE_KEY);
+            window.location.href = '/login?suspended=1';
+        }
+
         return Promise.reject(error);
     }
 );

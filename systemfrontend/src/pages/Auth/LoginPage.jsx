@@ -6,10 +6,16 @@ import authService from '../../services/authService';
 function LoginPage() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
+    const location = useLocation();
+    const [error, setError] = useState(() =>
+        new URLSearchParams(location.search).has('suspended')
+            ? 'A fiókod fel van függesztve. Fordulj az ügyfélszolgálathoz.'
+            : ''
+    );
+
     const { login } = useAuth();
     const navigate = useNavigate();
-    const location = useLocation();
+
 
     const handleSubmit = async (e) => {
         e.preventDefault();
