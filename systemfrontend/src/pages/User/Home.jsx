@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import movieService from '../../services/movieService';
 import MovieGrid from '../../components/User/MovieGrid';
+import MovieCarousel from '../../components/User/MovieCarousel';
 
 function Home() {
     const [movies, setMovies] = useState([]);
@@ -41,11 +42,11 @@ function Home() {
                     </Link>
                 </header>
 
-                <MovieGrid
-                    movies={nowShowing}
-                    loading={loading}
-                    emptyText="Jelenleg nincs kiírt vetítés. Nézz vissza később!"
-                />
+                {nowShowing.length === 0 && !loading ? (
+                    <MovieGrid movies={[]} loading={false} emptyText="Jelenleg nincs kiírt vetítés. Nézz vissza később!" />
+                ) : (
+                    <MovieCarousel movies={nowShowing} loading={loading} />
+                )}
             </section>
 
             {!loading && comingSoon.length > 0 && (
@@ -55,7 +56,7 @@ function Home() {
                         <div className="h-1 w-20 bg-amber-400 mt-2"></div>
                     </header>
 
-                    <MovieGrid movies={comingSoon} loading={false} emptyText="" />
+                    <MovieCarousel movies={comingSoon} loading={false} />
                 </section>
             )}
         </div>
