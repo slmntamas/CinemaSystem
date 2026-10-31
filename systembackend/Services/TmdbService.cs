@@ -612,6 +612,7 @@ namespace systembackend.Services
                 else result.Unavailable.Add("Műfajok");
             }
 
+            movie.UpdatedAt = DateTime.Now;
             await _context.SaveChangesAsync();
 
             foreach (var (key, occupation, label) in new[]

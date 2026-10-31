@@ -19,6 +19,13 @@ const InfoCard = ({ label, children }) => (
 const formatDateTime = (value) =>
     value ? new Date(value).toLocaleString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
+const formatReleaseDate = (value) => {
+    if (!value) return 'N/A';
+    const parts = String(value).split('-');
+    if (parts.length < 3) return parts[0];
+    return new Date(`${value}T00:00:00`).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' });
+};
+
 const GROUP_ORDER = ['Rendező', 'Színész', 'Producer'];
 
 function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
@@ -238,7 +245,15 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
                                 <div>
                                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Eredeti (TMDB) cím</label>
                                     <p className="text-lg font-bold text-slate-400">{movie.originalTitle || '—'}</p>
-                                </div>
+                                    </div>
+                                    <p className="text-xs">
+                                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mr-3">Stúdió</span>
+                                        <span className="font-black text-slate-700 uppercase">{movie.studio?.name || 'N/A'}</span>
+                                    </p>
+                                    <p className="text-xs">
+                                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mr-3">Megjelenés</span>
+                                        <span className="font-black text-slate-700 uppercase">{formatReleaseDate(movie.releaseDate)}</span>
+                                    </p>
                             </section>
 
                             {/* SZINOPSZIS */}
@@ -274,47 +289,47 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
                                 )}
                             </section>
 
-                            {/* TECHNIKAI ADATOK */}
-                            <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                                <InfoCard label="Hossz">
-                                    <div className="flex items-end gap-1">
-                                        <span className="font-black text-slate-800">{movie.durationMinutes || 0}</span>
-                                        <span className="text-[10px] font-bold text-slate-400 mb-0.5">PERC</span>
+                                {/* TECHNIKAI ADATOK */}
+                                <section className="rounded-[2rem] border border-slate-100 bg-slate-50/60 overflow-hidden">
+
+                                    {/* Statisztika */}
+                                    <div className="px-6 pt-5 pb-2">
+                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">Statisztika (TMDB)</p>
                                     </div>
-                                </InfoCard>
-
-                                <InfoCard label="Kiadás éve">
-                                    <p className="font-black text-slate-800">{movie.releaseDate?.split('-')[0] || 'N/A'}</p>
-                                </InfoCard>
-
-                                <InfoCard label="Értékelés">
-                                    <span className="font-black text-slate-800"> {Number(movie.voteAverage || 0).toFixed(1)}</span>
-                                </InfoCard>
-
-                                <InfoCard label="Nyelv">
-                                    <span className="font-black text-slate-800 uppercase text-sm">
-                                        {movie.originalLanguage?.isoCode || '?'}
-                                    </span>
-                                </InfoCard>
-
-                                <InfoCard label="Korhatár">
-                                    <div className="w-8 h-8 rounded-full border-2 border-red-600 flex items-center justify-center text-red-600 font-black text-xs">
-                                        {movie.ageRating >= 0 ? movie.ageRating : '?'}
+                                    <div className="grid grid-cols-3 divide-x divide-slate-200 pb-5">
+                                        {[
+                                            ['Értékelés', Number(movie.voteAverage || 0).toFixed(1)],
+                                            ['Szavazatok', (movie.voteCount ?? 0).toLocaleString('hu-HU')],
+                                            ['Népszerűség', Number(movie.popularity || 0).toFixed(1)],
+                                        ].map(([label, value]) => (
+                                            <div key={label} className="px-6">
+                                                <p className="text-2xl font-black tracking-tighter text-slate-900">{value}</p>
+                                                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">{label}</p>
+                                            </div>
+                                        ))}
                                     </div>
-                                </InfoCard>
 
-                                <InfoCard label="Szavazatok">
-                                    <p className="font-black text-slate-800">{(movie.voteCount ?? 0).toLocaleString('hu-HU')}</p>
-                                </InfoCard>
-
-                                <InfoCard label="Népszerűség">
-                                    <p className="font-black text-slate-800">{Number(movie.popularity || 0).toFixed(1)}</p>
-                                </InfoCard>
-
-                                <InfoCard label="Stúdió">
-                                    <p className="font-black text-slate-800 text-xs uppercase leading-tight">{movie.studio?.name || 'N/A'}</p>
-                                </InfoCard>
-                            </section>
+                                    {/* Alapadatok */}
+                                    <div className="px-6 pt-5 pb-2 border-t border-slate-200">
+                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">Alapadatok</p>
+                                    </div>
+                                    <div className="grid grid-cols-2 md:grid-cols-3 divide-x divide-slate-200 pb-5 gap-y-4">
+                                        <div className="px-6">
+                                            <p className="text-lg font-black text-slate-900">{movie.durationMinutes || 0} <span className="text-[10px] text-slate-400">PERC</span></p>
+                                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Hossz</p>
+                                        </div>
+                                        <div className="px-6">
+                                            <p className="text-lg font-black text-slate-900 uppercase">{movie.originalLanguage?.isoCode || '?'}</p>
+                                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Nyelv</p>
+                                        </div>
+                                        <div className="px-6">
+                                            <div className="w-8 h-8 rounded-full border-2 border-red-600 flex items-center justify-center text-red-600 font-black text-xs">
+                                                {movie.ageRating >= 0 ? movie.ageRating : '?'}
+                                            </div>
+                                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1">Korhatár</p>
+                                        </div>
+                                    </div>
+                                </section>
 
                             
 
