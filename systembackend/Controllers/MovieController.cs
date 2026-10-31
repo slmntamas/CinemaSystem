@@ -209,13 +209,24 @@ namespace systembackend.Controllers
 
             return Ok(new { message = "Film állapota sikeresen frissítve!" });
         }
-
-        // POST: api/Movie/5/sync 
+        // GET: api/Movie/5/sync-preview
         [Authorize(Roles = "Admin")]
-        [HttpPost("{id}/sync")]
-        public async Task<IActionResult> SyncMovie(int id)
+        [HttpGet("{id}/sync-preview")]
+        public async Task<IActionResult> SyncPreview(int id)
         {
-            var result = await _tmdbService.SyncMovieAsync(id);
+            var preview = await _tmdbService.GetSyncPreviewAsync(id);
+            if (preview == null) return NotFound("A film nem található.");
+            if (!preview.Success) return StatusCode(502, preview.Error);
+
+            return Ok(preview);
+        }
+
+        // POST: api/Movie/5/sync-apply
+        [Authorize(Roles = "Admin")]
+        [HttpPost("{id}/sync-apply")]
+        public async Task<IActionResult> SyncApply(int id, [FromBody] SyncApplyRequest request)
+        {
+            var result = await _tmdbService.ApplySyncAsync(id, request?.Keys ?? new List<string>());
             if (result == null) return NotFound("A film nem található.");
             if (!result.Success) return StatusCode(502, result.Error);
 

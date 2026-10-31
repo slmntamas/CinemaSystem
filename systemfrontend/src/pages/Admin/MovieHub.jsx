@@ -62,6 +62,8 @@ function MovieHub() {
 
     const filteredMovies = movies
         .filter(m => {
+            if (m.id === selectedMovieForDetails?.id) return true;
+
             const matchesStatus = filterStatus === 'all' ? true : getStatus(m) === filterStatus;
             if (!matchesStatus) return false;
 

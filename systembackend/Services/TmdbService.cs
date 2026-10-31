@@ -2,6 +2,7 @@
 using systembackend.Models;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using System.Globalization;
 
 namespace systembackend.Services
 {
@@ -35,7 +36,6 @@ namespace systembackend.Services
             _httpClient = httpClient;
         }
 
-        // ---------- JSON segédek (hiányzó mezőnél nem dobnak kivételt) ----------
 
         private static string? Str(JsonElement e, string name) =>
             e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
@@ -52,7 +52,7 @@ namespace systembackend.Services
         private static bool HasJob(JsonElement crew, string job) =>
             crew.EnumerateArray().Any(c => Str(c, "job") == job);
 
-        // ---------- Korhatár ----------
+        // Korhatár
 
         private static string? PickCertification(JsonElement results, string country)
         {
@@ -103,7 +103,7 @@ namespace systembackend.Services
             return -1;
         }
 
-        // ---------- Közös részek az importhoz és a szinkronhoz ----------
+        // Közös részek az importhoz és a szinkronhoz 
 
         private async Task<JsonDocument?> FetchMovieAsync(int tmdbId)
         {
@@ -166,7 +166,7 @@ namespace systembackend.Services
             return genres;
         }
 
-        // Szereplők (első 10), producerek és rendezők mentése, csak a kért csoportokra
+        // Szereplők (első 10), producerek és rendezők mentése
         private async Task AddCreditsAsync(int movieId, JsonElement credits, bool actors, bool producers, bool directors)
         {
             if (actors && HasItems(credits, "cast"))
@@ -198,7 +198,7 @@ namespace systembackend.Services
             await _context.SaveChangesAsync();
         }
 
-        // ---------- Import ----------
+        // Import
 
         public async Task<Movie?> ImportMovieAsync(int tmdbId)
         {
@@ -249,14 +249,290 @@ namespace systembackend.Services
             return newMovie;
         }
 
-        // ---------- Szinkron: csak a hiányzó adatokat pótolja ----------
+        // Szinkron: előnézet és alkalmazás
 
-        public async Task<MovieSyncResult?> SyncMovieAsync(int movieId)
+        private static string? RawCertification(JsonElement root)
+        {
+            if (!root.TryGetProperty("release_dates", out var rd)
+                || !rd.TryGetProperty("results", out var results)
+                || results.ValueKind != JsonValueKind.Array) return null;
+
+            foreach (var country in new[] { "HU", "US" })
+            {
+                var cert = PickCertification(results, country);
+                if (cert != null && MapCertification(cert) != null) return $"{country}: {cert}";
+            }
+            return null;
+        }
+
+        // A TMDB stáblistája csoportonként (szereplők: első 10)
+        private static List<JsonElement> TheirPeople(JsonElement root, string group)
+        {
+            var list = new List<JsonElement>();
+            if (!root.TryGetProperty("credits", out var credits)) return list;
+
+            if (group == "actors")
+            {
+                if (HasItems(credits, "cast"))
+                    list.AddRange(credits.GetProperty("cast").EnumerateArray().Take(10));
+            }
+            else if (HasItems(credits, "crew"))
+            {
+                var job = group == "directors" ? "Director" : "Producer";
+                list.AddRange(credits.GetProperty("crew").EnumerateArray()
+                    .Where(c => Str(c, "job") == job)
+                    .DistinctBy(c => Int(c, "id")));
+            }
+            return list;
+        }
+
+        private static SyncField TextField(string key, string label, string group, string? current, string? tmdb)
+        {
+            var c = current?.Trim() ?? "";
+            var t = tmdb?.Trim() ?? "";
+            return new SyncField { Key = key, Label = label, Group = group, Current = c, Tmdb = t, Differs = t.Length > 0 && c != t };
+        }
+
+        private static SyncField PeopleField(string key, string label,
+            List<(int? Id, string Name)> ours, List<(int Id, string Name)> theirs)
+        {
+            string OurKey((int? Id, string Name) p) => p.Id?.ToString() ?? "n:" + p.Name;
+
+            var ourKeys = ours.Select(OurKey).ToHashSet();
+            var theirKeys = theirs.Select(p => p.Id.ToString()).ToHashSet();
+
+            var added = theirs.Where(p => !ourKeys.Contains(p.Id.ToString())).Select(p => p.Name).ToList();
+            var removed = ours.Where(p => !theirKeys.Contains(OurKey(p))).Select(p => p.Name).ToList();
+
+            return new SyncField
+            {
+                Key = key,
+                Label = label,
+                Group = "list",
+                Current = string.Join(", ", ours.Select(p => p.Name)),
+                Tmdb = string.Join(", ", theirs.Select(p => p.Name)),
+                Added = added,
+                Removed = removed,
+                Differs = theirs.Count > 0 && (added.Count > 0 || removed.Count > 0)
+            };
+        }
+
+        public async Task<SyncPreview?> GetSyncPreviewAsync(int movieId)
+        {
+            var movie = await _context.Movies
+                .AsNoTracking()
+                .Include(m => m.Genres)
+                .Include(m => m.Studio)
+                .Include(m => m.OriginalLanguage)
+                .Include(m => m.Credits).ThenInclude(c => c.Personal)
+                .Include(m => m.Credits).ThenInclude(c => c.Occupation)
+                .FirstOrDefaultAsync(m => m.Id == movieId);
+            if (movie == null) return null;
+
+            var preview = new SyncPreview();
+
+            JsonDocument? doc;
+            try
+            {
+                doc = await FetchMovieAsync(movie.TmdbId);
+            }
+            catch (Exception ex)
+            {
+                preview.Error = $"A TMDB nem érhető el: {ex.Message}";
+                return preview;
+            }
+
+            if (doc == null)
+            {
+                preview.Error = "A film nem kérhető le a TMDB-ről.";
+                return preview;
+            }
+
+            using var _d = doc;
+            var root = doc.RootElement;
+            var inv = CultureInfo.InvariantCulture;
+
+            var poster = Str(root, "poster_path");
+            var backdrop = Str(root, "backdrop_path");
+            var imdb = root.TryGetProperty("external_ids", out var ext) ? Str(ext, "imdb_id") : null;
+            var runtime = Int(root, "runtime");
+
+            // Szövegek
+            preview.Fields.Add(TextField("title", "Magyar cím", "text", movie.Title, Str(root, "title")));
+            preview.Fields.Add(TextField("originalTitle", "Eredeti cím", "text", movie.OriginalTitle, Str(root, "original_title")));
+            preview.Fields.Add(TextField("overview", "Leírás", "text", movie.MovieDescription, Str(root, "overview")));
+
+            // Megjelenés dátuma
+            var tmdbDate = DateOnly.TryParse(Str(root, "release_date"), out var rdParsed) ? rdParsed : (DateOnly?)null;
+            var curDate = movie.ReleaseDate?.ToString("yyyy-MM-dd", inv) ?? "";
+            preview.Fields.Add(new SyncField
+            {
+                Key = "releaseDate",
+                Label = "Megjelenés dátuma",
+                Group = "text",
+                Current = curDate,
+                Tmdb = tmdbDate?.ToString("yyyy-MM-dd", inv) ?? "",
+                Differs = tmdbDate != null && tmdbDate.Value.ToString("yyyy-MM-dd", inv) != curDate
+            });
+
+            // Hossz
+            preview.Fields.Add(new SyncField
+            {
+                Key = "runtime",
+                Label = "Hossz (perc)",
+                Group = "text",
+                Current = movie.DurationMinutes.ToString(inv),
+                Tmdb = runtime > 0 ? runtime.ToString(inv) : "",
+                Differs = runtime > 0 && runtime != movie.DurationMinutes
+            });
+
+            // Korhatár
+            var parsedAge = ParseAgeRating(root);
+            preview.Fields.Add(new SyncField
+            {
+                Key = "ageRating",
+                Label = "Korhatár",
+                Group = "text",
+                Current = movie.AgeRating >= 0 ? movie.AgeRating.ToString(inv) : "ismeretlen",
+                Tmdb = parsedAge >= 0 ? parsedAge.ToString(inv) : "",
+                Note = RawCertification(root) is { } raw ? $"TMDB besorolás: {raw}" : null,
+                Differs = parsedAge >= 0 && parsedAge != movie.AgeRating
+            });
+
+            // Nyelv
+            var tmdbLang = Str(root, "original_language") ?? "";
+            var curLang = movie.OriginalLanguage?.IsoCode ?? "";
+            preview.Fields.Add(new SyncField
+            {
+                Key = "language",
+                Label = "Eredeti nyelv",
+                Group = "text",
+                Current = curLang,
+                Tmdb = tmdbLang,
+                Differs = tmdbLang.Length > 0 && !string.Equals(tmdbLang, curLang, StringComparison.OrdinalIgnoreCase)
+            });
+
+            // Stúdió (az első gyártó cég)
+            string? tmdbStudioName = null;
+            int tmdbStudioId = 0;
+            if (HasItems(root, "production_companies"))
+            {
+                var first = root.GetProperty("production_companies").EnumerateArray().First();
+                tmdbStudioName = Str(first, "name");
+                tmdbStudioId = Int(first, "id");
+            }
+            preview.Fields.Add(new SyncField
+            {
+                Key = "studio",
+                Label = "Stúdió",
+                Group = "text",
+                Current = movie.Studio?.Name ?? "",
+                Tmdb = tmdbStudioName ?? "",
+                Differs = tmdbStudioName != null && movie.Studio?.TmdbStudioId != tmdbStudioId
+            });
+
+            // Műfajok
+            var tmdbGenres = new List<(int Id, string Name)>();
+            if (HasItems(root, "genres"))
+                foreach (var g in root.GetProperty("genres").EnumerateArray())
+                    tmdbGenres.Add((Int(g, "id"), Str(g, "name") ?? ""));
+
+            var ourGenreIds = movie.Genres.Where(g => g.TmdbGenreId != null).Select(g => g.TmdbGenreId!.Value).ToHashSet();
+            var tmdbGenreIds = tmdbGenres.Select(g => g.Id).ToHashSet();
+            var genreAdded = tmdbGenres.Where(g => !ourGenreIds.Contains(g.Id)).Select(g => g.Name).ToList();
+            var genreRemoved = movie.Genres.Where(g => g.TmdbGenreId == null || !tmdbGenreIds.Contains(g.TmdbGenreId.Value)).Select(g => g.Type).ToList();
+            preview.Fields.Add(new SyncField
+            {
+                Key = "genres",
+                Label = "Műfajok",
+                Group = "list",
+                Current = string.Join(", ", movie.Genres.Select(g => g.Type)),
+                Tmdb = string.Join(", ", tmdbGenres.Select(g => g.Name)),
+                Added = genreAdded,
+                Removed = genreRemoved,
+                Differs = tmdbGenres.Count > 0 && (genreAdded.Count > 0 || genreRemoved.Count > 0)
+            });
+
+            // Stáb
+            List<(int? Id, string Name)> Ours(string occupation) => movie.Credits
+                .Where(c => c.Occupation?.Title == occupation)
+                .Select(c => (c.Personal.TmdbPersonalId, c.Personal.FullName))
+                .ToList();
+
+            List<(int Id, string Name)> Theirs(string group) => TheirPeople(root, group)
+                .Select(p => (Int(p, "id"), Str(p, "name") ?? ""))
+                .ToList();
+
+            preview.Fields.Add(PeopleField("directors", "Rendező", Ours("Rendező"), Theirs("directors")));
+            preview.Fields.Add(PeopleField("actors", "Szereplők (első 10)", Ours("Színész"), Theirs("actors")));
+            preview.Fields.Add(PeopleField("producers", "Producerek", Ours("Producer"), Theirs("producers")));
+
+            // Képek
+            var tmdbPoster = string.IsNullOrWhiteSpace(poster) ? "" : PosterBase + poster;
+            var curPoster = movie.PosterUrl == PosterBase ? "" : movie.PosterUrl ?? "";
+            preview.Fields.Add(new SyncField
+            {
+                Key = "poster",
+                Label = "Poszter",
+                Group = "image",
+                Current = curPoster,
+                Tmdb = tmdbPoster,
+                Differs = tmdbPoster.Length > 0 && tmdbPoster != curPoster
+            });
+
+            var tmdbBackdrop = string.IsNullOrWhiteSpace(backdrop) ? "" : BackdropBase + backdrop;
+            var curBackdrop = movie.BackdropUrl == BackdropBase ? "" : movie.BackdropUrl ?? "";
+            preview.Fields.Add(new SyncField
+            {
+                Key = "backdrop",
+                Label = "Háttérkép",
+                Group = "image",
+                Current = curBackdrop,
+                Tmdb = tmdbBackdrop,
+                Differs = tmdbBackdrop.Length > 0 && tmdbBackdrop != curBackdrop
+            });
+
+            // IMDb azonosító
+            preview.Fields.Add(TextField("imdbId", "IMDb azonosító", "text", movie.ImdbId, imdb));
+
+            // Statisztika (értékelés, szavazat, népszerűség)
+            var tAvg = Math.Round((decimal)Math.Min(Dbl(root, "vote_average"), 9.99), 2);
+            var tVotes = Int(root, "vote_count");
+            var tPop = Math.Round((decimal)Dbl(root, "popularity"), 3);
+            var cAvg = Math.Round(movie.VoteAverage ?? 0, 2);
+            var cVotes = movie.VoteCount ?? 0;
+            var cPop = Math.Round(movie.Popularity ?? 0, 3);
+
+            string Stats(decimal avg, int votes, decimal pop) =>
+                $"{avg.ToString("0.0", inv)} értékelés • {votes.ToString(inv)} szavazat • {pop.ToString("0.0", inv)} népszerűség";
+
+            preview.Fields.Add(new SyncField
+            {
+                Key = "stats",
+                Label = "Értékelés, szavazat, népszerűség",
+                Group = "text",
+                Current = Stats(cAvg, cVotes, cPop),
+                Tmdb = tVotes > 0 ? Stats(tAvg, tVotes, tPop) : "",
+                Note = "Ezek az értékek a TMDB-n folyamatosan változnak.",
+                Differs = tVotes > 0 && (cAvg != tAvg || cVotes != tVotes || cPop != tPop)
+            });
+
+            preview.Success = true;
+            return preview;
+        }
+
+        public async Task<MovieSyncResult?> ApplySyncAsync(int movieId, IEnumerable<string> keys)
         {
             var movie = await _context.Movies.Include(m => m.Genres).FirstOrDefaultAsync(m => m.Id == movieId);
             if (movie == null) return null;
 
             var result = new MovieSyncResult();
+            var set = keys.ToHashSet();
+            if (set.Count == 0)
+            {
+                result.Success = true;
+                return result;
+            }
 
             JsonDocument? doc;
             try
@@ -275,117 +551,110 @@ namespace systembackend.Services
                 return result;
             }
 
-            using var _ = doc;
+            using var _d = doc;
             var root = doc.RootElement;
 
-            void Fill(string label, bool needed, bool available, Action apply)
+            void Apply(string key, string label, bool available, Action apply)
             {
-                if (!needed) return;
+                if (!set.Contains(key)) return;
                 if (available) { apply(); result.Filled.Add(label); }
                 else result.Unavailable.Add(label);
             }
 
-            string? imdb = root.TryGetProperty("external_ids", out var ext) ? Str(ext, "imdb_id") : null;
             var title = Str(root, "title");
             var originalTitle = Str(root, "original_title");
             var overview = Str(root, "overview");
             var poster = Str(root, "poster_path");
             var backdrop = Str(root, "backdrop_path");
+            var imdb = root.TryGetProperty("external_ids", out var ext) ? Str(ext, "imdb_id") : null;
             var runtime = Int(root, "runtime");
+            var parsedAge = ParseAgeRating(root);
+            var hasDate = DateOnly.TryParse(Str(root, "release_date"), out var releaseDate);
 
-            Fill("IMDb azonosító", string.IsNullOrWhiteSpace(movie.ImdbId), !string.IsNullOrWhiteSpace(imdb),
-                () => movie.ImdbId = imdb);
-            Fill("Cím", string.IsNullOrWhiteSpace(movie.Title), !string.IsNullOrWhiteSpace(title),
-                () => movie.Title = title!);
-            Fill("Eredeti cím", string.IsNullOrWhiteSpace(movie.OriginalTitle), !string.IsNullOrWhiteSpace(originalTitle),
-                () => movie.OriginalTitle = originalTitle);
-            Fill("Leírás", string.IsNullOrWhiteSpace(movie.MovieDescription), !string.IsNullOrWhiteSpace(overview),
-                () => movie.MovieDescription = overview);
-            Fill("Poszter", string.IsNullOrWhiteSpace(movie.PosterUrl) || movie.PosterUrl == PosterBase, !string.IsNullOrWhiteSpace(poster),
-                () => movie.PosterUrl = PosterBase + poster);
-            Fill("Háttérkép", string.IsNullOrWhiteSpace(movie.BackdropUrl) || movie.BackdropUrl == BackdropBase, !string.IsNullOrWhiteSpace(backdrop),
-                () => movie.BackdropUrl = BackdropBase + backdrop);
-            Fill("Hossz", movie.DurationMinutes <= 0, runtime > 0,
-                () => movie.DurationMinutes = runtime);
-            Fill("Értékelés", (movie.VoteCount ?? 0) <= 0, Int(root, "vote_count") > 0, () =>
+            Apply("title", "Magyar cím", !string.IsNullOrWhiteSpace(title), () => movie.Title = title!);
+            Apply("originalTitle", "Eredeti cím", !string.IsNullOrWhiteSpace(originalTitle), () => movie.OriginalTitle = originalTitle);
+            Apply("overview", "Leírás", !string.IsNullOrWhiteSpace(overview), () => movie.MovieDescription = overview);
+            Apply("releaseDate", "Megjelenés dátuma", hasDate, () => movie.ReleaseDate = releaseDate);
+            Apply("runtime", "Hossz", runtime > 0, () => movie.DurationMinutes = runtime);
+            Apply("ageRating", "Korhatár", parsedAge >= 0, () => movie.AgeRating = parsedAge);
+            Apply("poster", "Poszter", !string.IsNullOrWhiteSpace(poster), () => movie.PosterUrl = PosterBase + poster);
+            Apply("backdrop", "Háttérkép", !string.IsNullOrWhiteSpace(backdrop), () => movie.BackdropUrl = BackdropBase + backdrop);
+            Apply("imdbId", "IMDb azonosító", !string.IsNullOrWhiteSpace(imdb), () => movie.ImdbId = imdb);
+            Apply("stats", "Statisztika", Int(root, "vote_count") > 0, () =>
             {
                 movie.VoteAverage = (decimal)Math.Min(Dbl(root, "vote_average"), 9.99);
                 movie.VoteCount = Int(root, "vote_count");
                 movie.Popularity = (decimal)Dbl(root, "popularity");
             });
 
-            if (movie.OriginalLanguageId == null)
+            if (set.Contains("language"))
             {
                 movie.OriginalLanguageId = await ResolveLanguageIdAsync(root);
-                result.Filled.Add("Nyelv");
+                result.Filled.Add("Eredeti nyelv");
             }
 
-            if (movie.StudioId == null)
+            if (set.Contains("studio"))
             {
                 var studioId = await ResolveStudioIdAsync(root);
                 if (studioId != null) { movie.StudioId = studioId; result.Filled.Add("Stúdió"); }
                 else result.Unavailable.Add("Stúdió");
             }
 
-            if (movie.Genres.Count == 0)
+            if (set.Contains("genres"))
             {
                 var genres = await ResolveGenresAsync(root);
                 if (genres.Count > 0)
                 {
+                    movie.Genres.Clear();
                     foreach (var g in genres) movie.Genres.Add(g);
-                    result.Filled.Add("Műfaj");
+                    result.Filled.Add("Műfajok");
                 }
-                else result.Unavailable.Add("Műfaj");
-            }
-
-            if (movie.AgeRating <= 0)
-            {
-                var parsed = ParseAgeRating(root);
-                if (parsed >= 0)
-                {
-                    if (parsed != movie.AgeRating) result.Filled.Add("Korhatár");
-                    movie.AgeRating = parsed;
-                }
-                else
-                {
-                    movie.AgeRating = -1;
-                    result.Unavailable.Add("Korhatár (a TMDB-n nincs besorolás)");
-                }
+                else result.Unavailable.Add("Műfajok");
             }
 
             await _context.SaveChangesAsync();
 
-            // Stáb
-            var titles = await _context.Credits
-                .Where(c => c.MovieId == movieId)
-                .Select(c => c.Occupation.Title)
-                .ToListAsync();
+            foreach (var (key, occupation, label) in new[]
+            {
+                ("directors", "Rendező", "Rendező"),
+                ("actors", "Színész", "Szereplők"),
+                ("producers", "Producer", "Producerek")
+            })
+            {
+                if (!set.Contains(key)) continue;
 
-            var hasCredits = root.TryGetProperty("credits", out var credits);
-            var hasCast = hasCredits && HasItems(credits, "cast");
-            var crew = hasCredits && HasItems(credits, "crew") ? credits.GetProperty("crew") : default;
-            var hasCrew = crew.ValueKind == JsonValueKind.Array;
+                var theirs = TheirPeople(root, key);
+                if (theirs.Count == 0) { result.Unavailable.Add(label); continue; }
 
-            var needActors = !titles.Contains("Színész");
-            var needProducers = !titles.Contains("Producer");
-            var needDirectors = !titles.Contains("Rendező");
-
-            var canActors = needActors && hasCast;
-            var canProducers = needProducers && hasCrew && HasJob(crew, "Producer");
-            var canDirectors = needDirectors && hasCrew && HasJob(crew, "Director");
-
-            if (needActors) (canActors ? result.Filled : result.Unavailable).Add("Szereplők");
-            if (needProducers) (canProducers ? result.Filled : result.Unavailable).Add("Producerek");
-            if (needDirectors) (canDirectors ? result.Filled : result.Unavailable).Add("Rendező");
-
-            if (canActors || canProducers || canDirectors)
-                await AddCreditsAsync(movieId, credits, canActors, canProducers, canDirectors);
+                await ApplyPeopleAsync(movieId, occupation, theirs);
+                result.Filled.Add(label);
+            }
 
             result.Success = true;
             return result;
         }
 
-        // ---------- Segédfüggvények ----------
+        private async Task ApplyPeopleAsync(int movieId, string occupationTitle, List<JsonElement> theirs)
+        {
+            var occ = await GetOrCreateOccupation(occupationTitle);
+            var theirIds = theirs.Select(p => Int(p, "id")).ToHashSet();
+
+            var existing = await _context.Credits
+                .Include(c => c.Personal)
+                .Where(c => c.MovieId == movieId && c.OccupationId == occ.Id)
+                .ToListAsync();
+
+            var toRemove = existing.Where(c => c.Personal.TmdbPersonalId == null
+                                            || !theirIds.Contains(c.Personal.TmdbPersonalId.Value));
+            _context.Credits.RemoveRange(toRemove);
+
+            foreach (var person in theirs)
+                await AddCredit(movieId, person, occ.Id);
+
+            await _context.SaveChangesAsync();
+        }
+
+        // Segédfüggvények
 
         private async Task<Occupation> GetOrCreateOccupation(string title)
         {

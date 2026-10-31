@@ -1,5 +1,6 @@
 ﻿import React, { useState } from 'react';
 import movieService from '../../services/movieService';
+import SyncPreviewModal from './SyncPreviewModal';
 
 const SectionTitle = ({ children }) => (
     <div className="flex items-center gap-4">
@@ -24,7 +25,7 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
     const [localIsActive, setLocalIsActive] = useState(movie?.isActive ?? false);
     const [localShowStatus, setLocalShowStatus] = useState(movie?.showStatus ?? 'Draft');
     const [submitting, setSubmitting] = useState(false);
-    const [syncing, setSyncing] = useState(false);
+    const [showSync, setShowSync] = useState(false);
     const [syncResult, setSyncResult] = useState(null);
 
     if (!isOpen || !movie) return null;
@@ -55,19 +56,10 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
         }
     };
 
-    const handleSync = async () => {
-        setSyncing(true);
-        setSyncResult(null);
-        try {
-            const result = await movieService.syncMovie(movie.id);
-            setSyncResult(result);
-            await onReload(movie.id);
-        } catch (error) {
-            console.error("Hiba a szinkronizálás során:", error);
-            setSyncResult({ error: typeof error.response?.data === 'string' ? error.response.data : 'A szinkronizálás nem sikerült.' });
-        } finally {
-            setSyncing(false);
-        }
+    const handleApplied = async (result) => {
+        setShowSync(false);
+        setSyncResult(result);
+        await onReload(movie.id);
     };
 
     const creditGroups = (movie.credits || []).reduce((acc, credit) => {
@@ -82,13 +74,14 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
     });
 
     return (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[110] flex items-center justify-center p-4 overflow-y-auto leading-relaxed text-left">
-            <div className="bg-white w-full max-w-5xl rounded-[3rem] shadow-2xl overflow-hidden my-auto border border-slate-200">
+        <div className="fixed inset-0 z-[120] leading-relaxed text-left">
+            <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md" onClick={onClose}></div>
+            <div className="absolute inset-0 overflow-y-auto p-4 flex">
+                <div className="relative bg-white w-full max-w-4xl rounded-[3rem] shadow-2xl overflow-hidden m-auto border border-slate-200">
 
                 {/* FEJLÉC */}
                 <div className="bg-slate-50/50 border-b border-slate-100">
 
-                    {/* 1. sor: azonosítás */}
                     <div className="px-8 pt-6 pb-4 flex justify-between items-start gap-4">
                         <div className="min-w-0">
                             <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase">Film részletei</h2>
@@ -125,7 +118,6 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
                         </div>
                     </div>
 
-                    {/* 2. sor: vezérlősáv */}
                     <div className="px-8 pb-5 flex flex-wrap items-center justify-between gap-4">
 
                         {/* Állapot + Mentés */}
@@ -175,11 +167,10 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
                         {/* Adatkezelés */}
                         <button
                             type="button"
-                            disabled={syncing}
-                            onClick={handleSync}
-                            className="px-5 py-3 bg-white border-2 border-slate-100 hover:border-blue-500 text-slate-500 hover:text-blue-600 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50"
+                            onClick={() => setShowSync(true)}
+                            className="px-5 py-3 bg-white border-2 border-slate-100 hover:border-blue-500 text-slate-500 hover:text-blue-600 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95"
                         >
-                            {syncing ? 'Szinkronizálás...' : '↻ TMDB szinkronizálás'}
+                            ↻ TMDB szinkronizálás
                         </button>
                     </div>
                 </div>
@@ -191,7 +182,7 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
                         ) : (
                             <>
                                 <p className="text-[10px] font-black text-emerald-600 uppercase tracking-wider">
-                                    {syncResult.filled.length > 0 ? `Pótolva: ${syncResult.filled.join(', ')}` : 'Nem volt pótolható adat.'}
+                                    {syncResult.filled.length > 0 ? `Frissítve: ${syncResult.filled.join(', ')}` : 'Nem történt módosítás.'}
                                 </p>
                                 {syncResult.unavailable.length > 0 && (
                                     <p className="text-[10px] font-black text-amber-600 uppercase tracking-wider">
@@ -347,6 +338,15 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
                         </div>
                     </div>
                 </div>
+            </div>
+            {showSync && (
+                <SyncPreviewModal
+                    movieId={movie.id}
+                    movieTitle={movie.title}
+                    onClose={() => setShowSync(false)}
+                    onApplied={handleApplied}
+                />
+            )}
             </div>
         </div>
     );
