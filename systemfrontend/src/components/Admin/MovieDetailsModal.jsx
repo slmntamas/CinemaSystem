@@ -91,7 +91,7 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
 
                     <div className="px-8 pt-6 pb-4 flex justify-between items-start gap-4">
                         <div className="min-w-0">
-                            <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase">Film részletei</h2>
+                            <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase">Adatlap</h2>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
                                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">DB-ID: {movie.id}</p>
                                 <a href={`https://www.themoviedb.org/movie/${movie.tmdbId}`} target="_blank" rel="noreferrer"
