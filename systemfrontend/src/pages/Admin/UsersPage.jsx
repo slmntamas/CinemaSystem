@@ -1,24 +1,34 @@
-import { useState, useEffect, useCallback } from 'react';
+import { Fragment, useState, useEffect, useCallback } from 'react';
 import userAdminService from '../../services/userAdminService';
 import UserDetailsModal from '../../components/Admin/UserDetailsModal';
 
 const ROLE_FILTERS = [['all', 'Összes'], ['Customer', 'Customer'], ['SuspendedCustomer', 'Felfüggesztett'], ['Admin', 'Admin']];
-const SORTS = [['registered', 'Regisztráció'], ['login', 'Utolsó belépés']];
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const formatDate = (value) =>
     value ? new Date(value).toLocaleDateString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
 
 const fullName = (u) => [u.lastName, u.firstName].filter(Boolean).join(' ');
 
+const SortArrow = ({ active, dir }) => (
+    <span className={`inline-block w-0 h-0 border-x-[4px] border-x-transparent ml-1.5 align-middle transition-opacity ${dir === 'asc'
+        ? 'border-b-[5px] border-b-slate-900'
+        : 'border-t-[5px] border-t-slate-900'} ${active ? 'opacity-100' : 'opacity-0'}`}></span>
+);
+
 function UsersPage() {
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [roleFilter, setRoleFilter] = useState('all');
-    const [sortBy, setSortBy] = useState('registered');
     const [selectedUser, setSelectedUser] = useState(null);
-    const [now] = useState(() => Date.now());
+
+    const [sort, setSort] = useState({ key: 'registered', dir: 'desc' });
+
+    const handleSort = (key) => {
+        setSort(prev => prev.key === key
+            ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
+            : { key, dir: key === 'name' ? 'asc' : 'desc' });
+    };
 
     const fetchUsers = useCallback(async () => {
         setLoading(true);
@@ -61,14 +71,16 @@ function UsersPage() {
             || u.email.toLowerCase().includes(term)
             || fullName(u).toLowerCase().includes(term))
         .sort((a, b) => {
-            const key = sortBy === 'login' ? 'lastLogin' : 'registrationDate';
-            return (new Date(b[key] || 0)) - (new Date(a[key] || 0));
+            let result;
+            if (sort.key === 'login') result = new Date(a.lastLogin || 0) - new Date(b.lastLogin || 0);
+            else if (sort.key === 'registered') result = new Date(a.registrationDate || 0) - new Date(b.registrationDate || 0);
+            else result = (fullName(a) || a.userName).localeCompare(fullName(b) || b.userName, 'hu');
+            return sort.dir === 'asc' ? result : -result;
         });
 
     const adminCount = users.filter(u => u.role === 'Admin').length;
     const suspendedCount = users.filter(u => u.role === 'SuspendedCustomer').length;
     const customerCount = users.filter(u => u.role === 'Customer').length;
-    const activeCount = users.filter(u => u.lastLogin && now - new Date(u.lastLogin).getTime() <= 30 * DAY_MS).length;
 
     return (
         <div className="p-8 max-w-7xl mx-auto space-y-8">
@@ -77,62 +89,46 @@ function UsersPage() {
                 <div className="h-1 w-20 bg-blue-600 mt-2"></div>
             </header>
 
-            {/* KÁRTYÁK */}
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-6">
-                {[
-                    ['Összes felhasználó', users.length],
-                    ['Admin', adminCount],
-                    ['Customer', customerCount],
-                    ['Felfüggesztett', suspendedCount],
-                    ['Aktív (30 nap)', activeCount],
-                ].map(([label, count]) => (
-                    <div key={label} className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
-                        <h4 className="text-2xl font-black text-slate-900">{count} fő</h4>
-                    </div>
-                ))}
-            </div>
-
             <div className="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
+                {/* STATISZTIKA SÁV */}
+                <div className="px-8 py-4 border-b border-slate-100 bg-slate-50/40 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {[
+                        [users.length, 'felhasználó'],
+                        [adminCount, 'admin'],
+                        [customerCount, 'customer'],
+                        [suspendedCount, 'felfüggesztett'],
+                    ].map(([count, label], i) => (
+                        <Fragment key={label}>
+                            {i > 0 && <span className="text-slate-300 font-black">•</span>}
+                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                <span className="text-slate-900">{count}</span> {label}
+                            </span>
+                        </Fragment>
+                    ))}
+                </div>
 
                 {/* SZŰRŐ SÁV */}
-                <div className="p-8 border-b border-slate-50 bg-slate-50/30 space-y-6">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                        <div className="space-y-3">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1">Szerepkör</label>
-                            <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
-                                {ROLE_FILTERS.map(([value, label]) => (
-                                    <button key={value} type="button"
-                                        onClick={() => setRoleFilter(value)}
-                                        className={`px-6 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${roleFilter === value ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
-                                        {label}
-                                    </button>
-                                ))}
-                            </div>
+                <div className="p-8 border-b border-slate-50 bg-slate-50/30">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div className="relative group flex-1 max-w-md transition-all">
+                            <input
+                                type="text"
+                                placeholder="KERESÉS NÉV, FELHASZNÁLÓNÉV, EMAIL..."
+                                className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase placeholder:text-slate-300 shadow-sm"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
                         </div>
 
-                        <div className="space-y-3 md:text-right">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block mr-1">Rendezés</label>
-                            <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner md:ml-auto">
-                                {SORTS.map(([value, label]) => (
-                                    <button key={value} type="button"
-                                        onClick={() => setSortBy(value)}
-                                        className={`px-6 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${sortBy === value ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
-                                        {label}
-                                    </button>
-                                ))}
-                            </div>
+                        <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
+                            {ROLE_FILTERS.map(([value, label]) => (
+                                <button key={value} type="button"
+                                    onClick={() => setRoleFilter(value)}
+                                    className={`px-6 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${roleFilter === value ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                                    {label}
+                                </button>
+                            ))}
                         </div>
-                    </div>
-
-                    <div className="relative group max-w-md transition-all">
-                        <input
-                            type="text"
-                            placeholder="KERESÉS NÉV, FELHASZNÁLÓNÉV, EMAIL..."
-                            className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3.5 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase placeholder:text-slate-300 shadow-sm"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
                     </div>
                 </div>
 
@@ -141,16 +137,34 @@ function UsersPage() {
                     <table className="w-full text-left border-collapse">
                         <thead className="bg-slate-50/50">
                             <tr>
-                                <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Felhasználó</th>
+                                <th className="p-5">
+                                    <button type="button" onClick={() => handleSort('name')}
+                                        className={`text-[10px] font-black uppercase tracking-widest transition-colors ${sort.key === 'name' ? 'text-slate-900' : 'text-slate-400 hover:text-slate-700'}`}>
+                                        Felhasználó
+                                        <SortArrow active={sort.key === 'name'} dir={sort.dir} />
+                                    </button>
+                                </th>
+                                <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Email</th>
                                 <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Szerepkör</th>
-                                <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Idővonal</th>
+                                <th className="p-5">
+                                    <button type="button"
+                                        onClick={() => handleSort(sort.key === 'registered' ? 'login' : 'registered')}
+                                        title="Kattints a váltáshoz: Regisztráció / Utolsó belépés"
+                                        className={`text-[10px] font-black uppercase tracking-widest transition-colors ${sort.key === 'registered' || sort.key === 'login' ? 'text-slate-900' : 'text-slate-400 hover:text-slate-700'}`}>
+                                        Idővonal
+                                        <span className="text-blue-600 ml-2">
+                                            {sort.key === 'login' ? 'Utolsó belépés' : 'Regisztráció'}
+                                        </span>
+                                        <SortArrow active={sort.key === 'registered' || sort.key === 'login'} dir={sort.dir} />
+                                    </button>
+                                </th>
                                 <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Foglalások</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="4" className="py-20 text-center font-bold text-slate-300 animate-pulse uppercase text-[10px] tracking-[0.3em]">Adatok szinkronizálása...</td>
+                                    <td colSpan="5" className="py-20 text-center font-bold text-slate-300 animate-pulse uppercase text-[10px] tracking-[0.3em]">Adatok szinkronizálása...</td>
                                 </tr>
                             ) : filtered.length > 0 ? (
                                 filtered.map(user => (
@@ -162,14 +176,14 @@ function UsersPage() {
                                                 <span className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center text-sm font-black uppercase">
                                                     {user.userName?.[0] || '?'}
                                                 </span>
-                                                <div>
-                                                    <h5 className="font-black text-slate-900 text-sm uppercase tracking-tighter leading-tight">{user.userName}</h5>
-                                                    {fullName(user) && (
-                                                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{fullName(user)}</p>
-                                                    )}
-                                                    <p className="text-[9px] font-bold text-blue-600 tracking-widest mt-0.5">{user.email}</p>
-                                                </div>
+                                                <h5 className="font-black text-slate-900 text-sm uppercase tracking-tighter leading-tight">
+                                                    {fullName(user) || user.userName}
+                                                </h5>
                                             </div>
+                                        </td>
+
+                                        <td className="p-5">
+                                            <span className="text-[11px] font-bold text-blue-600 tracking-wide">{user.email}</span>
                                         </td>
 
                                         <td className="p-5">
@@ -202,7 +216,7 @@ function UsersPage() {
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan="4" className="py-20 text-center text-slate-400 font-bold text-xs italic tracking-widest uppercase">
+                                    <td colSpan="5" className="py-20 text-center text-slate-400 font-bold text-xs italic tracking-widest uppercase">
                                         Nincs találat.
                                     </td>
                                 </tr>

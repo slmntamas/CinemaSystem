@@ -80,8 +80,10 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
     };
 
     return (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[110] flex items-center justify-center p-4 overflow-y-auto leading-relaxed text-left">
-            <div className="bg-white w-full max-w-4xl rounded-[3rem] shadow-2xl overflow-hidden my-auto border border-slate-200">
+        <div className="fixed inset-0 z-[110] leading-relaxed text-left">
+            <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md" onClick={onClose}></div>
+            <div className="absolute inset-0 overflow-y-auto p-4 flex">
+                <div className="relative bg-white w-full max-w-4xl rounded-[3rem] shadow-2xl overflow-hidden m-auto border border-slate-200">
 
                 {/* FEJLÉC */}
                 <div className="px-8 py-6 border-b border-slate-100 bg-slate-50/50 flex justify-between items-start gap-4">
@@ -90,9 +92,10 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                             {user.userName?.[0] || '?'}
                         </span>
                         <div className="min-w-0">
-                            <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase truncate">{user.userName}</h2>
+                            <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase truncate">{name || user.userName}</h2>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ID: {user.id}</span>
+                                <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">@{user.userName}</span>
                                 <span className="text-[10px] font-bold text-blue-500 tracking-widest">{user.email}</span>
                                 <span className={`text-[10px] font-black uppercase tracking-widest ${isSuspended ? 'text-red-500' : 'text-slate-500'}`}>
                                     {isSuspended ? 'Felfüggesztve' : user.role}
@@ -114,32 +117,34 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                     {/* SZEMÉLYES ADATOK */}
                     <section className="space-y-4">
                         <SectionTitle>Személyes adatok</SectionTitle>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <InfoCard label="Név">
-                                <p className="font-black text-slate-800 text-xs uppercase leading-tight">{name || '—'}</p>
-                            </InfoCard>
-                            <InfoCard label="Születési dátum">
-                                <p className="font-black text-slate-800 text-xs">{formatDate(user.birthDate)}</p>
-                            </InfoCard>
-                            <InfoCard label="Kor">
-                                <p className="font-black text-slate-800">{user.age ?? '—'}</p>
-                            </InfoCard>
-                            <InfoCard label="Regisztráció">
-                                <p className="font-black text-slate-800 text-xs">{formatDate(user.registrationDate)}</p>
-                            </InfoCard>
-                        </div>
 
-                        <div className="space-y-2">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Kedvelt műfajok</p>
-                            {user.genres.length > 0 ? (
-                                <div className="flex flex-wrap gap-2">
-                                    {user.genres.map(g => (
-                                        <span key={g} className="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-black uppercase tracking-tighter border border-slate-200">{g}</span>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="text-[10px] font-bold text-slate-300 uppercase italic">Nincs megadva</p>
-                            )}
+                        <div className="rounded-[2rem] border border-slate-100 bg-slate-50/60 overflow-hidden">
+                            <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-slate-200 py-5 gap-y-4">
+                                {[
+                                    ['Felhasználónév', user.userName],
+                                    ['Születési dátum', formatDate(user.birthDate)],
+                                    ['Kor', user.age ?? '—'],
+                                    ['Regisztráció', formatDate(user.registrationDate)],
+                                ].map(([label, value]) => (
+                                    <div key={label} className="px-6">
+                                        <p className="text-sm font-black text-slate-900 leading-tight break-words">{value}</p>
+                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">{label}</p>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="px-6 py-5 border-t border-slate-200 space-y-2">
+                                <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">Kedvelt műfajok</p>
+                                {user.genres.length > 0 ? (
+                                    <div className="flex flex-wrap gap-2">
+                                        {user.genres.map(g => (
+                                            <span key={g} className="px-3 py-1 bg-white text-slate-600 rounded-lg text-[10px] font-black uppercase tracking-tighter border border-slate-200">{g}</span>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-[10px] font-bold text-slate-300 uppercase italic">Nincs megadva</p>
+                                )}
+                            </div>
                         </div>
                     </section>
 
@@ -203,16 +208,12 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                         <section className="space-y-4">
                             <SectionTitle>Fiók állapota</SectionTitle>
 
-                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50 rounded-[2rem] border border-slate-100 p-6">
-                                <div className="space-y-1">
-                                    <p className={`text-[10px] font-black uppercase tracking-widest ${isSuspended ? 'text-red-500' : 'text-emerald-600'}`}>
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                <div className="flex items-center gap-3">
+                                    <span className={`w-2 h-2 rounded-full ${isSuspended ? 'bg-red-500' : 'bg-emerald-500'}`}></span>
+                                    <span className={`text-[10px] font-black uppercase tracking-widest ${isSuspended ? 'text-red-500' : 'text-emerald-600'}`}>
                                         {isSuspended ? 'Felfüggesztve' : 'Aktív'}
-                                    </p>
-                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                                        {isSuspended
-                                            ? 'A felhasználó nem tud belépni. A foglalásai és jegyei megmaradtak.'
-                                            : 'A felfüggesztés után a felhasználó nem tud belépni, a foglalásai megmaradnak.'}
-                                    </p>
+                                    </span>
                                 </div>
 
                                 {isSuspended ? (
@@ -220,7 +221,7 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                                         type="button"
                                         disabled={busy}
                                         onClick={handleUnsuspend}
-                                        className="px-6 py-3 bg-blue-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95 disabled:opacity-50"
+                                        className="px-5 py-2.5 bg-white border-2 border-slate-100 hover:border-blue-500 text-slate-500 hover:text-blue-600 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50"
                                     >
                                         {busy ? 'Folyamatban...' : 'Visszaállítás'}
                                     </button>
@@ -229,7 +230,7 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                                         type="button"
                                         disabled={busy}
                                         onClick={handleSuspend}
-                                        className="px-6 py-3 bg-red-50 text-red-600 border-2 border-red-200 hover:bg-red-600 hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50"
+                                        className="px-5 py-2.5 bg-white border-2 border-slate-100 hover:border-red-500 hover:bg-red-50 text-slate-500 hover:text-red-600 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50"
                                     >
                                         {busy ? 'Folyamatban...' : 'Felfüggesztés'}
                                     </button>
@@ -237,6 +238,7 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                             </div>
                         </section>
                     )}
+                </div>
                 </div>
             </div>
         </div>
