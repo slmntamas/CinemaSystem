@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback, useMemo } from 'react';
+﻿import { Fragment, useState, useEffect, useCallback, useMemo } from 'react';
 import bookingAdminService from '../../services/bookingAdminService';
 import userAdminService from '../../services/userAdminService';
 import BookingDetailsModal from '../../components/Admin/BookingDetailsModal';
@@ -85,7 +85,6 @@ function BookingsPage() {
             : new Date(b.bookingTime) - new Date(a.bookingTime));
 
     const paid = bookings.filter(b => b.bookingStatus === 'Paid');
-    const revenue = paid.reduce((sum, b) => sum + b.totalPrice, 0);
     const ticketCount = paid.reduce((sum, b) => sum + b.tickets.length, 0);
 
     const handleOpenUser = async (userId) => {
@@ -115,23 +114,23 @@ function BookingsPage() {
                 <div className="h-1 w-20 bg-blue-600 mt-2"></div>
             </header>
 
-            {/* KÁRTYÁK */}
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-6">
-                {[
-                    ['Összes foglalás', `${bookings.length} db`],
-                    ['Kifizetett', `${paid.length} db`],
-                    ['Lemondott', `${bookings.filter(b => b.bookingStatus === 'Cancelled').length} db`],
-                    ['Bevétel', `${revenue.toLocaleString('hu-HU')} Ft`],
-                    ['Eladott jegy', `${ticketCount} db`],
-                ].map(([label, value]) => (
-                    <div key={label} className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
-                        <h4 className="text-2xl font-black text-slate-900">{value}</h4>
-                    </div>
-                ))}
-            </div>
-
             <div className="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
+                {/* STATISZTIKA SÁV */}
+                <div className="px-8 py-4 border-b border-slate-100 bg-slate-50/40 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {[
+                        [bookings.length, 'foglalás'],
+                        [paid.length, 'kifizetve'],
+                        [bookings.filter(b => b.bookingStatus === 'Cancelled').length, 'lemondva'],
+                        [ticketCount, 'eladott jegy'],
+                    ].map(([count, label], i) => (
+                        <Fragment key={label}>
+                            {i > 0 && <span className="text-slate-300 font-black">•</span>}
+                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                <span className="text-slate-900">{count}</span> {label}
+                            </span>
+                        </Fragment>
+                    ))}
+                </div>
 
                 {/* SZŰRŐ SÁV */}
                 <div className="p-8 border-b border-slate-50 bg-slate-50/30 space-y-6">
