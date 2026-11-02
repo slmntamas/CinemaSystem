@@ -14,6 +14,12 @@ const STATUS_BADGE = {
 const formatTime = (date) =>
     date.toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
 
+const formatDay = (ms) =>
+    new Date(ms).toLocaleDateString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric' });
+
+const formatRange = (from, to) =>
+    formatDay(from) === formatDay(to) ? formatDay(from) : `${formatDay(from)} – ${formatDay(to)}`;
+
 // Kezdés, film vége, takarítás vége
 const getTimes = (s) => {
     const start = new Date(s.startTime);
@@ -26,6 +32,7 @@ function ScreeningPage() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [viewMode, setViewMode] = useState('list');
     const [timeFilter, setTimeFilter] = useState('upcoming');
+    const [searchTerm, setSearchTerm] = useState('');
 
     const [expanded, setExpanded] = useState(() => new Set());
 
@@ -61,9 +68,11 @@ function ScreeningPage() {
 
     const groups = useMemo(() => {
         const now = new Date();
+        const term = searchTerm.trim().toLowerCase();
         const map = new Map();
 
         screenings.forEach(s => {
+            if (term && !(s.movieTitle || '').toLowerCase().includes(term)) return;
             if (!map.has(s.movieId)) {
                 map.set(s.movieId, {
                     movieId: s.movieId,
@@ -71,12 +80,23 @@ function ScreeningPage() {
                     showStatus: s.showStatus,
                     movieActive: s.movieActive,
                     upcoming: 0,
-                    items: []
+                    newestId: 0,
+                    paidUpcoming: 0,
+                    items: [],
+                    firstStart: null,
+                    lastStart: null
                 });
             }
             const g = map.get(s.movieId);
+            const t = new Date(s.startTime).getTime();
+            if (g.firstStart === null || t < g.firstStart) g.firstStart = t;
+            if (g.lastStart === null || t > g.lastStart) g.lastStart = t;
+            g.newestId = Math.max(g.newestId, s.id);
             const isPast = new Date(s.startTime) <= now;
-            if (!isPast) g.upcoming++;
+            if (!isPast) {
+                g.upcoming++;
+                g.paidUpcoming += s.paidBookings || 0;
+            }
 
             const visible = timeFilter === 'all' || (timeFilter === 'past' ? isPast : !isPast);
             if (visible) g.items.push({ ...s, isPast });
@@ -86,18 +106,21 @@ function ScreeningPage() {
             .filter(g => g.items.length > 0)
             .map(g => ({
                 ...g,
+                allPast: g.upcoming === 0,
                 items: timeFilter === 'past' ? [...g.items].reverse() : g.items
             }))
-            .sort((a, b) => a.title.localeCompare(b.title, 'hu'));
-    }, [screenings, timeFilter]);
+            .sort((a, b) => b.newestId - a.newestId);
+    }, [screenings, timeFilter, searchTerm]);
 
     const filteredScreenings = useMemo(() => {
         const now = new Date();
+        const term = searchTerm.trim().toLowerCase();
         return screenings.filter(s => {
+            if (term && !(s.movieTitle || '').toLowerCase().includes(term)) return false;
             const isPast = new Date(s.startTime) <= now;
             return timeFilter === 'all' || (timeFilter === 'past' ? isPast : !isPast);
         });
-    }, [screenings, timeFilter]);
+    }, [screenings, timeFilter, searchTerm]);
 
     const handlePublish = async (group) => {
         if (!window.confirm(`A(z) ${group.title} film ${group.upcoming} jövőbeli vetítése láthatóvá és foglalhatóvá válik a vendégek számára. Folytatod?`)) return;
@@ -118,6 +141,17 @@ function ScreeningPage() {
         } catch (err) {
             console.error("Hiba a visszavonás során:", err);
             alert("Nem sikerült a visszavonás.");
+        }
+    };
+
+    const handleDeleteAll = async (group) => {
+        if (!window.confirm(`Biztosan törlöd a(z) ${group.title} film összes vetítését? Ez nem vonható vissza.`)) return;
+        try {
+            const result = await screeningService.deleteByMovie(group.movieId);
+            await fetchScreenings();
+            if (result.skipped > 0) alert(`${result.deleted} vetítés törölve, ${result.skipped} foglalás miatt megmaradt.`);
+        } catch (err) {
+            alert(typeof err.response?.data === 'string' ? err.response.data : "Nem sikerült a törlés.");
         }
     };
 
@@ -233,28 +267,40 @@ function ScreeningPage() {
             </header>
 
             <div className="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
-                <div className="p-6 border-b border-slate-50 bg-slate-50/50 flex flex-wrap items-center justify-between gap-4">
-                    <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
-                        <button type="button"
-                            onClick={() => setViewMode('list')}
-                            className={`px-6 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${viewMode === 'list' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
-                            Lista nézet
-                        </button>
-                        <button type="button"
-                            onClick={() => setViewMode('calendar')}
-                            className={`px-6 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${viewMode === 'calendar' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
-                            Naptár nézet
-                        </button>
+                <div className="p-6 border-b border-slate-50 bg-slate-50/50 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
+                            <button type="button"
+                                onClick={() => setViewMode('list')}
+                                className={`px-6 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${viewMode === 'list' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                                Lista nézet
+                            </button>
+                            <button type="button"
+                                onClick={() => setViewMode('calendar')}
+                                className={`px-6 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${viewMode === 'calendar' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                                Naptár nézet
+                            </button>
+                        </div>
+
+                        <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
+                            {[['all', 'Összes'], ['upcoming', 'Közelgő'], ['past', 'Lejárt']].map(([value, label]) => (
+                                <button key={value} type="button"
+                                    onClick={() => setTimeFilter(value)}
+                                    className={`px-5 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${timeFilter === value ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
                     </div>
 
-                    <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
-                        {[['all', 'Összes'], ['upcoming', 'Közelgő'], ['past', 'Lejárt'] ].map(([value, label]) => (
-                            <button key={value} type="button"
-                                onClick={() => setTimeFilter(value)}
-                                className={`px-5 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${timeFilter === value ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
-                                {label}
-                            </button>
-                        ))}
+                    <div className="relative group max-w-md transition-all">
+                        <input
+                            type="text"
+                            placeholder="KERESÉS FILMCÍM ALAPJÁN..."
+                            className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3.5 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase placeholder:text-slate-300 shadow-sm"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
                     </div>
                 </div>
 
@@ -281,6 +327,7 @@ function ScreeningPage() {
                                     groups.map(group => {
                                         const [badgeLabel, badgeColor] = STATUS_BADGE[group.movieActive ? group.showStatus : 'inactive'] || STATUS_BADGE.Draft;
                                         const isOpen = expanded.has(group.movieId);
+                                        const pastOnly = timeFilter === 'past' || group.allPast;
                                         return (
                                             <Fragment key={group.movieId}>
                                                 <tr
@@ -296,38 +343,59 @@ function ScreeningPage() {
                                                                     {badgeLabel}
                                                                 </span>
                                                                 <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
-                                                                    {group.items.length} vetítés • {group.upcoming} közelgő
+                                                                    {group.items.length} vetítés
+                                                                    {pastOnly
+                                                                        ? ` • ${formatRange(group.firstStart, group.lastStart)}`
+                                                                        : ` • ${group.upcoming} közelgő`}
                                                                 </span>
-                                                                {group.movieActive && group.showStatus !== 'NowShowing' && (
+                                                                {!pastOnly && group.movieActive && group.showStatus !== 'NowShowing' && (
                                                                     <span className="text-[9px] font-bold text-amber-500 uppercase tracking-wider">Nem publikus</span>
                                                                 )}
                                                             </div>
 
-                                                            {!group.movieActive ? (
-                                                                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Előbb aktiváld a filmet</span>
-                                                            ) : group.showStatus === 'NowShowing' ? (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={(e) => { e.stopPropagation(); handleUnpublish(group); }}
-                                                                    className="bg-white border-2 border-slate-100 hover:border-amber-400 hover:bg-amber-50 text-slate-400 hover:text-amber-600 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all active:scale-95"
-                                                                >
-                                                                    Visszavonás
-                                                                </button>
-                                                            ) : (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={(e) => { e.stopPropagation(); handlePublish(group); }}
-                                                                    className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all shadow-lg shadow-blue-200 active:scale-95"
-                                                                >
-                                                                    Publikálás
-                                                                </button>
+                                                            {!pastOnly && (
+                                                                !group.movieActive ? (
+                                                                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Előbb aktiváld a filmet</span>
+                                                                ) : (
+                                                                    <div className="flex items-center gap-3">
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={group.showStatus === 'NowShowing'}
+                                                                            title={group.showStatus === 'NowShowing' ? 'Publikált film vetítései nem törölhetők' : 'A film összes vetítésének törlése'}
+                                                                            onClick={(e) => { e.stopPropagation(); handleDeleteAll(group); }}
+                                                                            className="bg-white border-2 border-slate-100 hover:border-red-500 text-slate-400 hover:text-red-500 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-slate-100 disabled:hover:text-slate-400"
+                                                                        >
+                                                                            Összes törlése
+                                                                        </button>
+
+                                                                        {group.showStatus === 'NowShowing' ? (
+                                                                            <button
+                                                                                type="button"
+                                                                                disabled={group.paidUpcoming > 0}
+                                                                                title={group.paidUpcoming > 0 ? 'Már érkezett foglalás, nem vonható vissza' : ''}
+                                                                                onClick={(e) => { e.stopPropagation(); handleUnpublish(group); }}
+                                                                                className="bg-white border-2 border-slate-100 hover:border-amber-400 hover:bg-amber-50 text-slate-400 hover:text-amber-600 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-slate-100 disabled:hover:bg-white disabled:hover:text-slate-400"
+                                                                            >
+                                                                                Visszavonás
+                                                                            </button>
+                                                                        ) : (
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={(e) => { e.stopPropagation(); handlePublish(group); }}
+                                                                                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all shadow-lg shadow-blue-200 active:scale-95"
+                                                                            >
+                                                                                Publikálás
+                                                                            </button>
+                                                                        )}
+                                                                    </div>
+                                                                )
                                                             )}
                                                         </div>
                                                     </td>
                                                 </tr>
 
                                                 {isOpen && group.items.map(screening => {
-                                                    const { start, movieEnd, } = getTimes(screening); { /*cleanEnd*/}
+                                                    const { start, movieEnd, } = getTimes(screening);
                                                     return (
                                                         <tr key={screening.id} className={`hover:bg-slate-50/50 transition-all border-t border-slate-50 ${screening.isPast ? 'opacity-50' : ''}`}>
                                                         <td className="p-5">
@@ -349,9 +417,6 @@ function ScreeningPage() {
                                                                     <span className="text-slate-300">-</span>
                                                                     <span className="text-sm font-black text-blue-600">{formatTime(movieEnd)}</span>
                                                                 </div>
-                                                                    {/*<span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-[9px] font-black text-emerald-600 uppercase tracking-wider">
-                                                                    Takarítás: {formatTime(movieEnd)} – {formatTime(cleanEnd)}
-                                                                </span>*/}
                                                                 <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">
                                                                     {start.toLocaleDateString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric' })}
                                                                 </span>
@@ -364,14 +429,18 @@ function ScreeningPage() {
                                                             </span>
                                                         </td>
 
-                                                        <td className="p-5 text-right">
-                                                            <button
-                                                                onClick={() => handleDelete(screening.id)}
-                                                                className="bg-white border-2 border-slate-100 hover:border-red-500 hover:bg-red-50 text-slate-400 hover:text-red-600 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 shadow-sm"
-                                                            >
-                                                                Törlés
-                                                            </button>
-                                                        </td>
+                                                            <td className="p-5 text-right">
+                                                                {!screening.isPast && (
+                                                                    <button
+                                                                        disabled={group.showStatus === 'NowShowing'}
+                                                                        title={group.showStatus === 'NowShowing' ? 'Publikált film vetítése nem törölhető' : ''}
+                                                                        onClick={() => handleDelete(screening.id)}
+                                                                        className="bg-white border-2 border-slate-100 hover:border-red-500 text-slate-400 hover:text-red-500 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-slate-100 disabled:hover:text-slate-400"
+                                                                    >
+                                                                        Törlés
+                                                                    </button>
+                                                                )}
+                                                            </td>
                                                         </tr>
                                                     );
                                                 })}
@@ -382,7 +451,7 @@ function ScreeningPage() {
                                     <tr>
                                         <td colSpan="5" className="py-20 text-center">
                                             <p className="text-slate-400 font-bold tracking-widest uppercase text-[10px] italic">
-                                                {timeFilter === 'upcoming' ? 'Nincs közelgő vetítés' : timeFilter === 'past' ? 'Nincs lejárt vetítés' : 'Nincs rögzített vetítés az adatbázisban'}
+                                                {searchTerm.trim() ? 'Nincs a keresésnek megfelelő vetítés' : timeFilter === 'upcoming' ? 'Nincs közelgő vetítés' : timeFilter === 'past' ? 'Nincs lejárt vetítés' : 'Nincs rögzített vetítés az adatbázisban'}
                                             </p>
                                         </td>
                                     </tr>
@@ -404,6 +473,7 @@ function ScreeningPage() {
                     isOpen={isModalOpen}
                     onClose={() => setIsModalOpen(false)}
                     onSave={handleSaveScreening}
+                    existingScreenings={screenings}
                 />
             )}
         </div>
