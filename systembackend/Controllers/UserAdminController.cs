@@ -69,13 +69,24 @@ namespace systembackend.Controllers
                     b.BookingTime,
                     b.TotalPrice,
                     b.BookingStatus,
-                    StartTime = b.Screening!.StartTime,
+                    b.UserId,
+                    UserName = b.User != null ? b.User.UserName : null,
+                    Email = b.User != null ? b.User.Email : null,
+                    FullName = b.User != null && b.User.UserProfile != null
+                        ? ((b.User.UserProfile.LastName ?? "") + " " + (b.User.UserProfile.FirstName ?? "")).Trim()
+                        : null,
+                    MovieId = b.Screening!.MovieId,
                     MovieTitle = b.Screening.Movie!.Title,
+                    StartTime = b.Screening.StartTime,
                     RoomName = b.Screening.Room!.RoomName,
+                    AudioLanguage = b.Screening.AudioLanguage.Name,
+                    SubtitleLanguage = b.Screening.SubtitleLanguage != null ? b.Screening.SubtitleLanguage.Name : null,
                     Tickets = b.Tickets.Select(t => new
                     {
-                        PosX = t.Seat!.PosX,
-                        PosY = t.Seat.PosY,
+                        t.Id,
+                        PosX = t.Seat != null ? t.Seat.PosX : 0,
+                        PosY = t.Seat != null ? t.Seat.PosY : 0,
+                        SeatType = t.Seat != null ? t.Seat.SeatType.TypeName : null,
                         TicketType = t.TicketType != null ? t.TicketType.Name : null,
                         t.FinalPrice
                     }).ToList()
@@ -111,9 +122,16 @@ namespace systembackend.Controllers
                     r.BookingTime,
                     r.TotalPrice,
                     r.BookingStatus,
-                    r.StartTime,
+                    r.UserId,
+                    r.UserName,
+                    r.Email,
+                    r.FullName,
+                    r.MovieId,
                     r.MovieTitle,
+                    r.StartTime,
                     r.RoomName,
+                    r.AudioLanguage,
+                    r.SubtitleLanguage,
                     r.Tickets,
                     CanCancel = r.BookingStatus == "Paid" && r.StartTime > deadline
                 })

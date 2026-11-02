@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import userAdminService from '../../services/userAdminService';
+import BookingDetailsModal from './BookingDetailsModal';
 
 const STATUS = {
     Paid: ['Kifizetve', 'bg-emerald-50 text-emerald-600 border-emerald-100'],
@@ -16,26 +17,19 @@ const SectionTitle = ({ children }) => (
     </div>
 );
 
-const InfoCard = ({ label, children }) => (
-    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-        <span className="text-[9px] font-black text-slate-400 uppercase block mb-1">{label}</span>
-        {children}
-    </div>
-);
-
 const formatDate = (value) =>
     value ? new Date(value).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
 
 const formatDateTime = (value) =>
     value ? new Date(value).toLocaleString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
-const seatLabel = (t) => `${t.posY}${String.fromCharCode(64 + t.posX)}`;
-
 const getErrorMessage = (err, fallback) =>
     typeof err.response?.data === 'string' ? err.response.data : fallback;
 
 function UserDetailsModal({ user, isOpen, onClose, onReload }) {
     const [busy, setBusy] = useState(false);
+    const [bookingsOpen, setBookingsOpen] = useState(true);
+    const [selectedBookingId, setSelectedBookingId] = useState(null);
 
     if (!isOpen || !user) return null;
 
@@ -66,16 +60,6 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
             alert(getErrorMessage(err, 'A feloldás nem sikerült.'));
         } finally {
             setBusy(false);
-        }
-    };
-
-    const handleCancel = async (booking) => {
-        if (!window.confirm(`Biztosan lemondod a(z) ${booking.movieTitle} foglalást (#${booking.id})? A székek felszabadulnak.`)) return;
-        try {
-            await userAdminService.cancelBooking(booking.id);
-            await onReload(user.id);
-        } catch (err) {
-            alert(getErrorMessage(err, 'A lemondás nem sikerült.'));
         }
     };
 
@@ -113,6 +97,7 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                 </div>
 
                 <div className="p-8 space-y-10">
+                    
 
                     {/* SZEMÉLYES ADATOK */}
                     <section className="space-y-4">
@@ -147,62 +132,6 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                             </div>
                         </div>
                     </section>
-
-                    {/* FOGLALÁSOK */}
-                    <section className="space-y-4">
-                        <SectionTitle>Foglalások ({user.bookings.length})</SectionTitle>
-
-                        {user.bookings.length === 0 ? (
-                            <p className="text-[10px] font-bold text-slate-300 uppercase italic">Még nincs foglalás.</p>
-                        ) : (
-                            <div className="space-y-4">
-                                {user.bookings.map(b => {
-                                    const [label, color] = STATUS[b.bookingStatus] || [b.bookingStatus, 'bg-slate-100 text-slate-400 border-slate-200'];
-                                    return (
-                                        <div key={b.id} className="bg-slate-50 rounded-[2rem] border border-slate-100 p-6 space-y-4">
-                                            <div className="flex flex-wrap justify-between items-start gap-3">
-                                                <div>
-                                                    <h4 className="font-black text-slate-900 text-sm uppercase tracking-tighter">{b.movieTitle}</h4>
-                                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
-                                                        {formatDateTime(b.startTime)} • {b.roomName}
-                                                    </p>
-                                                    <p className="text-[9px] font-bold text-blue-600 uppercase tracking-widest mt-0.5">Foglalás #{b.id}</p>
-                                                </div>
-                                                <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${color}`}>
-                                                    {label}
-                                                </span>
-                                            </div>
-
-                                            <div className="space-y-2">
-                                                {b.tickets.map((t, i) => (
-                                                    <div key={i} className="flex justify-between items-center bg-white px-4 py-2 rounded-xl">
-                                                        <span className="text-[10px] font-black text-slate-700 uppercase">{seatLabel(t)} • {t.ticketType || 'Jegy'}</span>
-                                                        <span className="text-[10px] font-black text-slate-900">{t.finalPrice.toLocaleString('hu-HU')} Ft</span>
-                                                    </div>
-                                                ))}
-                                            </div>
-
-                                            <div className="flex flex-wrap justify-between items-center gap-3 pt-3 border-t border-slate-200">
-                                                <span className="text-base font-black text-emerald-600 tracking-tighter">{b.totalPrice.toLocaleString('hu-HU')} Ft</span>
-                                                {b.canCancel ? (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleCancel(b)}
-                                                        className="bg-white border-2 border-slate-100 hover:border-red-500 hover:bg-red-50 text-slate-400 hover:text-red-600 px-5 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all active:scale-95"
-                                                    >
-                                                        Lemondás
-                                                    </button>
-                                                ) : b.bookingStatus === 'Paid' ? (
-                                                    <span className="text-[9px] font-bold text-slate-300 uppercase tracking-wider">A lemondási határidő lejárt (a vetítés előtt 1 óra)</span>
-                                                ) : null}
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </section>
-
                     {/* FIÓK ÁLLAPOTA */}
                     {canManage && (
                         <section className="space-y-4">
@@ -230,7 +159,7 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                                         type="button"
                                         disabled={busy}
                                         onClick={handleSuspend}
-                                        className="px-5 py-2.5 bg-white border-2 border-slate-100 hover:border-red-500 hover:bg-red-50 text-slate-500 hover:text-red-600 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50"
+                                        className="px-5 py-2.5 bg-white border-2 border-slate-100 hover:border-red-500 text-slate-400 hover:text-red-500 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-slate-100 disabled:hover:text-slate-400"
                                     >
                                         {busy ? 'Folyamatban...' : 'Felfüggesztés'}
                                     </button>
@@ -238,9 +167,67 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                             </div>
                         </section>
                     )}
+
+                    {/* FOGLALÁSOK */}
+                    <section className="space-y-4">
+                        <button type="button" onClick={() => setBookingsOpen(o => !o)} className="w-full flex items-center gap-4 text-left">
+                            <h3 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">Foglalások ({user.bookings.length})</h3>
+                            <span className={`inline-block w-0 h-0 border-y-[5px] border-y-transparent border-l-[8px] border-l-slate-900 transition-transform ${bookingsOpen ? 'rotate-90' : ''}`}></span>
+                            <div className="h-px flex-1 bg-slate-100"></div>
+                        </button>
+
+                        {bookingsOpen && (user.bookings.length === 0 ? (
+                            <p className="text-[10px] font-bold text-slate-300 uppercase italic">Még nincs foglalás.</p>
+                        ) : (
+                            <div className="rounded-[2rem] border border-slate-100 overflow-hidden">
+                                <table className="w-full text-left border-collapse">
+                                    <thead className="bg-slate-50/50">
+                                        <tr>
+                                            <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Foglalás</th>
+                                            <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Film és vetítés</th>
+                                            <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Jegyek</th>
+                                            <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Összeg</th>
+                                            <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Státusz</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-50">
+                                        {user.bookings.map(b => {
+                                            const [label, color] = STATUS[b.bookingStatus] || [b.bookingStatus, 'bg-slate-100 text-slate-400 border-slate-200'];
+                                            return (
+                                                <tr key={b.id} onClick={() => setSelectedBookingId(b.id)}
+                                                    className="hover:bg-slate-50/50 transition-all cursor-pointer">
+                                                    <td className="p-4">
+                                                        <h5 className="font-black text-blue-600 text-sm tracking-tighter">ID: #{b.id}</h5>
+                                                        <p className="text-[10px] font-bold text-slate-400 mt-0.5">{formatDateTime(b.bookingTime)}</p>
+                                                    </td>
+                                                    <td className="p-4">
+                                                        <h5 className="font-black text-slate-900 text-sm uppercase tracking-tighter leading-tight">{b.movieTitle}</h5>
+                                                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{formatDateTime(b.startTime)} • {b.roomName}</p>
+                                                    </td>
+                                                    <td className="p-4"><p className="text-sm font-black text-slate-900">{b.tickets.length} db</p></td>
+                                                    <td className="p-4 text-center"><span className="text-sm font-black text-emerald-600">{b.totalPrice.toLocaleString('hu-HU')} Ft</span></td>
+                                                    <td className="p-4 text-center">
+                                                        <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${color}`}>{label}</span>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ))}
+                    </section>
                 </div>
                 </div>
             </div>
+            <BookingDetailsModal
+                key={selectedBookingId || 'empty'}
+                booking={user.bookings.find(b => b.id === selectedBookingId) || null}
+                isOpen={!!selectedBookingId && user.bookings.some(b => b.id === selectedBookingId)}
+                onClose={() => setSelectedBookingId(null)}
+                onReload={() => onReload(user.id)}
+                onOpenUser={() => setSelectedBookingId(null)}
+            />
         </div>
     );
 }
