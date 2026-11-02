@@ -283,7 +283,7 @@ function ScreeningPage() {
                         </div>
 
                         <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
-                            {[['all', 'Összes'], ['upcoming', 'Közelgő'], ['past', 'Lejárt']].map(([value, label]) => (
+                            {[['all', 'Összes'], ['upcoming', 'Aktuális'], ['past', 'Lejárt']].map(([value, label]) => (
                                 <button key={value} type="button"
                                     onClick={() => setTimeFilter(value)}
                                     className={`px-5 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${timeFilter === value ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
@@ -374,7 +374,7 @@ function ScreeningPage() {
                                                                                 disabled={group.paidUpcoming > 0}
                                                                                 title={group.paidUpcoming > 0 ? 'Már érkezett foglalás, nem vonható vissza' : ''}
                                                                                 onClick={(e) => { e.stopPropagation(); handleUnpublish(group); }}
-                                                                                className="bg-white border-2 border-slate-100 hover:border-amber-400 hover:bg-amber-50 text-slate-400 hover:text-amber-600 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-slate-100 disabled:hover:bg-white disabled:hover:text-slate-400"
+                                                                                className="bg-white border-2 border-slate-100 hover:border-blue-500 text-slate-400 hover:text-blue-600 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-slate-100 disabled:hover:text-slate-400"
                                                                             >
                                                                                 Visszavonás
                                                                             </button>
