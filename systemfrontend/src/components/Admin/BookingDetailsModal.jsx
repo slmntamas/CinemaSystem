@@ -56,21 +56,14 @@ function BookingDetailsModal({ booking, isOpen, onClose, onReload, onOpenUser })
                 <div className="px-8 py-6 border-b border-slate-100 bg-slate-50/50 flex justify-between items-start gap-4">
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-3">
-                            <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase">Foglalás #{booking.id}</h2>
+                            <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase">Foglalás</h2>
                             <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${color}`}>
                                 {label}
                             </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ID: {booking.id}</span>
                             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Foglalva: {formatDateTime(booking.bookingTime)}</span>
-                            {booking.userId ? (
-                                <button type="button" onClick={() => onOpenUser(booking.userId)}
-                                    className="text-[10px] font-bold text-blue-500 uppercase tracking-widest hover:underline">
-                                    {booking.userName} • felhasználó megnyitása
-                                </button>
-                            ) : (
-                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Törölt felhasználó</span>
-                            )}
                         </div>
                     </div>
 
@@ -83,23 +76,62 @@ function BookingDetailsModal({ booking, isOpen, onClose, onReload, onOpenUser })
                 </div>
 
                 <div className="p-8 space-y-10">
+                    {/* FELHASZNÁLÓ */}
+                    <section className="space-y-4">
+                        <SectionTitle>Felhasználó</SectionTitle>
+                        {booking.userId ? (
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                <div>
+                                    <p className="text-sm font-black text-slate-900 uppercase tracking-tighter">
+                                        {booking.fullName || booking.userName}
+                                    </p>
+                                    {booking.email && (
+                                        <p className="text-[10px] font-bold text-blue-500 tracking-widest mt-0.5">{booking.email}</p>
+                                    )}
+                                </div>
+                                <button type="button" onClick={() => onOpenUser(booking.userId)}
+                                    className="px-5 py-2.5 bg-white border-2 border-slate-100 hover:border-blue-500 text-slate-500 hover:text-blue-600 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95">
+                                    Felhasználó megnyitása
+                                </button>
+                            </div>
+                        ) : (
+                            <p className="text-[10px] font-bold text-slate-300 uppercase italic">Törölt felhasználó</p>
+                        )}
+                    </section>
 
                     {/* VETÍTÉS */}
                     <section className="space-y-4">
                         <SectionTitle>Vetítés</SectionTitle>
                         <h3 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">{booking.movieTitle}</h3>
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                            <InfoCard label="Időpont">
-                                <p className="font-black text-slate-800 text-xs">{formatDateTime(booking.startTime)}</p>
-                            </InfoCard>
-                            <InfoCard label="Terem">
-                                <p className="font-black text-slate-800 text-xs uppercase">{booking.roomName}</p>
-                            </InfoCard>
-                            <InfoCard label="Hang / felirat">
-                                <p className="font-black text-slate-800 text-xs uppercase">
-                                    {booking.audioLanguage}{booking.subtitleLanguage ? ` / ${booking.subtitleLanguage}` : ''}
-                                </p>
-                            </InfoCard>
+
+                        <div className="rounded-[2rem] border border-slate-100 bg-slate-50/60 overflow-hidden">
+                            <div className="grid grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr_1fr] divide-x divide-slate-200 py-5 gap-y-4">
+                                <div className="px-6">
+                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Időpont</p>
+                                    <p className="text-sm font-black text-slate-900 leading-tight whitespace-nowrap">
+                                        {new Date(booking.startTime).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' })}
+                                    </p>
+                                    <p className="text-sm font-black text-blue-600 leading-tight">
+                                        {new Date(booking.startTime).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' })}
+                                    </p>
+                                </div>
+                                <div className="px-6">
+                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Terem</p>
+                                    <p className="text-sm font-black text-slate-900 uppercase leading-tight">{booking.roomName}</p>
+                                </div>
+                                <div className="px-6">
+                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Hang</p>
+                                    <p className="text-sm font-black text-slate-900 uppercase leading-tight">{booking.audioLanguage || '—'}</p>
+                                </div>
+                                <div className="px-6">
+                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Felirat</p>
+                                    {booking.subtitleLanguage ? (
+                                        <p className="text-sm font-black text-slate-900 uppercase leading-tight">{booking.subtitleLanguage}</p>
+                                    ) : (
+                                        <p className="text-sm font-bold text-slate-300 uppercase leading-tight">Nincs felirat</p>
+                                    )}
+                                </div>
+                            </div>
                         </div>
                     </section>
 
@@ -110,6 +142,7 @@ function BookingDetailsModal({ booking, isOpen, onClose, onReload, onOpenUser })
                             {booking.tickets.map((t, i) => (
                                 <div key={i} className="flex justify-between items-center bg-slate-50 px-4 py-3 rounded-xl">
                                     <div>
+                                        <span className="text-[10px] font-bold text-blue-600 tracking-widest mr-3">ID: {t.id}</span>
                                         <span className="text-[11px] font-black text-slate-700 uppercase">{seatLabel(t)}</span>
                                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-3">
                                             {t.seatType || 'Szék'} • {t.ticketType || 'Jegy'}
@@ -130,22 +163,20 @@ function BookingDetailsModal({ booking, isOpen, onClose, onReload, onOpenUser })
                     {booking.bookingStatus === 'Paid' && (
                         <section className="space-y-4">
                             <SectionTitle>Lemondás</SectionTitle>
-                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50 rounded-[2rem] border border-slate-100 p-6">
+                            <div className="flex flex-wrap items-center justify-between gap-4">
                                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                                     {booking.canCancel
-                                        ? 'A lemondás után a székek felszabadulnak, a jegyek előzményként megmaradnak.'
+                                        ? 'A lemondás után a székek felszabadulnak.'
                                         : 'A lemondási határidő lejárt (a vetítés előtt legfeljebb 1 órával mondható le).'}
                                 </p>
-                                {booking.canCancel && (
-                                    <button
-                                        type="button"
-                                        disabled={busy}
-                                        onClick={handleCancel}
-                                        className="px-6 py-3 bg-red-50 text-red-600 border-2 border-red-200 hover:bg-red-600 hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50"
-                                    >
-                                        {busy ? 'Folyamatban...' : 'Foglalás lemondása'}
-                                    </button>
-                                )}
+                                <button
+                                    type="button"
+                                    disabled={busy || !booking.canCancel}
+                                    onClick={handleCancel}
+                                    className="bg-white border-2 border-slate-100 hover:border-red-500 text-slate-400 hover:text-red-500 px-5 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-slate-100 disabled:hover:text-slate-400"
+                                >
+                                    {busy ? 'Folyamatban...' : 'Foglalás lemondása'}
+                                </button>
                             </div>
                         </section>
                     )}

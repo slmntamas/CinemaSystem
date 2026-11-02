@@ -35,6 +35,9 @@ namespace systembackend.Controllers
                     b.UserId,
                     UserName = b.User != null ? b.User.UserName : null,
                     Email = b.User != null ? b.User.Email : null,
+                    FullName = b.User != null && b.User.UserProfile != null
+                        ? ((b.User.UserProfile.LastName ?? "") + " " + (b.User.UserProfile.FirstName ?? "")).Trim()
+                        : null,
                     MovieId = b.Screening!.MovieId,
                     MovieTitle = b.Screening.Movie!.Title,
                     StartTime = b.Screening.StartTime,
@@ -43,6 +46,7 @@ namespace systembackend.Controllers
                     SubtitleLanguage = b.Screening.SubtitleLanguage != null ? b.Screening.SubtitleLanguage.Name : null,
                     Tickets = b.Tickets.Select(t => new
                     {
+                        t.Id,
                         PosX = t.Seat != null ? t.Seat.PosX : 0,
                         PosY = t.Seat != null ? t.Seat.PosY : 0,
                         SeatType = t.Seat != null ? t.Seat.SeatType.TypeName : null,
@@ -63,6 +67,7 @@ namespace systembackend.Controllers
                 r.UserId,
                 r.UserName,
                 r.Email,
+                r.FullName,
                 r.MovieId,
                 r.MovieTitle,
                 r.StartTime,

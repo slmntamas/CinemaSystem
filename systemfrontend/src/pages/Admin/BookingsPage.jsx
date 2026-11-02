@@ -1,4 +1,4 @@
-﻿import { Fragment, useState, useEffect, useCallback, useMemo } from 'react';
+﻿import { Fragment, useState, useEffect, useCallback } from 'react';
 import bookingAdminService from '../../services/bookingAdminService';
 import userAdminService from '../../services/userAdminService';
 import BookingDetailsModal from '../../components/Admin/BookingDetailsModal';
@@ -14,9 +14,6 @@ const STATUS = {
 
 const STATUS_FILTERS = [['all', 'Összes'], ['Paid', 'Kifizetve'], ['Cancelled', 'Lemondva']];
 const TIME_FILTERS = [['all', 'Összes'], ['upcoming', 'Közelgő'], ['past', 'Lejárt']];
-const SORTS = [['booked', 'Foglalás ideje'], ['screening', 'Vetítés kezdete']];
-
-const seatLabel = (t) => `${t.posY}${String.fromCharCode(64 + t.posX)}`;
 
 const formatDateTime = (value) =>
     value ? new Date(value).toLocaleString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -39,8 +36,6 @@ function BookingsPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [timeFilter, setTimeFilter] = useState('all');
-    const [movieFilter, setMovieFilter] = useState('all');
-    const [sortBy, setSortBy] = useState('booked');
     const [selectedBookingId, setSelectedBookingId] = useState(null);
     const [selectedUser, setSelectedUser] = useState(null);
     const [now] = useState(() => Date.now());
@@ -62,27 +57,19 @@ function BookingsPage() {
 
     const selectedBooking = bookings.find(b => b.id === selectedBookingId) || null;
 
-    const movies = useMemo(() => {
-        const map = new Map();
-        bookings.forEach(b => map.set(b.movieId, b.movieTitle));
-        return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1], 'hu'));
-    }, [bookings]);
-
     const term = searchTerm.trim().toLowerCase();
     const filtered = bookings
         .filter(b => statusFilter === 'all' || b.bookingStatus === statusFilter)
         .filter(b => timeFilter === 'all' || (timeFilter === 'past'
             ? new Date(b.startTime).getTime() <= now
             : new Date(b.startTime).getTime() > now))
-        .filter(b => movieFilter === 'all' || b.movieId === Number(movieFilter))
         .filter(b => !term
             || String(b.id) === term.replace('#', '')
             || (b.userName || '').toLowerCase().includes(term)
+            || (b.fullName || '').toLowerCase().includes(term)
             || (b.email || '').toLowerCase().includes(term)
             || b.movieTitle.toLowerCase().includes(term))
-        .sort((a, b) => sortBy === 'screening'
-            ? new Date(b.startTime) - new Date(a.startTime)
-            : new Date(b.bookingTime) - new Date(a.bookingTime));
+        .sort((a, b) => new Date(b.bookingTime) - new Date(a.bookingTime));
 
     const paid = bookings.filter(b => b.bookingStatus === 'Paid');
     const ticketCount = paid.reduce((sum, b) => sum + b.tickets.length, 0);
@@ -143,32 +130,16 @@ function BookingsPage() {
                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1">Vetítés időpontja</label>
                             <Segmented options={TIME_FILTERS} value={timeFilter} onChange={setTimeFilter} />
                         </div>
-                        <div className="space-y-3">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1">Rendezés</label>
-                            <Segmented options={SORTS} value={sortBy} onChange={setSortBy} />
-                        </div>
                     </div>
 
-                    <div className="flex flex-col md:flex-row gap-4">
-                        <div className="relative group flex-1 max-w-md">
-                            <input
-                                type="text"
-                                placeholder="KERESÉS #AZONOSÍTÓ, FELHASZNÁLÓ, EMAIL, FILM..."
-                                className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3.5 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase placeholder:text-slate-300 shadow-sm"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-                            <div className="absolute right-4 top-3.5 text-sm opacity-20 group-focus-within:opacity-100 group-focus-within:text-blue-600 transition-all">🔍</div>
-                        </div>
-
-                        <select
-                            value={movieFilter}
-                            onChange={(e) => setMovieFilter(e.target.value)}
-                            className="bg-white border-2 border-slate-100 rounded-2xl py-3.5 px-5 text-xs font-bold uppercase outline-none focus:border-blue-600 transition-all shadow-sm text-slate-700"
-                        >
-                            <option value="all">Minden film</option>
-                            {movies.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
-                        </select>
+                    <div className="relative group max-w-md transition-all">
+                        <input
+                            type="text"
+                            placeholder="KERESÉS #AZONOSÍTÓ, FELHASZNÁLÓ, EMAIL, FILM..."
+                            className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3.5 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase placeholder:text-slate-300 shadow-sm"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
                     </div>
                 </div>
 
@@ -198,13 +169,13 @@ function BookingsPage() {
                                             onClick={() => setSelectedBookingId(b.id)}
                                             className="hover:bg-slate-50/50 transition-all cursor-pointer active:scale-[0.99]">
                                             <td className="p-5">
-                                                <h5 className="font-black text-blue-600 text-sm tracking-tighter">#{b.id}</h5>
-                                                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{formatDateTime(b.bookingTime)}</p>
+                                                <h5 className="font-black text-blue-600 text-sm tracking-tighter">ID: #{b.id}</h5>
+                                                <p className="text-[10px] font-bold text-slate-400 mt-0.5">{formatDateTime(b.bookingTime)}</p>
                                             </td>
 
                                             <td className="p-5">
                                                 <h5 className="font-black text-slate-900 text-sm uppercase tracking-tighter leading-tight">
-                                                    {b.userName || 'Törölt felhasználó'}
+                                                    {b.fullName || b.userName || 'Törölt felhasználó'}
                                                 </h5>
                                                 {b.email && <p className="text-[9px] font-bold text-blue-600 tracking-widest mt-0.5">{b.email}</p>}
                                             </td>
@@ -218,9 +189,6 @@ function BookingsPage() {
 
                                             <td className="p-5">
                                                 <p className="text-sm font-black text-slate-900">{b.tickets.length} db</p>
-                                                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5 max-w-[160px] truncate">
-                                                    {b.tickets.map(seatLabel).join(', ')}
-                                                </p>
                                             </td>
 
                                             <td className="p-5 text-center">
