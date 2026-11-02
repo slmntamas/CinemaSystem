@@ -47,6 +47,10 @@ const screeningService = {
         const response = await axios.get(`${API_URL}/movie/${movieId}`);
         return response.data;
     },
+    deleteByMovie: async (movieId) => {
+        const response = await axios.delete(`${API_URL}/movie/${movieId}`);
+        return response.data;
+    }
 };
 
 export default screeningService;

@@ -36,6 +36,7 @@ namespace systembackend.Controllers
                     s.BasePrice,
                     s.PriceMultiplier,
                     DurationMinutes = s.Movie.DurationMinutes,
+                    PaidBookings = _context.Bookings.Count(b => b.ScreeningId == s.Id && b.BookingStatus == "Paid"),
                     CleanupMinutes = s.Room.DefaultCleanupTime
                 })
                 .OrderBy(s => s.StartTime)
@@ -54,6 +55,7 @@ namespace systembackend.Controllers
                 r.BasePrice,
                 r.PriceMultiplier,
                 r.DurationMinutes,
+                r.PaidBookings,
                 r.CleanupMinutes
             }));
         }
@@ -142,6 +144,7 @@ namespace systembackend.Controllers
                 return StatusCode(500, $"Belső szerverhiba: {ex.Message}");
             }
         }
+
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteScreening(int id)
         {
@@ -158,6 +161,41 @@ namespace systembackend.Controllers
             {
                 return StatusCode(500, $"Hiba a törlés során: {ex.Message}");
             }
+        }
+
+        // DELETE: api/Screening/movie/5
+        [HttpDelete("movie/{movieId}")]
+        public async Task<IActionResult> DeleteScreeningsByMovie(int movieId)
+        {
+            var movie = await _context.Movies.FirstOrDefaultAsync(m => m.Id == movieId);
+            if (movie == null) return NotFound("A film nem található.");
+
+            if (movie.IsActive == true && movie.InternalNote == MovieShowStatus.NowShowing)
+                return BadRequest("Publikált film vetítései nem törölhetők. Előbb vond vissza a publikálást.");
+
+            var screenings = await _context.Screenings
+                .Where(s => s.MovieId == movieId)
+                .ToListAsync();
+
+            var screeningIds = screenings.Select(s => s.Id).ToList();
+            var withBookings = await _context.Bookings
+                .Where(b => b.ScreeningId != null && screeningIds.Contains(b.ScreeningId.Value))
+                .Select(b => b.ScreeningId!.Value)
+                .Distinct()
+                .ToListAsync();
+
+            var deletable = screenings.Where(s => !withBookings.Contains(s.Id)).ToList();
+            var deletableIds = deletable.Select(s => s.Id).ToList();
+
+            var holds = await _context.ReservedSeats
+                .Where(r => r.ScreeningId != null && deletableIds.Contains(r.ScreeningId.Value))
+                .ToListAsync();
+
+            _context.ReservedSeats.RemoveRange(holds);
+            _context.Screenings.RemoveRange(deletable);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { deleted = deletable.Count, skipped = screenings.Count - deletable.Count });
         }
 
         [HttpGet("seat-types")]

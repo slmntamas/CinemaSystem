@@ -191,7 +191,6 @@ namespace systembackend.Controllers
             });
         }
 
-        // PATCH: api/Movie/5/status
         [Authorize(Roles = "Admin")]
         [HttpPatch("{id}/status")]
         public async Task<IActionResult> SetMovieStatus(int id, [FromBody] MovieStatusRequest request)
@@ -202,6 +201,20 @@ namespace systembackend.Controllers
             var movie = await _context.Movies.FindAsync(id);
             if (movie == null) return NotFound("A film nem található.");
 
+            var leavingPublished = movie.IsActive == true && movie.InternalNote == MovieShowStatus.NowShowing
+                && !(request.IsActive && request.ShowStatus == MovieShowStatus.NowShowing);
+
+            if (leavingPublished)
+            {
+                var hasBookings = await _context.Bookings.AnyAsync(b =>
+                    b.BookingStatus == "Paid"
+                    && b.Screening!.MovieId == id
+                    && b.Screening.StartTime > DateTime.Now);
+
+                if (hasBookings)
+                    return Conflict("A filmre már érkezett foglalás, a publikálás nem vonható vissza.");
+            }
+
             movie.IsActive = request.IsActive;
             movie.InternalNote = request.IsActive ? request.ShowStatus : MovieShowStatus.Draft;
             movie.UpdatedAt = DateTime.Now;
@@ -209,6 +222,7 @@ namespace systembackend.Controllers
 
             return Ok(new { message = "Film állapota sikeresen frissítve!" });
         }
+
         // GET: api/Movie/5/sync-preview
         [Authorize(Roles = "Admin")]
         [HttpGet("{id}/sync-preview")]
