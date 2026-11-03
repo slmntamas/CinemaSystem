@@ -15,6 +15,13 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
         { id: 4, label: 'VIP', color: 'bg-amber-500', border: 'border-amber-600', shadow: 'shadow-amber-200' },
     ];
 
+    const tools = [
+        { id: 0, label: 'Radír', disabled: !room?.isDeletable, title: !room?.isDeletable ? 'A korábbi vetítések miatt székeket csak inaktiválni lehet.' : 'Folyosó / üres hely kialakítása' },
+        { id: -1, label: 'Inaktiválás', disabled: false, title: 'Kattints egy székre az inaktiváláshoz vagy újraaktiváláshoz' },
+        { id: 1, label: 'Normal', dot: 'bg-blue-600' },
+        { id: 4, label: 'VIP', dot: 'bg-amber-500' },
+    ];
+
     useEffect(() => {
         if (!isOpen || !room) return;
 
@@ -117,7 +124,6 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                 ...toDelete.map(s => roomService.deleteSeat(s.id)),
                 ...toAdd.map(s => roomService.addSeat(s)),
                 ...toUpdate.map(s => roomService.updateSeatType(s.id, s.seatTypeId)),
-                ...toUpdate.map(s => roomService.updateSeatType(s.id, s.seatTypeId)),
                 ...toAvailability.map(s => roomService.setSeatAvailable(s.id, s.isAvailable))
             ];
 
@@ -158,71 +164,74 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
     };
 
     return (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[110] flex items-center justify-center p-4 leading-relaxed text-left">
-            <div className="bg-white w-full max-w-6xl rounded-[3rem] shadow-2xl overflow-hidden my-auto border border-slate-200 flex flex-col max-h-[95vh]">
+        <div className="fixed inset-0 z-[110] leading-relaxed text-left">
+            <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md" onClick={onClose}></div>
 
-                {/* FEJLÉC */}
-                <div className="bg-slate-50/50 border-b border-slate-100">
+            <div className="absolute inset-0 overflow-y-auto p-4 flex">
+                <div className="relative bg-white w-full max-w-6xl rounded-[3rem] shadow-2xl overflow-hidden m-auto border border-slate-200 flex flex-col">
 
-                    {/* 1. sor: azonosítás + mentés */}
-                    <div className="px-8 pt-6 pb-4 flex justify-between items-start gap-4">
-                        <div className="min-w-0">
-                            <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase">{room.roomName}</h2>
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
-                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">DB: {serverSeats.length} szék</span>
-                                <span className="text-[10px] font-bold text-blue-500 uppercase tracking-widest italic">Helyi: {localSeats.length} szék</span>
+                    {/* FEJLÉC */}
+                    <div className="bg-slate-50/50 border-b border-slate-100">
+
+                        <div className="px-8 pt-6 pb-4 flex justify-between items-start gap-4">
+                            <div className="min-w-0">
+                                <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase">{room.roomName}</h2>
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">DB: {serverSeats.length} szék</span>
+                                    <span className="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Helyi: {localSeats.length} szék</span>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-3 shrink-0">
+                                <button
+                                    disabled={submitting}
+                                    onClick={handleSaveChanges}
+                                    className="px-6 py-2.5 bg-blue-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95 disabled:opacity-50"
+                                >
+                                    {submitting ? "Mentés..." : "Mentés"}
+                                </button>
+                                <button
+                                    onClick={onClose}
+                                    className="w-10 h-10 flex items-center justify-center rounded-2xl bg-white shadow-sm border border-slate-100 text-slate-400 hover:text-red-500 hover:border-red-100 transition-all font-bold text-xl"
+                                >
+                                    ✕
+                                </button>
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-3 shrink-0">
-                            <button
-                                disabled={submitting}
-                                onClick={handleSaveChanges}
-                                className="px-6 py-2.5 bg-blue-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95 disabled:opacity-50"
-                            >
-                                {submitting ? "Mentés..." : "Mentés"}
-                            </button>
+                        {/* Vezérlősáv */}
+                        <div className="px-8 pb-5 flex flex-wrap items-center justify-between gap-4">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <div className="bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner">
+                                    <button type="button" onClick={() => setLocalIsActive(true)}
+                                        className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${localIsActive ? 'bg-white text-emerald-600 shadow-md' : 'text-slate-500 hover:text-slate-900'}`}>
+                                        Aktív
+                                    </button>
+                                    <button type="button" onClick={() => setLocalIsActive(false)}
+                                        className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${!localIsActive ? 'bg-white text-red-600 shadow-md' : 'text-slate-500 hover:text-slate-900'}`}>
+                                        Inaktív
+                                    </button>
+                                </div>
 
-                            <button
-                                onClick={onClose}
-                                className="w-10 h-10 flex items-center justify-center rounded-2xl bg-white shadow-sm border border-slate-100 text-slate-400 hover:text-red-500 hover:border-red-100 transition-all font-bold text-xl"
-                            >
-                                ✕
-                            </button>
-                        </div>
-                    </div>
+                                <div className="flex items-center gap-2 bg-white border-2 border-slate-100 rounded-2xl pl-4 pr-3 py-1.5">
+                                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Takarítás</span>
+                                    <input
+                                        type="number" min="0" max="120"
+                                        value={localCleanupTime}
+                                        onChange={(e) => setLocalCleanupTime(e.target.value)}
+                                        className={`w-14 border-2 rounded-xl py-1 px-2 text-xs font-black outline-none transition-all
+                                            ${String(room.defaultCleanupTime ?? 20) !== localCleanupTime
+                                                ? 'bg-amber-50 border-amber-400 text-amber-600'
+                                                : 'bg-slate-50 border-slate-100 text-slate-800 focus:border-blue-600'}`}
+                                    />
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">perc</span>
+                                </div>
+                            </div>
 
-                    {/* 2. sor: vezérlősáv */}
-                    <div className="px-8 pb-5 flex flex-wrap items-center justify-between gap-4">
-                        <div className="bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner">
-                            <button
-                                type="button"
-                                onClick={() => setLocalIsActive(true)}
-                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${localIsActive
-                                    ? 'bg-white text-emerald-600 shadow-md'
-                                    : 'text-slate-500 hover:text-slate-900'}`}
-                            >
-                                Aktív
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setLocalIsActive(false)}
-                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${!localIsActive
-                                    ? 'bg-white text-red-600 shadow-md'
-                                    : 'text-slate-500 hover:text-slate-900'}`}
-                            >
-                                Inaktív
-                            </button>
-                        </div>
-
-                        <div className="flex items-center gap-3">
-                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider hidden md:inline">
-                                Végleges törlés csak vetítés nélküli teremnél
-                            </span>
                             <button
                                 type="button"
                                 disabled={!room.isDeletable}
-                                title={!room.isDeletable ? "A terem nem törölhető, mert tartozik hozzá vetítés!" : "Terem végleges törlése az adatbázisból"}
+                                title={!room.isDeletable ? "A terem nem törölhető, mert tartozik hozzá vetítés!" : "Terem végleges törlése"}
                                 onClick={async () => {
                                     if (!window.confirm(`Biztosan törölni szeretnéd a(z) ${room.roomName} termet?`)) return;
                                     try {
@@ -233,82 +242,57 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                                         alert(err.response?.data || "Hiba történt a törlés során.");
                                     }
                                 }}
-                                className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all shadow-sm ${room.isDeletable
-                                    ? 'bg-red-50 text-red-600 border-2 border-red-200 hover:bg-red-600 hover:text-white active:scale-95'
-                                    : 'bg-slate-100 text-slate-300 border-2 border-slate-100 cursor-not-allowed opacity-60'
-                                    }`}
+                                className="bg-white border-2 border-slate-100 hover:border-red-500 text-slate-400 hover:text-red-500 px-5 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-slate-100 disabled:hover:text-slate-400"
                             >
-                                Törlés
+                                Terem törlése
                             </button>
                         </div>
                     </div>
-                </div>
-                {/* TAKARÍTÁSI IDŐ */}
-                <div className="px-8 py-5 border-b border-slate-50 flex flex-wrap items-center gap-4 bg-white">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Takarítási idő:</span>
-                    <div className="flex items-center gap-2">
-                        <input
-                            type="number"
-                            min="0"
-                            max="120"
-                            value={localCleanupTime}
-                            onChange={(e) => setLocalCleanupTime(e.target.value)}
-                            className={`w-20 border-2 rounded-xl py-2 px-3 text-xs font-black outline-none transition-all
-                                ${String(room.defaultCleanupTime ?? 20) !== localCleanupTime
-                                    ? 'bg-amber-50 border-amber-400 text-amber-600'
-                                    : 'bg-slate-50 border-slate-100 text-slate-800 focus:border-blue-600'}`}
-                        />
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">perc</span>
-                    </div>
-                </div>
 
-                {/* ESZKÖZTÁR */}
-                <div className="px-8 py-6 border-b border-slate-50 flex flex-wrap items-center gap-6 bg-white">
-                    {/* Szék törlése */}
-                    <div className="flex items-center gap-3">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Szék törlése:</span>
-                        <button
-                            onClick={() => setSelectedTypeId(0)}
-                            disabled={!room.isDeletable}
-                            title={!room.isDeletable ? "A radír letiltva! A korábbi vetítések miatt székeket csak inaktiválni lehet." : "Folyosó / Üres hely kialakítása"}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-xl border-2 transition-all 
-                                ${!room.isDeletable ? 'opacity-30 cursor-not-allowed grayscale' : ''} 
-                                ${selectedTypeId === 0 && room.isDeletable ? 'border-red-500 bg-red-50 text-red-600 shadow-inner' : 'border-slate-100 text-slate-400 opacity-60'}`}
-                        >
-                            <span className="font-black text-[10px]">RADÍR</span>
-                        </button>
-                    </div>
+                    {/* ESZKÖZTÁR */}
+                    <div className="px-8 py-4 border-b border-slate-100 bg-white flex flex-wrap items-center gap-x-6 gap-y-3">
 
-                    <div className="h-6 w-px bg-slate-200"></div>
+                        <div className="flex items-center gap-3">
+                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Szerkesztés</span>
+                            <div className="bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner">
+                                {tools.filter(t => t.id <= 0).map(t => (
+                                    <button
+                                        key={t.id}
+                                        type="button"
+                                        disabled={t.disabled}
+                                        title={t.title}
+                                        onClick={() => setSelectedTypeId(t.id)}
+                                        className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all disabled:opacity-30 disabled:cursor-not-allowed ${selectedTypeId === t.id
+                                            ? `bg-white shadow-md ${t.id === 0 ? 'text-red-600' : 'text-blue-600'}`
+                                            : 'text-slate-500 hover:text-slate-900'}`}
+                                    >
+                                        {t.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
 
-                    {/* Szék inaktiválása */}
-                    <div className="flex items-center gap-3">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Szék inaktiválása:</span>
-                        <button
-                            onClick={() => setSelectedTypeId(-1)}
-                            title="Kattints egy székre az inaktiváláshoz vagy újraaktiváláshoz (pl. megsérült)"
-                            className={`flex items-center gap-2 px-4 py-2 rounded-xl border-2 transition-all ${selectedTypeId === -1 ? 'border-slate-900 bg-slate-50 shadow-md scale-105' : 'border-slate-100 opacity-60'}`}
-                        >
-                            <div className="w-3 h-3 rounded-full bg-slate-300"></div>
-                            <span className="text-[10px] font-black uppercase tracking-tighter">Inaktív / Aktív</span>
-                        </button>
-                    </div>
+                        <div className="h-6 w-px bg-slate-200 hidden md:block"></div>
 
-                    {/* Szék lehelyezése */}
-                    <div className="flex items-center gap-3 flex-wrap">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Szék lehelyezése:</span>
-                        {seatTypes.map(type => (
-                            <button
-                                key={type.id}
-                                onClick={() => setSelectedTypeId(type.id)}
-                                className={`flex items-center gap-2 px-4 py-2 rounded-xl border-2 transition-all ${selectedTypeId === type.id ? `border-slate-900 bg-slate-50 shadow-md scale-105` : 'border-slate-100 opacity-60'}`}
-                            >
-                                <div className={`w-3 h-3 rounded-full ${type.color}`}></div>
-                                <span className="text-[10px] font-black uppercase tracking-tighter">{type.label}</span>
-                            </button>
-                        ))}
+                        <div className="flex items-center gap-3">
+                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Szék lehelyezése</span>
+                            <div className="bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner">
+                                {tools.filter(t => t.id > 0).map(t => (
+                                    <button
+                                        key={t.id}
+                                        type="button"
+                                        onClick={() => setSelectedTypeId(t.id)}
+                                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${selectedTypeId === t.id
+                                            ? 'bg-white shadow-md text-blue-600'
+                                            : 'text-slate-500 hover:text-slate-900'}`}
+                                    >
+                                        <span className={`w-2.5 h-2.5 rounded-full ${t.dot}`}></span>
+                                        {t.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
                     </div>
-                </div>
 
                 <div className="flex-1 overflow-auto bg-slate-50 p-12 flex justify-center items-start">
                     {loading ? (
@@ -361,6 +345,7 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                         <div className="w-3 h-3 rounded-full bg-slate-300"></div>
                         <span className="text-[8px] font-black uppercase tracking-widest">Inaktív szék</span>
                     </div>
+                </div>
                 </div>
             </div>
         </div>
