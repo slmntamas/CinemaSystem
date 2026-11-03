@@ -10,5 +10,9 @@
         public bool IsActive { get; set; }
         public int SeatCount { get; set; }
         public bool IsDeletable { get; set; }
+        public int InactiveSeatCount { get; set; }
+        public int UpcomingScreenings { get; set; }
+        public bool InUse { get; set; }
+        public bool Cleaning { get; set; }
     }
 }

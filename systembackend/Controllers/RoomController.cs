@@ -21,7 +21,9 @@ namespace systembackend.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<RoomDto>>> GetRooms()
         {
-            return await _context.Rooms
+            var now = DateTime.Now;
+
+            var rooms = await _context.Rooms
                 .OrderBy(r => r.RoomName)
                 .Select(r => new RoomDto
                 {
@@ -32,12 +34,30 @@ namespace systembackend.Controllers
                     DefaultCleanupTime = r.DefaultCleanupTime,
                     IsActive = r.IsActive ?? false,
                     SeatCount = _context.Seats.Count(s => s.RoomId == r.Id && s.IsAvailable != false),
-
+                    InactiveSeatCount = _context.Seats.Count(s => s.RoomId == r.Id && s.IsAvailable == false),
+                    UpcomingScreenings = _context.Screenings.Count(s => s.RoomId == r.Id && s.StartTime > now),
                     IsDeletable = !_context.Screenings.Any(s => s.RoomId == r.Id)
                 })
                 .ToListAsync();
+
+            var running = await _context.Screenings
+                .Where(s => s.StartTime <= now)
+                .Select(s => new { s.RoomId, s.StartTime, s.Movie.DurationMinutes, Cleanup = s.Room.DefaultCleanupTime })
+                .ToListAsync();
+
+            foreach (var room in rooms)
+            {
+                room.InUse = running.Any(s => s.RoomId == room.Id
+                    && s.StartTime.AddMinutes(s.DurationMinutes) > now);
+
+                room.Cleaning = !room.InUse && running.Any(s => s.RoomId == room.Id
+                    && s.StartTime.AddMinutes(s.DurationMinutes) <= now
+                    && s.StartTime.AddMinutes(s.DurationMinutes + s.Cleanup) > now);
+            }
+
+            return rooms;
         }
-        
+
 
         [HttpPost]
         public async Task<ActionResult<Room>> CreateRoom([FromBody] RoomCreateDTO dto)

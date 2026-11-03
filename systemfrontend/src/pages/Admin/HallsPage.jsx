@@ -49,17 +49,18 @@ function HallsPage() {
                 <table className="w-full text-left border-collapse">
                     <thead className="bg-slate-50/50">
                         <tr>
-                            <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Terem információk</th>
-                            <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Rácsméret</th>
-                            <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Kapacitás</th>
+                            <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Terem</th>
+                            <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Székek</th>
+                            <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Közelgő vetítések</th>
                             <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Állapot</th>
+                            <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Használat</th>
                             <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Kezelés</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50">
                         {loading ? (
                             <tr>
-                                <td colSpan="5" className="py-20 text-center font-bold text-slate-300 animate-pulse uppercase text-[10px] tracking-[0.3em]">
+                                <td colSpan="6" className="py-20 text-center font-bold text-slate-300 animate-pulse uppercase text-[10px] tracking-[0.3em]">
                                     Adatok szinkronizálása...
                                 </td>
                             </tr>
@@ -76,27 +77,41 @@ function HallsPage() {
                                         </p>
                                     </td>
 
-                                    {/* RÁCSMÉRET (SOR x OSZLOP) */}
+                                    {/* SZÉKEK */}
                                     <td className="p-5 text-center">
-                                        <div className="inline-flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl">
-                                            <span className="text-[10px] font-black text-slate-700">
-                                                {room.totalRows} <span className="text-slate-400 mx-0.5">×</span> {room.totalColumns}
-                                            </span>
+                                        <div className="flex items-center justify-center gap-6">
+                                            <div className="flex flex-col items-center">
+                                                <span className="text-sm font-black text-slate-900">{room.seatCount}</span>
+                                                <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Aktív</span>
+                                            </div>
+                                            <div className="flex flex-col items-center">
+                                                <span className={`text-sm font-black ${room.inactiveSeatCount > 0 ? 'text-red-500' : 'text-slate-300'}`}>{room.inactiveSeatCount}</span>
+                                                <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Inaktív</span>
+                                            </div>
                                         </div>
                                     </td>
 
-                                    {/* KAPACITÁS */}
+                                    {/* KÖZELGŐ VETÍTÉSEK */}
                                     <td className="p-5 text-center">
-                                        <div className="flex flex-col items-center">
-                                            <span className="text-sm font-black text-slate-900">{room.seatCount}</span>
-                                            <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">AKTÍV SZÉK</span>
-                                        </div>
+                                        <span className={`text-sm font-black ${room.upcomingScreenings > 0 ? 'text-slate-900' : 'text-slate-300'}`}>
+                                            {room.upcomingScreenings}
+                                        </span>
                                     </td>
 
                                     {/* ÁLLAPOT */}
                                     <td className="p-5 text-center">
                                         <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest ${room.isActive ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-slate-100 text-slate-400'}`}>
                                             {room.isActive ? 'Aktív' : 'Inaktív'}
+                                        </span>
+                                    </td>
+
+                                    <td className="p-5 text-center">
+                                        <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${room.inUse
+                                            ? 'bg-blue-50 text-blue-600 border-blue-100'
+                                            : room.cleaning
+                                                ? 'bg-amber-50 text-amber-600 border-amber-100'
+                                                : 'bg-white text-slate-300 border-slate-100'}`}>
+                                            {room.inUse ? 'Használatban' : room.cleaning ? 'Takarítás' : 'Szabad'}
                                         </span>
                                     </td>
                                     
@@ -118,7 +133,7 @@ function HallsPage() {
                             ))
                         ) : (
                             <tr>
-                                <td colSpan="5" className="py-20 text-center text-slate-400 font-bold text-xs italic tracking-widest uppercase">
+                                <td colSpan="6" className="py-20 text-center text-slate-400 font-bold text-xs italic tracking-widest uppercase">
                                     Nincsenek még létrehozott termek.
                                 </td>
                             </tr>
