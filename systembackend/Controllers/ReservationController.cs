@@ -47,7 +47,6 @@ namespace systembackend.Controllers
                     MovieActive = s.Movie.IsActive,
                     MovieNote = s.Movie.InternalNote,
                     RoomName = s.Room.RoomName,
-                    RoomActive = s.Room.IsActive,
                     s.Room.TotalRows,
                     s.Room.TotalColumns,
                     AudioLanguage = s.AudioLanguage.Name,
@@ -57,7 +56,7 @@ namespace systembackend.Controllers
 
             if (screening == null) return NotFound("A vetítés nem található.");
             if (screening.StartTime <= now) return BadRequest("Erre a vetítésre már nem lehet jegyet foglalni.");
-            if (screening.MovieActive != true || screening.RoomActive != true || screening.MovieNote != MovieShowStatus.NowShowing)
+            if (screening.MovieActive != true || screening.MovieNote != MovieShowStatus.NowShowing)
                 return BadRequest("Ez a vetítés jelenleg nem foglalható.");
 
             var seats = await _context.Seats
@@ -150,7 +149,7 @@ namespace systembackend.Controllers
 
             if (screening == null) return NotFound("A vetítés nem található.");
             if (screening.StartTime <= now) return BadRequest("Erre a vetítésre már nem lehet jegyet foglalni.");
-            if (screening.Movie?.IsActive != true || screening.Room?.IsActive != true || screening.Movie.InternalNote != MovieShowStatus.NowShowing)
+            if (screening.Movie?.IsActive != true || screening.Movie.InternalNote != MovieShowStatus.NowShowing)
                 return BadRequest("Ez a vetítés jelenleg nem foglalható.");
 
             var validSeatCount = await _context.Seats

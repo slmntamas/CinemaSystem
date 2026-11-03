@@ -70,8 +70,7 @@ namespace systembackend.Controllers
                 .Where(s => s.MovieId == movieId
                          && s.StartTime > now
                          && s.Movie.IsActive == true
-                         && s.Movie.InternalNote == MovieShowStatus.NowShowing
-                         && s.Room.IsActive == true)
+                         && s.Movie.InternalNote == MovieShowStatus.NowShowing)
                 .OrderBy(s => s.StartTime)
                 .Select(s => new
                 {
@@ -101,6 +100,8 @@ namespace systembackend.Controllers
 
                 var room = await _context.Rooms.FindAsync(dto.RoomId);
                 if (room == null) return NotFound("A terem nem található.");
+                if (room.IsActive != true)
+                    return BadRequest("Inaktív terembe nem írható ki vetítés!");
 
                 // Ütközésvizsgálat
                 var newStart = dto.StartTime;

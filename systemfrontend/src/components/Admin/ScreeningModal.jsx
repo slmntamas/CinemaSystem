@@ -85,7 +85,7 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
                         screeningService.getLanguages()
                     ]);
                     setMovies(movieList.filter(m => m.isActive));
-                    setRooms(roomList);
+                    setRooms(roomList.filter(r => r.isActive));
                     setSeatTypes(typesList);
                     setLanguages(langsList);
 
