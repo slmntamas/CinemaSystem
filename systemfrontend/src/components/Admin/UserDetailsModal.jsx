@@ -64,7 +64,7 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
     };
 
     return (
-        <div className="fixed inset-0 z-[110] leading-relaxed text-left">
+        <div className="fixed inset-0 z-[140] leading-relaxed text-left">
             <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md" onClick={onClose}></div>
             <div className="absolute inset-0 overflow-y-auto p-4 flex">
                 <div className="relative bg-white w-full max-w-4xl rounded-[3rem] shadow-2xl overflow-hidden m-auto border border-slate-200">

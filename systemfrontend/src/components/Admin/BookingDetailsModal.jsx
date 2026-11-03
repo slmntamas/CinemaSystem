@@ -49,7 +49,7 @@ function BookingDetailsModal({ booking, isOpen, onClose, onReload, onOpenUser })
     };
 
     return (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[110] flex items-center justify-center p-4 overflow-y-auto leading-relaxed text-left">
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[150] flex items-center justify-center p-4 overflow-y-auto leading-relaxed text-left">
             <div className="bg-white w-full max-w-3xl rounded-[3rem] shadow-2xl overflow-hidden my-auto border border-slate-200">
 
                 {/* FEJLÉC */}

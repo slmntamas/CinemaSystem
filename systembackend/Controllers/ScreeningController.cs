@@ -59,6 +59,122 @@ namespace systembackend.Controllers
                 r.CleanupMinutes
             }));
         }
+
+        // GET: api/Screening/5/details
+        [HttpGet("{id:int}/details")]
+        public async Task<IActionResult> GetScreeningDetails(int id)
+        {
+            var s = await _context.Screenings
+                .AsNoTracking()
+                .Where(x => x.Id == id)
+                .Select(x => new
+                {
+                    x.Id,
+                    x.StartTime,
+                    x.BasePrice,
+                    x.PriceMultiplier,
+                    MovieId = x.MovieId,
+                    MovieTitle = x.Movie.Title,
+                    MovieActive = x.Movie.IsActive,
+                    MovieNote = x.Movie.InternalNote,
+                    DurationMinutes = x.Movie.DurationMinutes,
+                    RoomName = x.Room.RoomName,
+                    Capacity = _context.Seats.Count(t => t.RoomId == x.RoomId && t.IsAvailable != false),
+                    AudioLanguage = x.AudioLanguage.Name,
+                    SubtitleLanguage = x.SubtitleLanguage != null ? x.SubtitleLanguage.Name : null
+                })
+                .FirstOrDefaultAsync();
+
+            if (s == null) return NotFound("A vetítés nem található.");
+
+            var typeName = await _context.SeatTypes
+                .Where(t => t.Multiplier == s.PriceMultiplier)
+                .Select(t => t.TypeName)
+                .FirstOrDefaultAsync();
+
+            var bookings = await _context.Bookings
+                .AsNoTracking()
+                .Where(b => b.ScreeningId == id)
+                .OrderByDescending(b => b.BookingTime)
+                .Select(b => new
+                {
+                    b.Id,
+                    b.BookingTime,
+                    b.TotalPrice,
+                    b.BookingStatus,
+                    b.UserId,
+                    UserName = b.User != null ? b.User.UserName : null,
+                    Email = b.User != null ? b.User.Email : null,
+                    FullName = b.User != null && b.User.UserProfile != null
+                        ? ((b.User.UserProfile.LastName ?? "") + " " + (b.User.UserProfile.FirstName ?? "")).Trim()
+                        : null,
+                    MovieTitle = s.MovieTitle,
+                    StartTime = s.StartTime,
+                    RoomName = s.RoomName,
+                    AudioLanguage = s.AudioLanguage,
+                    SubtitleLanguage = s.SubtitleLanguage,
+                    Tickets = b.Tickets.Select(t => new
+                    {
+                        t.Id,
+                        PosX = t.Seat != null ? t.Seat.PosX : 0,
+                        PosY = t.Seat != null ? t.Seat.PosY : 0,
+                        SeatType = t.Seat != null ? t.Seat.SeatType.TypeName : null,
+                        TicketType = t.TicketType != null ? t.TicketType.Name : null,
+                        t.FinalPrice
+                    }).ToList()
+                })
+                .ToListAsync();
+
+            var deadline = DateTime.Now.AddHours(1);
+            var paid = bookings.Where(b => b.BookingStatus == "Paid").ToList();
+
+            var ticketTypes = paid
+                .SelectMany(b => b.Tickets)
+                .GroupBy(t => t.TicketType ?? "Jegy")
+                .Select(g => new { Name = g.Key, Count = g.Count() })
+                .OrderByDescending(g => g.Count)
+                .ToList();
+
+            return Ok(new
+            {
+                s.Id,
+                s.StartTime,
+                s.BasePrice,
+                s.PriceMultiplier,
+                ScreeningType = typeName,
+                s.MovieId,
+                s.MovieTitle,
+                ShowStatus = MovieShowStatus.Resolve(s.MovieNote, 0),
+                s.MovieActive,
+                s.RoomName,
+                s.Capacity,
+                s.AudioLanguage,
+                s.SubtitleLanguage,
+                SoldTickets = paid.Sum(b => b.Tickets.Count),
+                Revenue = paid.Sum(b => b.TotalPrice),
+                CancelledCount = bookings.Count(b => b.BookingStatus == "Cancelled"),
+                TicketTypes = ticketTypes,
+                Bookings = bookings.Select(b => new
+                {
+                    b.Id,
+                    b.BookingTime,
+                    b.TotalPrice,
+                    b.BookingStatus,
+                    b.UserId,
+                    b.UserName,
+                    b.Email,
+                    b.FullName,
+                    b.MovieTitle,
+                    b.StartTime,
+                    b.RoomName,
+                    b.AudioLanguage,
+                    b.SubtitleLanguage,
+                    b.Tickets,
+                    CanCancel = b.BookingStatus == "Paid" && b.StartTime > deadline
+                })
+            });
+        }
+
         // GET: api/Screening/movie/5
         [AllowAnonymous]
         [HttpGet("movie/{movieId}")]

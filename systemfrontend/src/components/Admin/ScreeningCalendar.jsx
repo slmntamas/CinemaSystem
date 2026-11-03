@@ -21,7 +21,7 @@ const parseFocus = (value) => {
 const formatTime = (ms) =>
     new Date(ms).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
 
-function ScreeningCalendar({ screenings, room, focusDate, previewItems = [], compact = false }) {
+function ScreeningCalendar({ screenings, room, focusDate, previewItems = [], compact = false, onSelect }) {
     const labelWidth = compact ? 80 : 112;
     const hourWidth = compact ? 40 : 48;
 
@@ -230,7 +230,8 @@ function ScreeningCalendar({ screenings, room, focusDate, previewItems = [], com
                                             <div key={`${seg.preview ? 'p' : 's'}-${s.id}`}>
                                                 {movieWidth > 0 && (
                                                     <div title={tooltip}
-                                                        className={`absolute rounded-lg px-2 flex flex-col justify-center overflow-hidden ${filmClass}`}
+                                                        onClick={!seg.preview && onSelect ? () => onSelect(s.id) : undefined}
+                                                        className={`absolute rounded-lg px-2 flex flex-col justify-center overflow-hidden ${!seg.preview && onSelect ? 'cursor-pointer' : ''} ${filmClass}`}
                                                         style={{ left: `${movieLeft}%`, width: `${movieWidth}%`, top, height: LANE_HEIGHT - 8 }}>
                                                         <span className={`text-[9px] font-black uppercase tracking-tighter leading-tight truncate ${filmText}`}>{s.movieTitle}</span>
                                                         <span className={`text-[8px] font-bold uppercase leading-tight truncate ${filmSub}`}>
@@ -240,7 +241,8 @@ function ScreeningCalendar({ screenings, room, focusDate, previewItems = [], com
                                                 )}
                                                 {cleanWidth > 0 && (
                                                     <div title={tooltip}
-                                                        className={`absolute rounded-lg ${cleanClass}`}
+                                                        onClick={!seg.preview && onSelect ? () => onSelect(s.id) : undefined}
+                                                        className={`absolute rounded-lg ${!seg.preview && onSelect ? 'cursor-pointer' : ''} ${cleanClass}`}
                                                         style={{ left: `${cleanLeft}%`, width: `${cleanWidth}%`, top, height: LANE_HEIGHT - 8 }}></div>
                                                 )}
                                             </div>

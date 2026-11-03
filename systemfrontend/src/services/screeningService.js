@@ -50,6 +50,10 @@ const screeningService = {
     deleteByMovie: async (movieId) => {
         const response = await axios.delete(`${API_URL}/movie/${movieId}`);
         return response.data;
+    },
+    getDetails: async (id) => {
+        const response = await axios.get(`${API_URL}/${id}/details`);
+        return response.data;
     }
 };
 
