@@ -21,19 +21,18 @@ import MyBookingsPage from './pages/User/MyBookingsPage';
 import ProfilePage from './pages/User/ProfilePage';
 import UsersPage from './pages/Admin/UsersPage';
 import BookingsPage from './pages/Admin/BookingsPage';
+import Footer from './components/Common/Footer';
 
 // --- LAYOUTOK ---
 const UserLayout = () => (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-left">
+    <div className="min-h-screen bg-slate-950 flex flex-col font-sans text-left">
         <Navbar />
         <main className="flex-1">
             <Outlet />
         </main>
-        <footer className="border-t border-slate-100 bg-white py-8 text-center">
-            <p className="text-[10px] font-bold text-slate-300 uppercase tracking-widest">© Mozi</p>
-        </footer>
+        <Footer />
     </div>
-);
+);;
 
 const RequireAuth = () => {
     const { user } = useAuth();

@@ -1,5 +1,5 @@
 import { useRef, useEffect, useCallback, useState } from 'react';
-import MovieCard from './MovieCard';
+import PosterCard from './PosterCard';
 
 const CARD_WIDTH = 200;
 const GAP = 24;
@@ -28,7 +28,7 @@ function MovieCarousel({ movies, loading }) {
         check();
         window.addEventListener('resize', check);
         return () => window.removeEventListener('resize', check);
-    }, [movies.length]);
+    }, [movies.length, loading]);
 
     useEffect(() => {
         const el = trackRef.current;
@@ -50,7 +50,7 @@ function MovieCarousel({ movies, loading }) {
         return (
             <div className="flex gap-6 overflow-hidden">
                 {[1, 2, 3, 4, 5].map(i => (
-                    <div key={i} style={{ width: CARD_WIDTH }} className="shrink-0 aspect-[2/3] bg-slate-200 rounded-[2rem] animate-pulse"></div>
+                    <div key={i} style={{ width: CARD_WIDTH }} className="shrink-0 aspect-[2/3] bg-slate-800 rounded-[1.75rem] animate-pulse"></div>
                 ))}
             </div>
         );
@@ -68,7 +68,7 @@ function MovieCarousel({ movies, loading }) {
             >
                 {items.map((movie, i) => (
                     <div key={`${movie.id}-${i}`} style={{ width: CARD_WIDTH }} className="shrink-0 snap-start">
-                        <MovieCard movie={movie} soon={movie.showStatus === 'ComingSoon'} />
+                        <PosterCard movie={movie} soon={movie.showStatus === 'ComingSoon'} />
                     </div>
                 ))}
             </div>
@@ -76,12 +76,12 @@ function MovieCarousel({ movies, loading }) {
             {canLoop && (
                 <>
                     <button type="button" onClick={() => scrollByCards(-1)} aria-label="Előző"
-                        className="absolute left-0 top-1/2 -translate-y-1/2 w-11 h-11 rounded-2xl bg-white shadow-xl border border-slate-100 flex items-center justify-center hover:border-blue-200 transition-all active:scale-95">
-                        <span className="inline-block w-0 h-0 border-y-[7px] border-y-transparent border-r-[11px] border-r-slate-900"></span>
+                        className="absolute left-0 top-1/2 -translate-y-1/2 w-11 h-11 rounded-2xl bg-slate-900 border border-white/10 shadow-xl flex items-center justify-center hover:border-amber-400 transition-all active:scale-95">
+                        <span className="inline-block w-0 h-0 border-y-[7px] border-y-transparent border-r-[11px] border-r-amber-400"></span>
                     </button>
                     <button type="button" onClick={() => scrollByCards(1)} aria-label="Következő"
-                        className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 rounded-2xl bg-white shadow-xl border border-slate-100 flex items-center justify-center hover:border-blue-200 transition-all active:scale-95">
-                        <span className="inline-block w-0 h-0 border-l-[11px] border-l-slate-900 border-y-[7px] border-y-transparent"></span>
+                        className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 rounded-2xl bg-slate-900 border border-white/10 shadow-xl flex items-center justify-center hover:border-amber-400 transition-all active:scale-95">
+                        <span className="inline-block w-0 h-0 border-l-[11px] border-l-amber-400 border-y-[7px] border-y-transparent"></span>
                     </button>
                 </>
             )}

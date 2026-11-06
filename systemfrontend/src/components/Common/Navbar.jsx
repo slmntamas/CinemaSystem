@@ -33,14 +33,14 @@ function Navbar() {
     };
 
     const linkClass = ({ isActive }) =>
-        `text-[10px] font-black uppercase tracking-widest transition-colors ${isActive ? 'text-blue-600' : 'text-slate-400 hover:text-slate-900'}`;
+        `text-[10px] font-black uppercase tracking-widest transition-colors ${isActive ? 'text-amber-400' : 'text-slate-400 hover:text-white'}`;
 
-    const menuItemClass = "block w-full text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-slate-600 hover:bg-slate-50 hover:text-blue-600 transition-all";
+    const menuItemClass = "block w-full text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-slate-300 hover:bg-white/5 hover:text-amber-400 transition-all";
 
     return (
-        <nav className="bg-white border-b border-slate-100 px-8 py-4 flex justify-between items-center sticky top-0 z-[100] shadow-sm">
-            <Link to="/" className="text-2xl font-black tracking-tighter text-slate-900 uppercase">
-                Mozi<span className="text-blue-600"></span>
+        <nav className="bg-slate-950 border-b border-white/10 px-8 py-4 grid grid-cols-[1fr_auto_1fr] items-center sticky top-0 z-[100]">
+            <Link to="/" className="text-2xl font-black tracking-tighter text-white uppercase">
+                Mozi<span className="text-amber-400">.</span>
             </Link>
 
             <div className="flex items-center gap-8">
@@ -49,21 +49,23 @@ function Navbar() {
                 <NavLink to="/jegyarak" className={linkClass}>Jegyárak</NavLink>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center justify-end gap-3">
                 {!user ? (
                     <>
-                        <Link to="/regisztracio" className="text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-slate-900 px-4 py-2 transition-colors">
+                        <Link to="/regisztracio" className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white px-4 py-2 transition-colors">
                             Regisztráció
                         </Link>
-                        <Link to="/login" className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-blue-200">
+                        <Link to="/login" className="bg-amber-400 hover:bg-amber-300 text-slate-950 px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-amber-500/20">
                             Belépés
                         </Link>
                     </>
                 ) : user.role === 'Admin' ? (
                     <>
-                        <Link to="/admin" className="p-2 bg-slate-100 rounded-lg hover:bg-slate-200 transition-all" title="Admin Panel">⚙️</Link>
-                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-900">{user.userName}</span>
-                        <button onClick={handleLogout} className="text-[10px] font-black uppercase text-red-500 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-xl transition-all">
+                        <Link to="/admin" className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">
+                            Admin
+                        </Link>
+                        <span className="text-[10px] font-black uppercase tracking-widest text-white">{user.userName}</span>
+                        <button onClick={handleLogout} className="text-[10px] font-black uppercase text-red-400 bg-red-500/10 hover:bg-red-500/20 px-4 py-2 rounded-xl transition-all">
                             Kijelentkezés
                         </button>
                     </>
@@ -74,26 +76,26 @@ function Navbar() {
                             onClick={() => setMenuOpen(open => !open)}
                             aria-haspopup="menu"
                             aria-expanded={menuOpen}
-                            className={`flex items-center gap-3 pl-1.5 pr-4 py-1.5 rounded-2xl border-2 transition-all ${menuOpen ? 'border-blue-600 bg-blue-50/40' : 'border-slate-100 hover:border-slate-200'}`}
+                            className={`flex items-center gap-3 pl-1.5 pr-4 py-1.5 rounded-2xl border-2 transition-all ${menuOpen ? 'border-amber-400 bg-white/5' : 'border-white/10 hover:border-white/30'}`}
                         >
-                            <span className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xs font-black uppercase">
+                            <span className="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-xs font-black uppercase">
                                 {user.userName?.[0] || '?'}
                             </span>
-                            <span className="text-[10px] font-black uppercase tracking-widest text-slate-900">{user.userName}</span>
-                            <span className={`inline-block w-0 h-0 border-x-[4px] border-x-transparent border-t-[5px] border-t-slate-900 transition-transform ${menuOpen ? 'rotate-180' : ''}`}></span>
+                            <span className="text-[10px] font-black uppercase tracking-widest text-white">{user.userName}</span>
+                            <span className={`inline-block w-0 h-0 border-x-[4px] border-x-transparent border-t-[5px] border-t-white transition-transform ${menuOpen ? 'rotate-180' : ''}`}></span>
                         </button>
 
                         {menuOpen && (
-                            <div role="menu" className="absolute right-0 mt-2 w-56 bg-white rounded-2xl border border-slate-100 shadow-2xl overflow-hidden animate-in fade-in duration-150">
+                            <div role="menu" className="absolute right-0 mt-2 w-56 bg-slate-900 rounded-2xl border border-white/10 shadow-2xl overflow-hidden animate-in fade-in duration-150">
                                 <Link to="/foglalasaim" role="menuitem" onClick={() => setMenuOpen(false)} className={menuItemClass}>
                                     Foglalásaim
                                 </Link>
                                 <Link to="/profil" role="menuitem" onClick={() => setMenuOpen(false)} className={menuItemClass}>
                                     Profilom
                                 </Link>
-                                <div className="h-px bg-slate-100"></div>
+                                <div className="h-px bg-white/10"></div>
                                 <button type="button" role="menuitem" onClick={handleLogout}
-                                    className="block w-full text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-red-500 hover:bg-red-50 transition-all">
+                                    className="block w-full text-left px-5 py-3 text-[10px] font-black uppercase tracking-widest text-red-400 hover:bg-red-500/10 transition-all">
                                     Kijelentkezés
                                 </button>
                             </div>
