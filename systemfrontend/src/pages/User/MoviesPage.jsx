@@ -9,7 +9,7 @@ const AGE_OPTIONS = [
     { value: '16', label: '16 éves korig' },
 ];
 
-const selectClass = "bg-white border-2 border-slate-100 rounded-2xl py-3.5 px-5 text-xs font-bold uppercase outline-none focus:border-blue-600 transition-all shadow-sm text-slate-700";
+const selectClass = "bg-white/5 border-2 border-white/10 rounded-2xl py-3.5 px-5 text-xs font-bold uppercase outline-none focus:border-amber-400 transition-all text-slate-200 [&>option]:bg-slate-900 [&>option]:text-white";
 
 function MoviesPage() {
     const [movies, setMovies] = useState([]);
@@ -48,39 +48,39 @@ function MoviesPage() {
     });
 
     return (
-        <div className="max-w-7xl mx-auto px-8 py-12 space-y-10">
-            <header>
-                <h1 className="text-3xl font-black tracking-tighter text-slate-900 uppercase">Filmek</h1>
-                <div className="h-1 w-20 bg-blue-600 mt-2"></div>
-            </header>
+        <div className="bg-slate-950 text-white min-h-screen">
+            <div className="max-w-7xl mx-auto px-8 py-14 space-y-10">
+                <header className="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <h1 className="text-4xl font-black tracking-tighter text-white uppercase">Filmek</h1>
+                    </div>
+                </header>
 
-            <div className="flex flex-col md:flex-row gap-4">
-                <div className="relative flex-1 group">
+                <div className="flex flex-col md:flex-row md:items-center gap-4">
                     <input
                         type="text"
                         placeholder="KERESÉS CÍM ALAPJÁN..."
-                        className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3.5 px-5 text-xs font-bold outline-none focus:border-blue-600 transition-all uppercase placeholder:text-slate-300 shadow-sm"
+                        className="w-full md:w-80 bg-white/5 border-2 border-white/10 rounded-2xl py-3.5 px-5 text-xs font-bold outline-none focus:border-amber-400 transition-all uppercase placeholder:text-slate-500 text-white"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                     />
-                    <div className="absolute right-4 top-3.5 text-sm opacity-20 group-focus-within:opacity-100 transition-all">🔍</div>
+
+                    <select className={selectClass} value={genre} onChange={(e) => setGenre(e.target.value)}>
+                        <option value="all">Minden műfaj</option>
+                        {genres.map(g => <option key={g} value={g}>{g}</option>)}
+                    </select>
+
+                    <select className={selectClass} value={maxAge} onChange={(e) => setMaxAge(e.target.value)}>
+                        {AGE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
                 </div>
 
-                <select className={selectClass} value={genre} onChange={(e) => setGenre(e.target.value)}>
-                    <option value="all">Minden műfaj</option>
-                    {genres.map(g => <option key={g} value={g}>{g}</option>)}
-                </select>
-
-                <select className={selectClass} value={maxAge} onChange={(e) => setMaxAge(e.target.value)}>
-                    {AGE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
+                <MovieGrid
+                    movies={filtered}
+                    loading={loading}
+                    emptyText="Nincs a szűrésnek megfelelő film."
+                />
             </div>
-
-            <MovieGrid
-                movies={filtered}
-                loading={loading}
-                emptyText="Nincs a szűrésnek megfelelő film."
-            />
         </div>
     );
 }
