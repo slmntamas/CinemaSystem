@@ -148,6 +148,7 @@ namespace systembackend.Controllers
                     StartTime = b.Screening!.StartTime,
                     MovieId = b.Screening.MovieId,
                     MovieTitle = b.Screening.Movie!.Title,
+                    PosterUrl = b.Screening.Movie!.PosterUrl,
                     RoomName = b.Screening.Room!.RoomName,
                     Tickets = b.Tickets.Select(t => new
                     {
@@ -170,6 +171,7 @@ namespace systembackend.Controllers
                 r.StartTime,
                 r.MovieId,
                 r.MovieTitle,
+                r.PosterUrl,
                 r.RoomName,
                 r.Tickets,
                 CanCancel = r.BookingStatus == "Paid" && r.StartTime > deadline
