@@ -24,7 +24,7 @@ function Hero({ movies }) {
 
             <div className="relative w-fit max-w-full bg-slate-950 p-6 space-y-3">
                 <div className="flex items-center gap-3">
-                    <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${soon ? 'bg-violet-500 text-white' : 'bg-amber-400 text-slate-950'}`}>
+                    <span className={`text-[10px] font-black uppercase tracking-widest ${soon ? 'text-violet-400' : 'text-amber-400'}`}>
                         {soon ? 'Hamarosan' : 'Műsoron'}
                     </span>
                     <span className="text-xs font-black text-amber-400">{Number(m.voteAverage || 0).toFixed(1)}</span>

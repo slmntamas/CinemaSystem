@@ -3,11 +3,11 @@ import { Link, useLocation } from 'react-router-dom';
 import bookingService from '../../services/bookingService';
 
 const STATUS = {
-    Paid: ['Kifizetve', 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'],
-    Cancelled: ['Lemondva', 'bg-slate-500/15 text-slate-400 border-slate-500/30'],
-    Pending: ['Függőben', 'bg-amber-400/15 text-amber-300 border-amber-400/30'],
-    Failed: ['Sikertelen', 'bg-red-500/15 text-red-400 border-red-500/30'],
-    Refunded: ['Visszatérítve', 'bg-blue-500/15 text-blue-400 border-blue-500/30'],
+    Paid: ['Kifizetve', 'text-emerald-400'],
+    Cancelled: ['Lemondva', 'text-slate-400'],
+    Pending: ['Függőben', 'text-amber-300'],
+    Failed: ['Sikertelen', 'text-red-400'],
+    Refunded: ['Visszatérítve', 'text-blue-400'],
 };
 
 const TABS = [['upcoming', 'Közelgő'], ['past', 'Korábbi'], ['cancelled', 'Lemondott']];
@@ -108,7 +108,7 @@ function MyBookingsPage() {
                 ) : (
                     <div className="space-y-6">
                         {shown.map(b => {
-                            const [label, color] = STATUS[b.bookingStatus] || [b.bookingStatus, 'bg-slate-500/15 text-slate-400 border-slate-500/30'];
+                            const [label, color] = STATUS[b.bookingStatus] || [b.bookingStatus, 'text-slate-400'];
                             return (
                                 <div key={b.id} className={`flex flex-col sm:flex-row rounded-[2rem] bg-white/5 border border-white/10 overflow-hidden hover:border-amber-400/40 transition-all ${isCancelled(b) ? 'opacity-70' : ''}`}>
 
@@ -128,7 +128,7 @@ function MyBookingsPage() {
                                                     {formatDateTime(b.startTime)} • {b.roomName}
                                                 </p>
                                             </div>
-                                            <span className={`inline-flex items-center px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${color}`}>{label}</span>
+                                            <span className={`text-[9px] font-black uppercase tracking-widest ${color}`}>{label}</span>
                                         </div>
 
                                         <div className="flex flex-wrap gap-2">

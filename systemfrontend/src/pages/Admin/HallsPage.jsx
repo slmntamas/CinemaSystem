@@ -100,17 +100,17 @@ function HallsPage() {
 
                                     {/* ÁLLAPOT */}
                                     <td className="p-5 text-center">
-                                        <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest ${room.isActive ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-slate-100 text-slate-400'}`}>
+                                        <span className={`text-[9px] font-black uppercase tracking-widest ${room.isActive ? 'text-emerald-600' : 'text-slate-400'}`}>
                                             {room.isActive ? 'Aktív' : 'Inaktív'}
                                         </span>
                                     </td>
 
                                     <td className="p-5 text-center">
-                                        <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${room.inUse
-                                            ? 'bg-blue-50 text-blue-600 border-blue-100'
+                                        <span className={`text-[9px] font-black uppercase tracking-widest ${room.inUse
+                                            ? 'text-blue-600'
                                             : room.cleaning
-                                                ? 'bg-amber-50 text-amber-600 border-amber-100'
-                                                : 'bg-white text-slate-300 border-slate-100'}`}>
+                                                ? 'text-amber-600'
+                                                : 'text-slate-300'}`}>
                                             {room.inUse ? 'Használatban' : room.cleaning ? 'Takarítás' : 'Szabad'}
                                         </span>
                                     </td>

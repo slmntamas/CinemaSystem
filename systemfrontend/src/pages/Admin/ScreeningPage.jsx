@@ -6,10 +6,10 @@ import movieService from '../../services/movieService';
 import ScreeningDetailsModal from '../../components/Admin/ScreeningDetailsModal';
 
 const STATUS_BADGE = {
-    inactive: ['Inaktív', 'bg-slate-100 text-slate-500 border-slate-200'],
-    Draft: ['Előkészítés', 'bg-blue-50 text-blue-600 border-blue-100'],
-    ComingSoon: ['Hamarosan', 'bg-amber-50 text-amber-600 border-amber-100'],
-    NowShowing: ['Műsoron', 'bg-emerald-50 text-emerald-600 border-emerald-100'],
+    inactive: ['Inaktív', 'text-slate-500'],
+    Draft: ['Előkészítés', 'text-blue-600'],
+    ComingSoon: ['Hamarosan', 'text-amber-600'],
+    NowShowing: ['Műsoron', 'text-emerald-600'],
 };
 
 const formatTime = (date) =>
@@ -394,7 +394,7 @@ function ScreeningPage() {
                                                                     <div className="flex flex-wrap items-center gap-3">
                                                                         <h5 className="font-black text-slate-900 text-sm uppercase tracking-tighter">{group.title}</h5>
                                                                         <span className={`inline-block w-0 h-0 border-y-[5px] border-y-transparent border-l-[8px] border-l-slate-900 transition-transform ${isOpen ? 'rotate-90' : ''}`}></span>
-                                                                        <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${badgeColor}`}>
+                                                                        <span className={`text-[9px] font-black uppercase tracking-widest ${badgeColor}`}>
                                                                             {badgeLabel}
                                                                         </span>
                                                                         <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">

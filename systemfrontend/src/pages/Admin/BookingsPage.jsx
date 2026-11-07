@@ -5,11 +5,11 @@ import BookingDetailsModal from '../../components/Admin/BookingDetailsModal';
 import UserDetailsModal from '../../components/Admin/UserDetailsModal';
 
 const STATUS = {
-    Paid: ['Kifizetve', 'bg-emerald-50 text-emerald-600 border-emerald-100'],
-    Cancelled: ['Lemondva', 'bg-slate-100 text-slate-400 border-slate-200'],
-    Pending: ['Függőben', 'bg-amber-50 text-amber-600 border-amber-100'],
-    Failed: ['Sikertelen', 'bg-red-50 text-red-500 border-red-100'],
-    Refunded: ['Visszatérítve', 'bg-blue-50 text-blue-600 border-blue-100'],
+    Paid: ['Kifizetve', 'text-emerald-600'],
+    Cancelled: ['Lemondva', 'text-slate-400'],
+    Pending: ['Függőben', 'text-amber-600'],
+    Failed: ['Sikertelen', 'text-red-500'],
+    Refunded: ['Visszatérítve', 'text-blue-600'],
 };
 
 const STATUS_FILTERS = [['all', 'Összes'], ['Paid', 'Kifizetve'], ['Cancelled', 'Lemondva']];
@@ -163,7 +163,7 @@ function BookingsPage() {
                                 </tr>
                             ) : filtered.length > 0 ? (
                                 filtered.map(b => {
-                                    const [label, color] = STATUS[b.bookingStatus] || [b.bookingStatus, 'bg-slate-100 text-slate-400 border-slate-200'];
+                                    const [label, color] = STATUS[b.bookingStatus] || [b.bookingStatus, 'text-slate-400'];
                                     return (
                                         <tr key={b.id}
                                             onClick={() => setSelectedBookingId(b.id)}
@@ -196,7 +196,7 @@ function BookingsPage() {
                                             </td>
 
                                             <td className="p-5 text-center">
-                                                <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${color}`}>
+                                                <span className={`text-[9px] font-black uppercase tracking-widest ${color}`}>
                                                     {label}
                                                 </span>
                                             </td>

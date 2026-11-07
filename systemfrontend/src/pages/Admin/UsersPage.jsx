@@ -187,11 +187,11 @@ function UsersPage() {
                                         </td>
 
                                         <td className="p-5">
-                                            <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${user.role === 'Admin'
-                                                ? 'bg-blue-50 text-blue-600 border-blue-100'
+                                            <span className={`text-[9px] font-black uppercase tracking-widest ${user.role === 'Admin'
+                                                ? 'text-blue-600'
                                                 : user.role === 'SuspendedCustomer'
-                                                    ? 'bg-red-50 text-red-600 border-red-100'
-                                                    : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
+                                                    ? 'text-red-600'
+                                                    : 'text-slate-500'}`}>
                                                 {user.role === 'SuspendedCustomer' ? 'Felfüggesztve' : (user.role || '—')}
                                             </span>
                                         </td>

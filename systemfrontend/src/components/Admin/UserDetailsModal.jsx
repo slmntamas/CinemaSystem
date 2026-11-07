@@ -3,11 +3,11 @@ import userAdminService from '../../services/userAdminService';
 import BookingDetailsModal from './BookingDetailsModal';
 
 const STATUS = {
-    Paid: ['Kifizetve', 'bg-emerald-50 text-emerald-600 border-emerald-100'],
-    Cancelled: ['Lemondva', 'bg-slate-100 text-slate-400 border-slate-200'],
-    Pending: ['Függőben', 'bg-amber-50 text-amber-600 border-amber-100'],
-    Failed: ['Sikertelen', 'bg-red-50 text-red-500 border-red-100'],
-    Refunded: ['Visszatérítve', 'bg-blue-50 text-blue-600 border-blue-100'],
+    Paid: ['Kifizetve', 'text-emerald-600'],
+    Cancelled: ['Lemondva', 'text-slate-400'],
+    Pending: ['Függőben', 'text-amber-600'],
+    Failed: ['Sikertelen', 'text-red-500'],
+    Refunded: ['Visszatérítve', 'text-blue-600'],
 };
 
 const SectionTitle = ({ children }) => (
@@ -192,7 +192,7 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                                     </thead>
                                     <tbody className="divide-y divide-slate-50">
                                         {user.bookings.map(b => {
-                                            const [label, color] = STATUS[b.bookingStatus] || [b.bookingStatus, 'bg-slate-100 text-slate-400 border-slate-200'];
+                                            const [label, color] = STATUS[b.bookingStatus] || [b.bookingStatus, 'text-slate-400'];
                                             return (
                                                 <tr key={b.id} onClick={() => setSelectedBookingId(b.id)}
                                                     className="hover:bg-slate-50/50 transition-all cursor-pointer">
@@ -207,7 +207,7 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                                                     <td className="p-4"><p className="text-sm font-black text-slate-900">{b.tickets.length} db</p></td>
                                                     <td className="p-4 text-center"><span className="text-sm font-black text-emerald-600">{b.totalPrice.toLocaleString('hu-HU')} Ft</span></td>
                                                     <td className="p-4 text-center">
-                                                        <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${color}`}>{label}</span>
+                                                        <span className={`text-[9px] font-black uppercase tracking-widest ${color}`}>{label}</span>
                                                     </td>
                                                 </tr>
                                             );

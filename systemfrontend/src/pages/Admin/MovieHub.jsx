@@ -245,41 +245,26 @@ function MovieHub() {
                                         {/* ÁLLAPOT BADGE */}
                                         <td className="p-5">
                                             {!movie.isActive ? (
-                                                <div className="flex items-center gap-2">
-                                                    <span className="w-2 h-2 rounded-full bg-slate-300"></span>
-                                                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">Inaktív</span>
-                                                </div>
+                                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">Inaktív</span>
                                             ) : movie.showStatus === 'Draft' ? (
                                                 <div className="flex flex-col gap-0.5">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="w-2 h-2 rounded-full bg-blue-300"></span>
-                                                        <span className="text-[10px] font-black text-blue-500 uppercase tracking-tighter">Előkészítés</span>
-                                                    </div>
+                                                    <span className="text-[10px] font-black text-blue-500 uppercase tracking-tighter">Előkészítés</span>
                                                     {movie.upcomingScreeningCount > 0 && (
                                                         <span className="text-[9px] font-bold text-amber-500 uppercase tracking-wider">Van vetítés, nem publikus</span>
                                                     )}
                                                 </div>
                                             ) : movie.showStatus === 'ComingSoon' ? (
                                                 <div className="flex flex-col gap-0.5">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="w-2 h-2 rounded-full bg-amber-400"></span>
-                                                        <span className="text-[10px] font-black text-amber-600 uppercase tracking-tighter">Hamarosan</span>
-                                                    </div>
+                                                    <span className="text-[10px] font-black text-amber-600 uppercase tracking-tighter">Hamarosan</span>
                                                     {movie.upcomingScreeningCount > 0 && (
                                                         <span className="text-[9px] font-bold text-amber-500 uppercase tracking-wider">Van vetítés, nem publikus</span>
                                                     )}
                                                 </div>
                                             ) : movie.upcomingScreeningCount > 0 ? (
-                                                <div className="flex items-center gap-2">
-                                                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                                    <span className="text-[10px] font-black text-emerald-600 uppercase tracking-tighter">Műsoron</span>
-                                                </div>
+                                                <span className="text-[10px] font-black text-emerald-600 uppercase tracking-tighter">Műsoron</span>
                                             ) : (
                                                 <div className="flex flex-col gap-0.5">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="w-2 h-2 rounded-full bg-red-400"></span>
-                                                        <span className="text-[10px] font-black text-red-500 uppercase tracking-tighter">Műsoron</span>
-                                                    </div>
+                                                    <span className="text-[10px] font-black text-red-500 uppercase tracking-tighter">Műsoron</span>
                                                     <span className="text-[9px] font-bold text-red-400 uppercase tracking-wider">Nincs vetítés</span>
                                                 </div>
                                             )}
@@ -304,12 +289,12 @@ function MovieHub() {
                                             {movie.missingFields?.length > 0 ? (
                                                 <span
                                                     title={`Hiányzik: ${movie.missingFields.join(', ')}`}
-                                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-red-50 text-red-600 text-[9px] font-black uppercase tracking-widest border border-red-100 cursor-help"
+                                                    className="text-red-600 text-[9px] font-black uppercase tracking-widest cursor-help"
                                                 >
                                                     Hiányos ({movie.missingFields.length})
                                                 </span>
                                             ) : (
-                                                <span className="inline-flex items-center px-3 py-1 rounded-lg bg-slate-100 text-slate-500 text-[9px] font-black uppercase tracking-widest">
+                                                    <span className="text-slate-500 text-[9px] font-black uppercase tracking-widest">
                                                     Teljes
                                                 </span>
                                             )}

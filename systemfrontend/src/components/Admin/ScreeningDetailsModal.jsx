@@ -4,11 +4,11 @@ import UserDetailsModal from './UserDetailsModal';
 import userAdminService from '../../services/userAdminService';
 
 const STATUS = {
-    Paid: ['Kifizetve', 'bg-emerald-50 text-emerald-600 border-emerald-100'],
-    Cancelled: ['Lemondva', 'bg-slate-100 text-slate-400 border-slate-200'],
-    Pending: ['Függőben', 'bg-amber-50 text-amber-600 border-amber-100'],
-    Failed: ['Sikertelen', 'bg-red-50 text-red-500 border-red-100'],
-    Refunded: ['Visszatérítve', 'bg-blue-50 text-blue-600 border-blue-100'],
+    Paid: ['Kifizetve', 'text-emerald-600'],
+    Cancelled: ['Lemondva', 'text-slate-400'],
+    Pending: ['Függőben', 'text-amber-600'],
+    Failed: ['Sikertelen', 'text-red-500'],
+    Refunded: ['Visszatérítve', 'text-blue-600'],
 };
 
 const SectionTitle = ({ children }) => (
@@ -34,10 +34,10 @@ function ScreeningDetailsModal({ screening, onClose, onReload }) {
     const isPast = new Date(screening.startTime) <= new Date();
     const published = screening.movieActive && screening.showStatus === 'NowShowing';
     const [badge, badgeColor] = isPast
-        ? ['Lejárt', 'bg-slate-100 text-slate-500 border-slate-200']
+        ? ['Lejárt', 'text-slate-500']
         : published
-            ? ['Műsoron', 'bg-emerald-50 text-emerald-600 border-emerald-100']
-            : ['Nem publikus', 'bg-amber-50 text-amber-600 border-amber-100'];
+            ? ['Műsoron', 'text-emerald-600']
+            : ['Nem publikus', 'text-amber-600'];
 
     const free = Math.max(0, screening.capacity - screening.soldTickets);
     const occupancy = screening.capacity > 0 ? Math.round((screening.soldTickets / screening.capacity) * 100) : 0;
@@ -84,7 +84,7 @@ function ScreeningDetailsModal({ screening, onClose, onReload }) {
                         <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-3">
                                 <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase">Vetítés adatlap</h2>
-                                <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${badgeColor}`}>{badge}</span>
+                                <span className={`text-[9px] font-black uppercase tracking-widest ${badgeColor}`}>{badge}</span>
                             </div>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">ID: {screening.id}</p>
                         </div>
@@ -194,7 +194,7 @@ function ScreeningDetailsModal({ screening, onClose, onReload }) {
                                         </thead>
                                         <tbody className="divide-y divide-slate-50">
                                             {screening.bookings.map(b => {
-                                                const [label, color] = STATUS[b.bookingStatus] || [b.bookingStatus, 'bg-slate-100 text-slate-400 border-slate-200'];
+                                                const [label, color] = STATUS[b.bookingStatus] || [b.bookingStatus, 'text-slate-400'];
                                                 return (
                                                     <tr key={b.id} onClick={() => setSelectedBookingId(b.id)}
                                                         className="hover:bg-slate-50/50 transition-all cursor-pointer">
@@ -209,7 +209,7 @@ function ScreeningDetailsModal({ screening, onClose, onReload }) {
                                                         <td className="p-4"><p className="text-sm font-black text-slate-900">{b.tickets.length} db</p></td>
                                                         <td className="p-4 text-center"><span className="text-sm font-black text-emerald-600">{b.totalPrice.toLocaleString('hu-HU')} Ft</span></td>
                                                         <td className="p-4 text-center">
-                                                            <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${color}`}>{label}</span>
+                                                            <span className={`text-[9px] font-black uppercase tracking-widest ${color}`}>{label}</span>
                                                         </td>
                                                     </tr>
                                                 );

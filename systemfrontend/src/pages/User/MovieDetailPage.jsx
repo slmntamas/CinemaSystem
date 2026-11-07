@@ -106,7 +106,7 @@ function MovieDetailPage() {
                 <div className="relative w-fit max-w-full bg-slate-950 p-6 space-y-3">
 
                     <div className="flex flex-wrap items-center gap-3">
-                        {soon && <span className="px-3 py-1 rounded-full bg-violet-500 text-white text-[10px] font-black uppercase tracking-widest">Hamarosan</span>}
+                        {soon && <span className="text-violet-400 text-[10px] font-black uppercase tracking-widest">Hamarosan</span>}
                         <span className={`w-7 h-7 rounded-full border-2 flex items-center justify-center text-[10px] font-black ${ageClass}`}>
                             {movie.ageRating >= 0 ? movie.ageRating : '?'}
                         </span>

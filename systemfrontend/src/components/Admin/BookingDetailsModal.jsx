@@ -2,11 +2,11 @@
 import userAdminService from '../../services/userAdminService';
 
 const STATUS = {
-    Paid: ['Kifizetve', 'bg-emerald-50 text-emerald-600 border-emerald-100'],
-    Cancelled: ['Lemondva', 'bg-slate-100 text-slate-400 border-slate-200'],
-    Pending: ['Függőben', 'bg-amber-50 text-amber-600 border-amber-100'],
-    Failed: ['Sikertelen', 'bg-red-50 text-red-500 border-red-100'],
-    Refunded: ['Visszatérítve', 'bg-blue-50 text-blue-600 border-blue-100'],
+    Paid: ['Kifizetve', 'text-emerald-600'],
+    Cancelled: ['Lemondva', 'text-slate-400'],
+    Pending: ['Függőben', 'text-amber-600'],
+    Failed: ['Sikertelen', 'text-red-500'],
+    Refunded: ['Visszatérítve', 'text-blue-600'],
 };
 
 const SectionTitle = ({ children }) => (
@@ -33,7 +33,7 @@ function BookingDetailsModal({ booking, isOpen, onClose, onReload, onOpenUser })
 
     if (!isOpen || !booking) return null;
 
-    const [label, color] = STATUS[booking.bookingStatus] || [booking.bookingStatus, 'bg-slate-100 text-slate-400 border-slate-200'];
+    const [label, color] = STATUS[booking.bookingStatus] || [booking.bookingStatus, 'text-slate-400'];
 
     const handleCancel = async () => {
         if (!window.confirm(`Biztosan lemondod a(z) #${booking.id} foglalást (${booking.movieTitle})? A székek felszabadulnak.`)) return;
@@ -57,7 +57,7 @@ function BookingDetailsModal({ booking, isOpen, onClose, onReload, onOpenUser })
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-3">
                             <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase">Foglalás</h2>
-                            <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${color}`}>
+                            <span className={`text-[9px] font-black uppercase tracking-widest ${color}`}>
                                 {label}
                             </span>
                         </div>
