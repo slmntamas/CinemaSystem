@@ -1,6 +1,11 @@
 ﻿import { useState, useEffect } from 'react';
 import roomService from '../../services/roomService';
 
+const SEAT_TYPE_STYLES = {
+    1: { color: 'bg-blue-600', border: 'border-blue-700', shadow: 'shadow-blue-200' },
+    4: { color: 'bg-amber-500', border: 'border-amber-600', shadow: 'shadow-amber-200' },
+};
+
 function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
     const [serverSeats, setServerSeats] = useState([]);
     const [localSeats, setLocalSeats] = useState([]);
@@ -8,19 +13,6 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
     const [localCleanupTime, setLocalCleanupTime] = useState('20');
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [selectedTypeId, setSelectedTypeId] = useState(1);
-
-    const seatTypes = [
-        { id: 1, label: 'Normal', color: 'bg-blue-600', border: 'border-blue-700', shadow: 'shadow-blue-200' },
-        { id: 4, label: 'VIP', color: 'bg-amber-500', border: 'border-amber-600', shadow: 'shadow-amber-200' },
-    ];
-
-    const tools = [
-        { id: 0, label: 'Radír', disabled: !room?.isDeletable, title: !room?.isDeletable ? 'A korábbi vetítések miatt székeket csak inaktiválni lehet.' : 'Folyosó / üres hely kialakítása' },
-        { id: -1, label: 'Inaktiválás', disabled: false, title: 'Kattints egy székre az inaktiváláshoz vagy újraaktiváláshoz' },
-        { id: 1, label: 'Normal', dot: 'bg-blue-600' },
-        { id: 4, label: 'VIP', dot: 'bg-amber-500' },
-    ];
 
     useEffect(() => {
         if (!isOpen || !room) return;
@@ -47,6 +39,7 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
     if (!isOpen || !room) return null;
 
     const getSeatAt = (x, y) => localSeats.find(s => s.posX === x && s.posY === y);
+    const inactiveCount = localSeats.filter(s => s.isAvailable === false).length;
 
     const changedAvail = (seat) => {
         const ss = serverSeats.find(s => s.id === seat.id);
@@ -54,40 +47,10 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
     };
 
     const handleCellClick = (x, y) => {
-        const existingSeat = getSeatAt(x, y);
-
-        if (selectedTypeId === -1) {
-            if (existingSeat && !existingSeat.isNew) {
-                setLocalSeats(localSeats.map(s =>
-                    (s.posX === x && s.posY === y) ? { ...s, isAvailable: s.isAvailable === false } : s
-                ));
-            }
-            return;
-        }
-
-        if (selectedTypeId === 0) {
-            if (existingSeat) {
-                setLocalSeats(localSeats.filter(s => !(s.posX === x && s.posY === y)));
-            }
-        } else {
-            if (!existingSeat) {
-                const newSeat = {
-                    roomId: room.id,
-                    seatTypeId: selectedTypeId,
-                    rowNumber: y,
-                    seatNumber: x,
-                    posX: x,
-                    posY: y,
-                    isAvailable: true,
-                    isNew: true
-                };
-                setLocalSeats([...localSeats, newSeat]);
-            } else if (existingSeat.seatTypeId !== selectedTypeId) {
-                setLocalSeats(localSeats.map(s =>
-                    (s.posX === x && s.posY === y) ? { ...s, seatTypeId: selectedTypeId, isModified: true } : s
-                ));
-            }
-        }
+        if (!getSeatAt(x, y)) return;
+        setLocalSeats(localSeats.map(s =>
+            (s.posX === x && s.posY === y) ? { ...s, isAvailable: s.isAvailable === false } : s
+        ));
     };
 
     const handleSaveChanges = async () => {
@@ -99,17 +62,6 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                 return;
             }
 
-            const toDelete = serverSeats.filter(ss =>
-                !localSeats.find(ls => ls.posX === ss.posX && ls.posY === ss.posY)
-            );
-
-            const toAdd = localSeats.filter(ls => !ls.id || ls.isNew);
-
-            const toUpdate = localSeats.filter(ls => {
-                const ss = serverSeats.find(s => s.id === ls.id);
-                return ss && ss.seatTypeId !== ls.seatTypeId;
-            });
-
             const toAvailability = localSeats.filter(changedAvail);
 
             const toDeactivate = toAvailability.filter(s => s.isAvailable === false).map(s => s.id);
@@ -120,12 +72,7 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                 )) return;
             }
 
-            const requests = [
-                ...toDelete.map(s => roomService.deleteSeat(s.id)),
-                ...toAdd.map(s => roomService.addSeat(s)),
-                ...toUpdate.map(s => roomService.updateSeatType(s.id, s.seatTypeId)),
-                ...toAvailability.map(s => roomService.setSeatAvailable(s.id, s.isAvailable))
-            ];
+            const requests = toAvailability.map(s => roomService.setSeatAvailable(s.id, s.isAvailable));
 
             if (localIsActive !== room.isActive) {
                 requests.push(roomService.toggleRoomActive(room.id));
@@ -154,11 +101,10 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
             return base;
         }
 
-        const type = seatTypes.find(t => t.id === seat.seatTypeId);
+        const type = SEAT_TYPE_STYLES[seat.seatTypeId];
         let base = type ? `${type.color} ${type.border} ${type.shadow}` : 'bg-slate-400 border-slate-500';
 
-        if (seat.isNew) base += " ring-4 ring-emerald-400 ring-offset-2";
-        if (seat.isModified || changedAvail(seat)) base += " ring-4 ring-amber-400 ring-offset-2";
+        if (changedAvail(seat)) base += " ring-4 ring-amber-400 ring-offset-2";
 
         return base;
     };
@@ -177,8 +123,8 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                             <div className="min-w-0">
                                 <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase">{room.roomName}</h2>
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
-                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">DB: {serverSeats.length} szék</span>
-                                    <span className="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Helyi: {localSeats.length} szék</span>
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{localSeats.length} szék</span>
+                                    <span className={`text-[10px] font-bold uppercase tracking-widest ${inactiveCount > 0 ? 'text-red-500' : 'text-slate-400'}`}>{inactiveCount} inaktív</span>
                                 </div>
                             </div>
 
@@ -249,103 +195,65 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                         </div>
                     </div>
 
-                    {/* ESZKÖZTÁR */}
-                    <div className="px-8 py-4 border-b border-slate-100 bg-white flex flex-wrap items-center gap-x-6 gap-y-3">
-
-                        <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Szerkesztés</span>
-                            <div className="bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner">
-                                {tools.filter(t => t.id <= 0).map(t => (
-                                    <button
-                                        key={t.id}
-                                        type="button"
-                                        disabled={t.disabled}
-                                        title={t.title}
-                                        onClick={() => setSelectedTypeId(t.id)}
-                                        className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all disabled:opacity-30 disabled:cursor-not-allowed ${selectedTypeId === t.id
-                                            ? `bg-white shadow-md ${t.id === 0 ? 'text-red-600' : 'text-blue-600'}`
-                                            : 'text-slate-500 hover:text-slate-900'}`}
-                                    >
-                                        {t.label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="h-6 w-px bg-slate-200 hidden md:block"></div>
-
-                        <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Szék lehelyezése</span>
-                            <div className="bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner">
-                                {tools.filter(t => t.id > 0).map(t => (
-                                    <button
-                                        key={t.id}
-                                        type="button"
-                                        onClick={() => setSelectedTypeId(t.id)}
-                                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${selectedTypeId === t.id
-                                            ? 'bg-white shadow-md text-blue-600'
-                                            : 'text-slate-500 hover:text-slate-900'}`}
-                                    >
-                                        <span className={`w-2.5 h-2.5 rounded-full ${t.dot}`}></span>
-                                        {t.label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
+                    {/* TÁJÉKOZTATÓ */}
+                    <div className="px-8 py-4 border-b border-slate-100 bg-white">
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                            Kattints egy székre az inaktiváláshoz vagy az újraaktiváláshoz. A mentéssel lépnek életbe a változások.
+                        </p>
                     </div>
 
-                <div className="flex-1 overflow-auto bg-slate-50 p-12 flex justify-center items-start">
-                    {loading ? (
-                        <div className="py-20 text-center animate-pulse font-black text-slate-300 uppercase tracking-widest">Betöltés...</div>
-                    ) : (
-                        <div className="inline-flex flex-col gap-2 p-12 bg-white rounded-[3rem] shadow-xl border border-slate-100 relative">
-                            <div className="w-2/3 h-2 bg-slate-200 rounded-full mx-auto mb-16 relative">
-                                <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[9px] font-black text-slate-300 uppercase tracking-[0.6em]">VÁSZON</span>
-                            </div>
+                    <div className="flex-1 overflow-auto bg-slate-50 p-12 flex justify-center items-start">
+                        {loading ? (
+                            <div className="py-20 text-center animate-pulse font-black text-slate-300 uppercase tracking-widest">Betöltés...</div>
+                        ) : (
+                            <div className="inline-flex flex-col gap-2 p-12 bg-white rounded-[3rem] shadow-xl border border-slate-100 relative">
+                                <div className="w-2/3 h-2 bg-slate-200 rounded-full mx-auto mb-16 relative">
+                                    <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[9px] font-black text-slate-300 uppercase tracking-[0.6em]">VÁSZON</span>
+                                </div>
 
-                            {Array.from({ length: room.totalRows }, (_, i) => i + 1).map(y => (
-                                <div key={y} className="flex gap-2 justify-center">
-                                    {Array.from({ length: room.totalColumns }, (_, i) => i + 1).map(x => {
-                                        const seat = getSeatAt(x, y);
-                                        return (
-                                            <div
-                                                key={`${x}-${y}`}
-                                                onClick={() => handleCellClick(x, y)}
-                                                className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center cursor-pointer transition-all duration-200 border-2
-                                                    ${seat
-                                                    ? `${getSeatStyles(seat)} text-white shadow-lg`
-                                                        : 'bg-slate-50 border-dashed border-slate-200 hover:bg-white'}
-                                                    hover:scale-110 active:scale-90
-                                                `}
-                                            >
-                                                {seat && (
+                                {Array.from({ length: room.totalRows }, (_, i) => i + 1).map(y => (
+                                    <div key={y} className="flex gap-2 justify-center">
+                                        {Array.from({ length: room.totalColumns }, (_, i) => i + 1).map(x => {
+                                            const seat = getSeatAt(x, y);
+                                            if (!seat) {
+                                                return <div key={`${x}-${y}`} className="w-10 h-10"></div>;
+                                            }
+                                            return (
+                                                <div
+                                                    key={`${x}-${y}`}
+                                                    onClick={() => handleCellClick(x, y)}
+                                                    className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center cursor-pointer transition-all duration-200 border-2 text-white shadow-lg hover:scale-110 active:scale-90 ${getSeatStyles(seat)}`}
+                                                >
                                                     <span className={`text-[9px] font-black leading-none ${seat.isAvailable === false ? 'text-slate-500 line-through' : ''}`}>
                                                         {y}{String.fromCharCode(64 + x)}
                                                     </span>
-                                                )}
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
 
-                <div className="px-8 py-4 bg-slate-900 flex justify-center gap-8 items-center text-white">
-                    <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 rounded-full bg-emerald-400"></div>
-                        <span className="text-[8px] font-black uppercase tracking-widest">Új (Mentetlen)</span>
+                    <div className="px-8 py-4 bg-slate-900 flex flex-wrap justify-center gap-8 items-center text-white">
+                        <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full bg-blue-600"></div>
+                            <span className="text-[8px] font-black uppercase tracking-widest">Normal</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full bg-amber-500"></div>
+                            <span className="text-[8px] font-black uppercase tracking-widest">VIP</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full bg-amber-400"></div>
+                            <span className="text-[8px] font-black uppercase tracking-widest">Módosított</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full bg-slate-300"></div>
+                            <span className="text-[8px] font-black uppercase tracking-widest">Inaktív szék</span>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 rounded-full bg-amber-400"></div>
-                        <span className="text-[8px] font-black uppercase tracking-widest">Módosított</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 rounded-full bg-slate-300"></div>
-                        <span className="text-[8px] font-black uppercase tracking-widest">Inaktív szék</span>
-                    </div>
-                </div>
                 </div>
             </div>
         </div>

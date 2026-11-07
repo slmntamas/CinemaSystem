@@ -11,6 +11,9 @@ namespace systembackend.Controllers
     [Authorize(Roles = "Admin")]
     public class RoomController : ControllerBase
     {
+        private const int NormalSeatTypeId = 1;
+        private const int VipSeatTypeId = 4;
+        private const int MaxGridSize = 30;
         private readonly CinemaDbContext _context;
 
         public RoomController(CinemaDbContext context)
@@ -36,7 +39,9 @@ namespace systembackend.Controllers
                     SeatCount = _context.Seats.Count(s => s.RoomId == r.Id && s.IsAvailable != false),
                     InactiveSeatCount = _context.Seats.Count(s => s.RoomId == r.Id && s.IsAvailable == false),
                     UpcomingScreenings = _context.Screenings.Count(s => s.RoomId == r.Id && s.StartTime > now),
-                    IsDeletable = !_context.Screenings.Any(s => s.RoomId == r.Id)
+                    IsDeletable = !_context.Screenings.Any(s => s.RoomId == r.Id),
+                    IsVip = _context.Seats.Any(s => s.RoomId == r.Id)
+                        && !_context.Seats.Any(s => s.RoomId == r.Id && s.SeatTypeId != VipSeatTypeId)
                 })
                 .ToListAsync();
 
@@ -62,11 +67,38 @@ namespace systembackend.Controllers
         [HttpPost]
         public async Task<ActionResult<Room>> CreateRoom([FromBody] RoomCreateDTO dto)
         {
+            if (dto == null || string.IsNullOrWhiteSpace(dto.RoomName))
+                return BadRequest("A terem nevét meg kell adni!");
+            if (dto.TotalRows < 1 || dto.TotalRows > MaxGridSize || dto.TotalColumns < 1 || dto.TotalColumns > MaxGridSize)
+                return BadRequest($"A sorok és az oszlopok száma 1 és {MaxGridSize} között lehet!");
+            if (dto.DefaultCleanupTime < 0 || dto.DefaultCleanupTime > 120)
+                return BadRequest("A takarítási idő 0 és 120 perc között lehet!");
+            if (dto.DefaultSeatTypeId != NormalSeatTypeId && dto.DefaultSeatTypeId != VipSeatTypeId)
+                return BadRequest("Érvénytelen széktípus!");
+
+            var removed = (dto.RemovedSeats ?? new List<SeatPositionDto>())
+                .Select(p => (p.PosX, p.PosY))
+                .ToHashSet();
+
+            var positions = new List<(int Col, int Row)>();
+            for (int row = 1; row <= dto.TotalRows; row++)
+            {
+                for (int col = 1; col <= dto.TotalColumns; col++)
+                {
+                    if (!removed.Contains((col, row))) positions.Add((col, row));
+                }
+            }
+
+            if (positions.Count == 0)
+                return BadRequest("Legalább egy széknek maradnia kell a teremben!");
+
             try
             {
+                await using var tx = await _context.Database.BeginTransactionAsync();
+
                 var room = new Room
                 {
-                    RoomName = dto.RoomName,
+                    RoomName = dto.RoomName.Trim(),
                     TotalRows = dto.TotalRows,
                     TotalColumns = dto.TotalColumns,
                     DefaultCleanupTime = dto.DefaultCleanupTime,
@@ -76,24 +108,23 @@ namespace systembackend.Controllers
                 _context.Rooms.Add(room);
                 await _context.SaveChangesAsync();
 
-                for (int row = 1; row <= room.TotalRows; row++)
+                foreach (var (col, row) in positions)
                 {
-                    for (int col = 1; col <= room.TotalColumns; col++)
+                    _context.Seats.Add(new Seat
                     {
-                        _context.Seats.Add(new Seat
-                        {
-                            RoomId = room.Id,
-                            SeatTypeId = dto.DefaultSeatTypeId,
-                            RowNumber = row,
-                            SeatNumber = col,
-                            PosX = col,
-                            PosY = row,
-                            IsAvailable = true
-                        });
-                    }
+                        RoomId = room.Id,
+                        SeatTypeId = dto.DefaultSeatTypeId,
+                        RowNumber = row,
+                        SeatNumber = col,
+                        PosX = col,
+                        PosY = row,
+                        IsAvailable = true
+                    });
                 }
 
                 await _context.SaveChangesAsync();
+                await tx.CommitAsync();
+
                 return Ok(new { message = "Terem és székek sikeresen létrehozva!", roomId = room.Id });
             }
             catch (Exception ex)

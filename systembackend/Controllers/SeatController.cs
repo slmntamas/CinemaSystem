@@ -18,7 +18,6 @@ namespace systembackend.Controllers
             _context = context;
         }
 
-
         [HttpGet("room/{roomId}")]
         public async Task<ActionResult<IEnumerable<SeatDto>>> GetSeatsByRoom(int roomId)
         {
@@ -39,18 +38,6 @@ namespace systembackend.Controllers
             return Ok(seats);
         }
 
-        [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateSeatType(int id, [FromBody] int newTypeId)
-        {
-            var seat = await _context.Seats.FindAsync(id);
-            if (seat == null) return NotFound();
-
-            seat.SeatTypeId = newTypeId;
-            await _context.SaveChangesAsync();
-
-            return Ok(new { message = "Szék típusa frissítve!" });
-        }
-
         // PATCH: api/Seat/5/available
         [HttpPatch("{id}/available")]
         public async Task<IActionResult> SetSeatAvailable(int id, [FromBody] bool isAvailable)
@@ -65,7 +52,6 @@ namespace systembackend.Controllers
         }
 
         // POST: api/Seat/deactivation-impact
-        // Hány jövőbeli foglalást vagy jegyet érintene a székek inaktiválása
         [HttpPost("deactivation-impact")]
         public async Task<IActionResult> GetDeactivationImpact([FromBody] List<int> seatIds)
         {
@@ -78,55 +64,6 @@ namespace systembackend.Controllers
                               && (r.IsConfirmed == true || r.ExpiresAt > now));
 
             return Ok(new { affected });
-        }
-
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteSeat(int id)
-        {
-            var seat = await _context.Seats.FindAsync(id);
-            if (seat == null) return NotFound();
-
-            _context.Seats.Remove(seat);
-            await _context.SaveChangesAsync();
-
-            return Ok(new { message = "Szék eltávolítva (folyosó létrehozva)." });
-        }
-
-
-        // POST: api/Seat/add-to-grid
-        [HttpPost("add-to-grid")]
-        public async Task<IActionResult> AddSeatToGrid([FromBody] System.Text.Json.JsonElement seatData)
-        {
-            try
-            {
-                int GetInt(string name)
-                {
-                    if (seatData.TryGetProperty(name, out var prop)) return prop.GetInt32();
-                    string camelCase = char.ToLower(name[0]) + name.Substring(1);
-                    if (seatData.TryGetProperty(camelCase, out var propCamel)) return propCamel.GetInt32();
-                    throw new KeyNotFoundException($"Mező nem található: {name}");
-                }
-
-                var newSeat = new Seat
-                {
-                    RoomId = GetInt("RoomId"),
-                    SeatTypeId = GetInt("SeatTypeId"),
-                    RowNumber = GetInt("RowNumber"),
-                    SeatNumber = GetInt("SeatNumber"),
-                    PosX = GetInt("PosX"),
-                    PosY = GetInt("PosY"),
-                    IsAvailable = true
-                };
-
-                _context.Seats.Add(newSeat);
-                await _context.SaveChangesAsync();
-
-                return Ok(newSeat);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = "Backend hiba: " + ex.Message });
-            }
         }
 
         [HttpGet("types")]
