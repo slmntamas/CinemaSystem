@@ -13,6 +13,7 @@
         public int InactiveSeatCount { get; set; }
         public int UpcomingScreenings { get; set; }
         public bool InUse { get; set; }
+        public bool IsVip { get; set; }
         public bool Cleaning { get; set; }
     }
 }
