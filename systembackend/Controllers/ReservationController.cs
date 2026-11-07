@@ -58,6 +58,8 @@ namespace systembackend.Controllers
             if (screening.StartTime <= now) return BadRequest("Erre a vetítésre már nem lehet jegyet foglalni.");
             if (screening.MovieActive != true || screening.MovieNote != MovieShowStatus.NowShowing)
                 return BadRequest("Ez a vetítés jelenleg nem foglalható.");
+            var ageError = await AgeRestriction.CheckAsync(_context, User, userId, screening.AgeRating, screening.StartTime);
+            if (ageError != null) return BadRequest(ageError);
 
             var seats = await _context.Seats
                 .Where(s => s.RoomId == screening.RoomId)
@@ -151,6 +153,8 @@ namespace systembackend.Controllers
             if (screening.StartTime <= now) return BadRequest("Erre a vetítésre már nem lehet jegyet foglalni.");
             if (screening.Movie?.IsActive != true || screening.Movie.InternalNote != MovieShowStatus.NowShowing)
                 return BadRequest("Ez a vetítés jelenleg nem foglalható.");
+            var ageError = await AgeRestriction.CheckAsync(_context, User, userId, screening.Movie.AgeRating, screening.StartTime);
+            if (ageError != null) return BadRequest(ageError);
 
             var validSeatCount = await _context.Seats
                 .CountAsync(s => s.RoomId == screening.RoomId && seatIds.Contains(s.Id) && s.IsAvailable != false);

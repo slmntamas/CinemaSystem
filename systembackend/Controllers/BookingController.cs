@@ -65,6 +65,8 @@ namespace systembackend.Controllers
             if (screening.StartTime <= now) return BadRequest("Erre a vetítésre már nem lehet jegyet vásárolni.");
             if (screening.Movie?.IsActive != true || screening.Movie.InternalNote != MovieShowStatus.NowShowing)
                 return BadRequest("Ez a vetítés jelenleg nem foglalható.");
+            var ageError = await AgeRestriction.CheckAsync(_context, User, userId, screening.Movie.AgeRating, screening.StartTime);
+            if (ageError != null) return BadRequest(ageError);
 
             var holds = await _context.ReservedSeats
                 .Where(r => r.ScreeningId == screeningId && r.UserId == userId
