@@ -210,6 +210,7 @@ function BookingPage() {
                     <div className="flex flex-wrap items-center gap-3">
                         <Chip>{formatDateTime(screening.startTime)}</Chip>
                         <Chip>{screening.roomName}</Chip>
+                        {screening.format && <Chip>{screening.format}</Chip>}
                         <Chip muted>
                             Hang: {screening.audioLanguage}{screening.subtitleLanguage ? ` • Felirat: ${screening.subtitleLanguage}` : ''}
                         </Chip>

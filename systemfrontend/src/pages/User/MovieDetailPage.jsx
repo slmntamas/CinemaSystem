@@ -207,6 +207,9 @@ function MovieDetailPage() {
                                             <div className="min-w-0">
                                                 <span className="block text-2xl font-black text-white group-hover:text-amber-400 transition-colors leading-none">{formatTime(s.startTime)}</span>
                                                 <span className="block text-[9px] font-black text-slate-300 uppercase tracking-widest mt-2">{s.roomName}</span>
+                                                {s.format && (
+                                                    <span className="inline-block self-start mt-1.5 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[8px] font-black uppercase tracking-widest">{s.format}</span>
+                                                )}
                                                 <span className="block text-[9px] font-bold text-slate-500 uppercase mt-0.5 truncate">
                                                     {s.audioLanguage}{s.subtitleLanguage ? ` • Felirat: ${s.subtitleLanguage}` : ''}
                                                 </span>

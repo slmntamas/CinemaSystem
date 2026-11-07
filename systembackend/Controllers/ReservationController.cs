@@ -61,6 +61,8 @@ namespace systembackend.Controllers
             var ageError = await AgeRestriction.CheckAsync(_context, User, userId, screening.AgeRating, screening.StartTime);
             if (ageError != null) return BadRequest(ageError);
 
+            var format = await ScreeningFormat.LoadAsync(_context);
+
             var seats = await _context.Seats
                 .Where(s => s.RoomId == screening.RoomId)
                 .Select(s => new
@@ -113,6 +115,7 @@ namespace systembackend.Controllers
                     screening.TotalColumns,
                     screening.AudioLanguage,
                     screening.SubtitleLanguage,
+                    Format = format(screening.PriceMultiplier),
                     HoldMinutes,
                     MaxSeats = MaxSeatsPerBooking
                 },

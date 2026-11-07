@@ -193,13 +193,29 @@ namespace systembackend.Controllers
                     s.Id,
                     s.StartTime,
                     RoomName = s.Room.RoomName,
-                    Price = s.BasePrice * s.PriceMultiplier,
+                    s.BasePrice,
+                    s.PriceMultiplier,
+                    MinSeatMultiplier = _context.Seats
+                        .Where(t => t.RoomId == s.RoomId && t.IsAvailable != false)
+                        .Min(t => (decimal?)t.SeatType.Multiplier),
+                    s.RoomId,
                     AudioLanguage = s.AudioLanguage.Name,
                     SubtitleLanguage = s.SubtitleLanguage != null ? s.SubtitleLanguage.Name : null
                 })
                 .ToListAsync();
 
-            return Ok(list);
+            var format = await ScreeningFormat.LoadAsync(_context);
+
+            return Ok(list.Select(s => new
+            {
+                s.Id,
+                s.StartTime,
+                s.RoomName,
+                Price = decimal.Round(s.BasePrice * s.PriceMultiplier * (s.MinSeatMultiplier ?? 1m), 0, MidpointRounding.AwayFromZero),
+                s.AudioLanguage,
+                s.SubtitleLanguage,
+                Format = format(s.PriceMultiplier)
+            }));
         }
 
         [HttpPost]
