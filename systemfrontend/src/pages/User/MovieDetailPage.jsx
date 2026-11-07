@@ -87,6 +87,9 @@ function MovieDetailPage() {
         ? selectedDay
         : (dayKeys.find(k => days[k]) ?? dayKeys[0]);
     const soon = movie.showStatus === 'ComingSoon';
+    const releaseDateText = movie.releaseDate
+        ? new Date(`${movie.releaseDate.split('T')[0]}T00:00:00`).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' })
+        : null;
     const ageClass = movie.ageRating === 18
         ? 'border-red-500 text-red-500'
         : 'border-amber-400 text-amber-400';
@@ -104,12 +107,12 @@ function MovieDetailPage() {
 
                     <div className="flex flex-wrap items-center gap-3">
                         {soon && <span className="px-3 py-1 rounded-full bg-violet-500 text-white text-[10px] font-black uppercase tracking-widest">Hamarosan</span>}
-                        <span className="text-xs font-black text-amber-400">{Number(movie.voteAverage || 0).toFixed(1)}</span>
                         <span className={`w-7 h-7 rounded-full border-2 flex items-center justify-center text-[10px] font-black ${ageClass}`}>
                             {movie.ageRating >= 0 ? movie.ageRating : '?'}
                         </span>
+                        <span className="text-xs font-black text-amber-400">{Number(movie.voteAverage || 0).toFixed(1)}</span>
                         <span className="text-[10px] font-bold text-slate-300 uppercase tracking-widest">
-                            {movie.durationMinutes} perc{movie.releaseDate ? ` • ${movie.releaseDate.split('-')[0]}` : ''}
+                            {movie.durationMinutes} perc
                         </span>
                     </div>
 
@@ -140,6 +143,13 @@ function MovieDetailPage() {
                                 className="w-full rounded-[2rem] shadow-2xl shadow-black/60 ring-2 ring-amber-400/40" />
                         ) : (
                             <div className="aspect-[2/3] bg-slate-800 rounded-[2rem] flex items-center justify-center text-slate-500 font-bold">Nincs kép</div>
+                        )}
+
+                        {releaseDateText && (
+                            <div className="mt-5 space-y-1">
+                                <h2 className="text-xs font-black uppercase tracking-[0.2em] text-amber-400">Megjelenés</h2>
+                                <p className="text-sm font-medium text-slate-300">{releaseDateText}</p>
+                            </div>
                         )}
                     </div>
                     <div className="space-y-3">
