@@ -5,6 +5,7 @@ const MENU_ITEMS = [
     { path: '/admin', label: 'Vezérlőpult' },
     { path: '/admin/movies', label: 'Filmek kezelése' },
     { path: '/admin/screenings', label: 'Vetítések' },
+    { path: '/admin/pricing', label: 'Árak és kedvezmények' },
     { path: '/admin/halls', label: 'Termek és székek' },
     { path: '/admin/bookings', label: 'Foglalások' },
     { path: '/admin/users', label: 'Felhasználók' },

@@ -22,6 +22,7 @@ import ProfilePage from './pages/User/ProfilePage';
 import UsersPage from './pages/Admin/UsersPage';
 import BookingsPage from './pages/Admin/BookingsPage';
 import Footer from './components/Common/Footer';
+import PricingPage from './pages/Admin/PricingPage';
 
 // --- LAYOUTOK ---
 const UserLayout = () => (
@@ -32,7 +33,7 @@ const UserLayout = () => (
         </main>
         <Footer />
     </div>
-);;
+);
 
 const RequireAuth = () => {
     const { user } = useAuth();
@@ -85,7 +86,8 @@ function App() {
                         <Route path="movies/list" element={<AdminPage />} />
                         <Route path="screenings" element={<ScreeningPage />} />
                         <Route path="halls" element={<HallsPage />} />
-                        <Route path="bookings" element={<BookingsPage />} />cd 
+                        <Route path="bookings" element={<BookingsPage />} />
+                        <Route path="pricing" element={<PricingPage />} />
                         <Route path="users" element={<UsersPage />} />
                     </Route>
 
