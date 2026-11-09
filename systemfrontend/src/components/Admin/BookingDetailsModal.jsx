@@ -25,6 +25,12 @@ const InfoCard = ({ label, children }) => (
 
 const seatLabel = (t) => `${t.posY}${String.fromCharCode(64 + t.posX)}`;
 
+const discountLabel = (multiplier) => {
+    const percent = Math.round((1 - multiplier) * 100);
+    if (!percent) return '';
+    return percent > 0 ? ` −${percent}%` : ` +${-percent}%`;
+};
+
 const formatDateTime = (value) =>
     value ? new Date(value).toLocaleString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
@@ -145,10 +151,15 @@ function BookingDetailsModal({ booking, isOpen, onClose, onReload, onOpenUser })
                                         <span className="text-[10px] font-bold text-blue-600 tracking-widest mr-3">ID: {t.id}</span>
                                         <span className="text-[11px] font-black text-slate-700 uppercase">{seatLabel(t)}</span>
                                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-3">
-                                            {t.seatType || 'Szék'} • {t.ticketType || 'Jegy'}
+                                            {t.seatType || 'Szék'} • {t.ticketType || 'Jegy'}{discountLabel(t.discountMultiplier)}
                                         </span>
                                     </div>
-                                    <span className="text-[11px] font-black text-slate-900">{t.finalPrice.toLocaleString('hu-HU')} Ft</span>
+                                    <span className="text-[11px] font-black text-slate-900">
+                                        {t.discountMultiplier !== 1 && (
+                                            <span className="text-slate-300 line-through font-bold mr-2">{t.seatPrice.toLocaleString('hu-HU')} Ft</span>
+                                        )}
+                                        {t.finalPrice.toLocaleString('hu-HU')} Ft
+                                    </span>
                                 </div>
                             ))}
                         </div>

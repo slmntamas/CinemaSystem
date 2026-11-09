@@ -14,6 +14,12 @@ const TABS = [['upcoming', 'Közelgő'], ['past', 'Korábbi'], ['cancelled', 'Le
 
 const seatLabel = (t) => `${t.posY}${String.fromCharCode(64 + t.posX)}`;
 
+const discountLabel = (multiplier) => {
+    const percent = Math.round((1 - multiplier) * 100);
+    if (!percent) return '';
+    return percent > 0 ? ` −${percent}%` : ` +${-percent}%`;
+};
+
 const formatDateTime = (value) =>
     new Date(value).toLocaleString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -134,7 +140,7 @@ function MyBookingsPage() {
                                         <div className="flex flex-wrap gap-2">
                                             {b.tickets.map((t, i) => (
                                                 <span key={i} className="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/10 text-[10px] font-black text-slate-200 uppercase tracking-wider">
-                                                    {seatLabel(t)} <span className="text-slate-500">•</span> {t.ticketType || 'Jegy'} <span className="text-amber-400 ml-1">{t.finalPrice.toLocaleString('hu-HU')} Ft</span>
+                                                    {seatLabel(t)} <span className="text-slate-500">•</span> {t.ticketType || 'Jegy'}{discountLabel(t.discountMultiplier)} <span className="text-amber-400 ml-1">{t.finalPrice.toLocaleString('hu-HU')} Ft</span>
                                                 </span>
                                             ))}
                                         </div>
