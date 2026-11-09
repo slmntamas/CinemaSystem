@@ -211,7 +211,7 @@ namespace systembackend.Controllers
                 s.Id,
                 s.StartTime,
                 s.RoomName,
-                Price = decimal.Round(s.BasePrice * s.PriceMultiplier * (s.MinSeatMultiplier ?? 1m), 0, MidpointRounding.AwayFromZero),
+                Price = PriceCalculator.SeatPrice(s.BasePrice, s.PriceMultiplier, s.MinSeatMultiplier ?? 1m),
                 s.AudioLanguage,
                 s.SubtitleLanguage,
                 Format = format(s.PriceMultiplier)

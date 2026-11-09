@@ -128,7 +128,7 @@ namespace systembackend.Controllers
                     s.PosY,
                     s.SeatTypeId,
                     s.SeatTypeName,
-                    Price = decimal.Round(screening.BasePrice * screening.PriceMultiplier * s.SeatMultiplier, 0, MidpointRounding.AwayFromZero),
+                    Price = PriceCalculator.SeatPrice(screening.BasePrice, screening.PriceMultiplier, s.SeatMultiplier),
                     Status = StatusOf(s.Id, s.IsAvailable)
                 }),
                 mySecondsLeft

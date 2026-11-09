@@ -101,8 +101,8 @@ namespace systembackend.Controllers
                 if (type.Name == ChildTicketName && (screening.Movie.AgeRating < 0 || screening.Movie.AgeRating > ChildMaxAgeRating))
                     return BadRequest($"Gyermekjegy csak {ChildMaxAgeRating} éves vagy annál kisebb korhatárú filmre váltható.");
 
-                var seatPrice = decimal.Round(screening.BasePrice * screening.PriceMultiplier * seat.SeatType.Multiplier, 0, MidpointRounding.AwayFromZero);
-                var finalPrice = decimal.Round(seatPrice * type.DiscountMultiplier, 0, MidpointRounding.AwayFromZero);
+                var seatPrice = PriceCalculator.SeatPrice(screening.BasePrice, screening.PriceMultiplier, seat.SeatType.Multiplier);
+                var finalPrice = PriceCalculator.FinalPrice(seatPrice, type.DiscountMultiplier);
 
                 total += finalPrice;
                 tickets.Add(new Ticket
