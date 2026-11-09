@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using systembackend.DTOs;
 using systembackend.Models;
 using systembackend.Services;
+using systembackend.Services.Recommendation;
 
 namespace systembackend.Controllers
 {
@@ -18,13 +19,14 @@ namespace systembackend.Controllers
         private const string HashPrefix = "AQAAAA";
         private const int MinPasswordLength = 6;
         private const int MaxNameLength = 100;
-
+        private readonly RecommendationService _recommendations;
         private readonly CinemaDbContext _context;
         private readonly PasswordHasher<User> _hasher = new();
 
-        public ProfileController(CinemaDbContext context)
+        public ProfileController(CinemaDbContext context, RecommendationService recommendations)
         {
             _context = context;
+            _recommendations = recommendations;
         }
 
         private int CurrentUserId => int.Parse(User.FindFirst("sub")!.Value);
@@ -86,6 +88,7 @@ namespace systembackend.Controllers
             user.UserProfile.BirthDate = request.BirthDate;
 
             await _context.SaveChangesAsync();
+            _recommendations.Invalidate(CurrentUserId);
             return Ok(new { message = "A személyes adatok elmentve." });
         }
 
@@ -119,6 +122,7 @@ namespace systembackend.Controllers
             foreach (var genre in genres) user.Genres.Add(genre);
 
             await _context.SaveChangesAsync();
+            _recommendations.Invalidate(CurrentUserId);
             return Ok(new { message = "A kedvelt műfajok elmentve." });
         }
 

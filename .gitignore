@@ -11,3 +11,5 @@ obj/
 appsettings.Development.json
 secrets.json
 systembackend/appsettings.json
+systembackend/AiModels/
+systembackend/AiCache/

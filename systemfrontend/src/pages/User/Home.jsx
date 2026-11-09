@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import movieService from '../../services/movieService';
 import MovieCarousel from '../../components/User/MovieCarousel';
+import recommendationService from '../../services/recommendationService';
+import { useAuth } from '../../context/AuthContext';
 
 const SectionHead = ({ title }) => (
     <h2 className="text-2xl font-black tracking-tighter text-white uppercase mb-6">{title}</h2>
@@ -65,6 +67,9 @@ function Home() {
     const [movies, setMovies] = useState([]);
     const [hero, setHero] = useState([]);
     const [loading, setLoading] = useState(true);
+    const { user } = useAuth();
+    const isCustomer = user?.role === 'Customer';
+    const [recommended, setRecommended] = useState([]);
 
     useEffect(() => {
         let alive = true;
@@ -94,6 +99,18 @@ function Home() {
         return () => { alive = false; };
     }, []);
 
+    useEffect(() => {
+        if (!isCustomer) return;
+
+        let alive = true;
+        recommendationService.getRecommendations(5).then(list => {
+            if (alive) setRecommended(list);
+        });
+        return () => { alive = false; };
+    }, [isCustomer]);
+
+    const myPicks = isCustomer ? recommended : [];
+
     const nowShowing = useMemo(() => movies
         .filter(m => m.isActive && m.showStatus === 'NowShowing' && m.upcomingScreeningCount > 0)
         .sort((a, b) => b.voteAverage - a.voteAverage), [movies]);
@@ -107,6 +124,12 @@ function Home() {
             <Hero movies={hero} />
 
             <div className="max-w-7xl mx-auto px-8 py-16 space-y-20">
+                {myPicks.length > 0 && (
+                    <section>
+                        <SectionHead title="Neked ajánlott" />
+                        <MovieCarousel movies={myPicks} loading={false} showStatus showReason />
+                    </section>
+                )}
 
                 <section>
                     <SectionHead title="Műsoron" accent="bg-amber-400" sub="Most látható a moziban" />

@@ -5,7 +5,7 @@ const CARD_WIDTH = 200;
 const GAP = 24;
 const STEP = CARD_WIDTH + GAP;
 
-function MovieCarousel({ movies, loading }) {
+function MovieCarousel({ movies, loading, showStatus = false, showReason = false }) {
     const trackRef = useRef(null);
     const [canLoop, setCanLoop] = useState(false);
     const wrapRef = useRef(null);
@@ -68,7 +68,7 @@ function MovieCarousel({ movies, loading }) {
             >
                 {items.map((movie, i) => (
                     <div key={`${movie.id}-${i}`} style={{ width: CARD_WIDTH }} className="shrink-0 snap-start">
-                        <PosterCard movie={movie} soon={movie.showStatus === 'ComingSoon'} />
+                        <PosterCard movie={movie} showStatus={showStatus} showReason={showReason} />
                     </div>
                 ))}
             </div>

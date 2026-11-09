@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-function PosterCard({ movie, showStatus = false }) {
+function PosterCard({ movie, showStatus = false, showReason = false }) {
     const age = movie.ageRating >= 0 ? movie.ageRating : '?';
     const ageClass = movie.ageRating === 18
         ? 'border-red-500 text-red-500'
@@ -21,6 +21,9 @@ function PosterCard({ movie, showStatus = false }) {
                 <p className={`mt-1.5 text-[9px] font-black uppercase tracking-widest ${movie.showStatus === 'ComingSoon' ? 'text-violet-400' : 'text-amber-400'}`}>
                     {movie.showStatus === 'ComingSoon' ? 'Hamarosan' : 'Műsoron'}
                 </p>
+            )}
+            {showReason && movie.reason && (
+                <p className="mt-1 text-[10px] font-bold text-slate-400 leading-tight">{movie.reason}</p>
             )}
         </Link>
     );
