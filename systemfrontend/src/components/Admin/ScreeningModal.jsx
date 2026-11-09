@@ -11,7 +11,7 @@ const VIP_SEAT_TYPE_ID = 4;
 const getInitialFormData = () => ({
     movieId: '',
     roomId: '',
-    basePrice: 2500,
+    basePrice: '',
     priceMultiplier: 1.0,
     audioLanguageId: '',
     subtitleLanguageId: '',
@@ -80,11 +80,12 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
         if (isOpen) {
             const fetchData = async () => {
                 try {
-                    const [movieList, roomList, typesList, langsList] = await Promise.all([
+                    const [movieList, roomList, typesList, langsList, defaultBasePrice] = await Promise.all([
                         movieService.getAllMovies(),
                         roomService.getAllRooms(),
                         screeningService.getSeatTypes(),
-                        screeningService.getLanguages()
+                        screeningService.getLanguages(),
+                        screeningService.getDefaultBasePrice()
                     ]);
                     setMovies(movieList.filter(m => m.isActive));
                     setRooms(roomList.filter(r => r.isActive));
@@ -97,6 +98,9 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
 
                     if (langsList.length > 0) {
                         setFormData(prev => ({ ...prev, audioLanguageId: langsList[0].id }));
+                    }
+                    if (defaultBasePrice !== null) {
+                        setFormData(prev => ({ ...prev, basePrice: defaultBasePrice }));
                     }
                 } catch (err) {
                     console.error("Hiba az adatok betöltésekor:", err);
@@ -196,6 +200,10 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
     };
 
     const handleSubmit = () => {
+        if (formData.basePrice === '' || Number(formData.basePrice) < 0) {
+            alert('Add meg a vetítés alapárát.');
+            return;
+        }
         if (conflictCount > 0) {
             const lines = preview
                 .filter(p => p.conflict)

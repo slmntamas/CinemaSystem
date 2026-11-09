@@ -43,6 +43,15 @@ const screeningService = {
             return [];
         }
     },
+    getDefaultBasePrice: async () => {
+        try {
+            const response = await axios.get(`${API_URL}/default-base-price`);
+            return response.data.defaultBasePrice;
+        } catch (error) {
+            console.error("Hiba az alapár lekérésekor:", error);
+            return null;
+        }
+    },
     getByMovie: async (movieId) => {
         const response = await axios.get(`${API_URL}/movie/${movieId}`);
         return response.data;

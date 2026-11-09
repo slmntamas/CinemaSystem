@@ -352,5 +352,14 @@ namespace systembackend.Controllers
                 .ToListAsync();
             return Ok(languages);
         }
+        // GET: api/Screening/default-base-price
+        [HttpGet("default-base-price")]
+        public async Task<IActionResult> GetDefaultBasePrice()
+        {
+            var settings = await _context.PricingSettings.FirstOrDefaultAsync();
+            if (settings == null) return NotFound("Az alapár beállítás nem található.");
+
+            return Ok(new { defaultBasePrice = settings.DefaultBasePrice });
+        }
     }
 }
