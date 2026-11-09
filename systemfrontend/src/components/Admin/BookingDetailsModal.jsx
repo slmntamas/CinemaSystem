@@ -155,7 +155,7 @@ function BookingDetailsModal({ booking, isOpen, onClose, onReload, onOpenUser })
                                         </span>
                                     </div>
                                     <span className="text-[11px] font-black text-slate-900">
-                                        {t.discountMultiplier !== 1 && (
+                                        {t.seatPrice != null && t.discountMultiplier !== 1 && (
                                             <span className="text-slate-300 line-through font-bold mr-2">{t.seatPrice.toLocaleString('hu-HU')} Ft</span>
                                         )}
                                         {t.finalPrice.toLocaleString('hu-HU')} Ft
