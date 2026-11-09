@@ -105,7 +105,15 @@ namespace systembackend.Controllers
                 var finalPrice = decimal.Round(seatPrice * type.DiscountMultiplier, 0, MidpointRounding.AwayFromZero);
 
                 total += finalPrice;
-                tickets.Add(new Ticket { SeatId = seat.Id, TicketTypeId = type.Id, FinalPrice = finalPrice });
+                tickets.Add(new Ticket
+                {
+                    SeatId = seat.Id,
+                    TicketTypeId = type.Id,
+                    TicketTypeName = type.Name,
+                    DiscountMultiplier = type.DiscountMultiplier,
+                    SeatPrice = seatPrice,
+                    FinalPrice = finalPrice
+                });
             }
 
             await using var tx = await _context.Database.BeginTransactionAsync();
