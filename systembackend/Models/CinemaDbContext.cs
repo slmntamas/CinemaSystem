@@ -6,10 +6,6 @@ namespace systembackend.Models;
 
 public partial class CinemaDbContext : DbContext
 {
-    public CinemaDbContext()
-    {
-    }
-
     public CinemaDbContext(DbContextOptions<CinemaDbContext> options)
         : base(options)
     {
@@ -28,6 +24,8 @@ public partial class CinemaDbContext : DbContext
     public virtual DbSet<Occupation> Occupations { get; set; }
 
     public virtual DbSet<Personal> Personals { get; set; }
+
+    public virtual DbSet<PricingSetting> PricingSettings { get; set; }
 
     public virtual DbSet<Rating> Ratings { get; set; }
 
@@ -54,10 +52,6 @@ public partial class CinemaDbContext : DbContext
     public virtual DbSet<UserActivityLog> UserActivityLogs { get; set; }
 
     public virtual DbSet<UserProfile> UserProfiles { get; set; }
-
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-        => optionsBuilder.UseSqlServer("Server=localhost;Database=CinemaDB;Trusted_Connection=True;TrustServerCertificate=True;");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -197,6 +191,15 @@ public partial class CinemaDbContext : DbContext
             entity.Property(e => e.Id).HasColumnName("ID");
             entity.Property(e => e.FullName).HasMaxLength(255);
             entity.Property(e => e.TmdbPersonalId).HasColumnName("TmdbPersonalID");
+        });
+
+        modelBuilder.Entity<PricingSetting>(entity =>
+        {
+            entity.Property(e => e.Id)
+                .ValueGeneratedNever()
+                .HasColumnName("ID");
+            entity.Property(e => e.DefaultBasePrice).HasColumnType("decimal(10, 2)");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())", "DF_PricingSettings_UpdatedAt");
         });
 
         modelBuilder.Entity<Rating>(entity =>
@@ -360,9 +363,12 @@ public partial class CinemaDbContext : DbContext
 
             entity.Property(e => e.Id).HasColumnName("ID");
             entity.Property(e => e.BookingId).HasColumnName("BookingID");
+            entity.Property(e => e.DiscountMultiplier).HasColumnType("decimal(5, 2)");
             entity.Property(e => e.FinalPrice).HasColumnType("decimal(10, 2)");
             entity.Property(e => e.SeatId).HasColumnName("SeatID");
+            entity.Property(e => e.SeatPrice).HasColumnType("decimal(10, 2)");
             entity.Property(e => e.TicketTypeId).HasColumnName("TicketTypeID");
+            entity.Property(e => e.TicketTypeName).HasMaxLength(50);
 
             entity.HasOne(d => d.Booking).WithMany(p => p.Tickets)
                 .HasForeignKey(d => d.BookingId)

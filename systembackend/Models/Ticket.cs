@@ -15,6 +15,12 @@ public partial class Ticket
 
     public decimal FinalPrice { get; set; }
 
+    public string TicketTypeName { get; set; } = null!;
+
+    public decimal DiscountMultiplier { get; set; }
+
+    public decimal SeatPrice { get; set; }
+
     public virtual Booking? Booking { get; set; }
 
     public virtual Seat? Seat { get; set; }
