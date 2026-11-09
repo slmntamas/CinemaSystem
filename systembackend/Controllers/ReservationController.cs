@@ -170,6 +170,9 @@ namespace systembackend.Controllers
                          && (r.ExpiresAt <= now || r.UserId == userId))
                 .ToListAsync();
             var staleIds = stale.Select(r => r.Id).ToList();
+            var otherHolds = await _context.ReservedSeats
+                .Where(r => r.ScreeningId != screeningId && r.UserId == userId && r.IsConfirmed != true)
+                .ToListAsync();
 
             var blocked = await _context.ReservedSeats
                 .AnyAsync(r => r.ScreeningId == screeningId
@@ -184,6 +187,7 @@ namespace systembackend.Controllers
                 await using var tx = await _context.Database.BeginTransactionAsync();
 
                 _context.ReservedSeats.RemoveRange(stale);
+                _context.ReservedSeats.RemoveRange(otherHolds);
                 await _context.SaveChangesAsync();
 
                 var expiresAt = now.AddMinutes(HoldMinutes);
@@ -227,6 +231,54 @@ namespace systembackend.Controllers
             await _context.SaveChangesAsync();
 
             return Ok(new { message = "Foglalás visszavonva." });
+        }
+
+        // GET: api/Reservation/active-hold
+        [HttpGet("active-hold")]
+        public async Task<IActionResult> GetActiveHold()
+        {
+            var now = DateTime.Now;
+            var userId = CurrentUserId;
+
+            var holds = await _context.ReservedSeats
+                .Where(r => r.UserId == userId && r.IsConfirmed != true && r.ExpiresAt > now && r.ScreeningId != null)
+                .Select(r => new { ScreeningId = r.ScreeningId!.Value, r.ExpiresAt })
+                .ToListAsync();
+
+            if (holds.Count == 0) return Ok(new { active = false });
+
+            var screeningId = holds
+                .GroupBy(h => h.ScreeningId)
+                .OrderByDescending(g => g.Max(h => h.ExpiresAt))
+                .First().Key;
+
+            var mine = holds.Where(h => h.ScreeningId == screeningId).ToList();
+
+            var screening = await _context.Screenings
+                .Where(s => s.Id == screeningId)
+                .Select(s => new
+                {
+                    s.Id,
+                    s.StartTime,
+                    MovieTitle = s.Movie.Title,
+                    RoomName = s.Room.RoomName
+                })
+                .FirstOrDefaultAsync();
+
+            if (screening == null || screening.StartTime <= now) return Ok(new { active = false });
+
+            var secondsLeft = Math.Max(0, (int)Math.Ceiling((mine.Min(h => h.ExpiresAt) - now).TotalSeconds));
+
+            return Ok(new
+            {
+                active = true,
+                screeningId = screening.Id,
+                screening.MovieTitle,
+                screening.StartTime,
+                screening.RoomName,
+                seatCount = mine.Count,
+                secondsLeft
+            });
         }
     }
 }
