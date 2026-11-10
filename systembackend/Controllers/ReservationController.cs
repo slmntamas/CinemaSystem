@@ -186,9 +186,15 @@ namespace systembackend.Controllers
             {
                 await using var tx = await _context.Database.BeginTransactionAsync();
 
-                _context.ReservedSeats.RemoveRange(stale);
-                _context.ReservedSeats.RemoveRange(otherHolds);
-                await _context.SaveChangesAsync();
+                await _context.ReservedSeats
+                    .Where(r => staleIds.Contains(r.Id) && r.IsConfirmed != true
+                             && (r.ExpiresAt <= now || r.UserId == userId))
+                    .ExecuteDeleteAsync();
+
+                var otherHoldIds = otherHolds.Select(r => r.Id).ToList();
+                await _context.ReservedSeats
+                    .Where(r => otherHoldIds.Contains(r.Id) && r.IsConfirmed != true)
+                    .ExecuteDeleteAsync();
 
                 var expiresAt = now.AddMinutes(HoldMinutes);
                 var sessionId = Guid.NewGuid().ToString();

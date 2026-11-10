@@ -118,6 +118,18 @@ namespace systembackend.Controllers
 
             await using var tx = await _context.Database.BeginTransactionAsync();
 
+            var holdIds = holds.Select(h => h.Id).ToList();
+            var confirmNow = DateTime.Now;
+            var confirmed = await _context.ReservedSeats
+                .Where(r => holdIds.Contains(r.Id) && r.IsConfirmed != true && r.ExpiresAt > confirmNow)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.IsConfirmed, true));
+
+            if (confirmed != holdIds.Count)
+            {
+                await tx.RollbackAsync();
+                return Conflict("A foglalásod lejárt vagy megváltozott. Válaszd ki újra a helyeket!");
+            }
+
             var booking = new Booking
             {
                 UserId = userId,
@@ -131,8 +143,6 @@ namespace systembackend.Controllers
 
             foreach (var ticket in tickets) ticket.BookingId = booking.Id;
             _context.Tickets.AddRange(tickets);
-
-            foreach (var hold in holds) hold.IsConfirmed = true;
 
             await _context.SaveChangesAsync();
             await tx.CommitAsync();
