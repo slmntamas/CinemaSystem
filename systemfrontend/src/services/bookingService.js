@@ -8,8 +8,8 @@ const bookingService = {
         return response.data;
     },
 
-    checkout: async (screeningId, seats) => {
-        const response = await axios.post(`${API_URL}/screening/${screeningId}/checkout`, { seats });
+    checkout: async (screeningId, seats, expectedTotal) => {
+        const response = await axios.post(`${API_URL}/screening/${screeningId}/checkout`, { seats, expectedTotal });
         return response.data;
     },
 

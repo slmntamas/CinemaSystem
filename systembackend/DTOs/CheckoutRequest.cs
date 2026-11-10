@@ -3,6 +3,7 @@
     public class CheckoutRequest
     {
         public List<CheckoutSeat> Seats { get; set; } = new();
+        public decimal? ExpectedTotal { get; set; }
     }
 
     public class CheckoutSeat

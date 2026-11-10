@@ -190,11 +190,14 @@ function BookingPage() {
         try {
             await bookingService.checkout(
                 screeningId,
-                mySeats.map(s => ({ seatId: s.id, ticketTypeId: typeOf(s) }))
+                mySeats.map(s => ({ seatId: s.id, ticketTypeId: typeOf(s) })),
+                total
             );
             navigate('/foglalasaim', { state: { success: true } });
         } catch (err) {
             setActionError(getErrorMessage(err, 'A fizetés nem sikerült!'));
+            setTicketInfo(await bookingService.getTicketTypes().catch(() => ticketInfo));
+            await load();
             await load();
         } finally {
             setSubmitting(false);

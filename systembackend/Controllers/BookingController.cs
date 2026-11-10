@@ -116,6 +116,9 @@ namespace systembackend.Controllers
                 });
             }
 
+            if (request?.ExpectedTotal is decimal expected && expected != total)
+                return Conflict($"Az ár időközben megváltozott, a fizetendő összeg most {total:N0} Ft. Ellenőrizd, és fizess újra!");
+
             await using var tx = await _context.Database.BeginTransactionAsync();
 
             var holdIds = holds.Select(h => h.Id).ToList();
