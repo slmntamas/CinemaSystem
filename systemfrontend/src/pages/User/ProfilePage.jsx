@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import profileService from '../../services/profileService';
+import { useAuth } from '../../context/AuthContext';
 
 const inputClass = "w-full bg-white/5 border-2 border-white/10 rounded-2xl py-3 px-5 text-sm font-bold text-white outline-none focus:border-amber-400 transition-all [color-scheme:dark]";
 const labelClass = "text-[10px] font-black text-slate-400 uppercase tracking-widest block text-left ml-2";
 const saveClass = "px-6 py-3 bg-amber-400 text-slate-950 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-amber-300 transition-all shadow-lg shadow-amber-500/20 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed";
+const readOnlyClass = "w-full bg-white/5 rounded-2xl py-3 px-5 text-sm font-bold text-slate-400 truncate";
 
 const getErrorMessage = (err, fallback) =>
     typeof err.response?.data === 'string' ? err.response.data : fallback;
@@ -35,13 +37,12 @@ const sameIds = (a, b) => a.length === b.length && a.every(id => b.includes(id))
 function ProfilePage() {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
+    const { user, login } = useAuth();
     const [account, setAccount] = useState({ userName: '', email: '' });
-
-    const [form, setForm] = useState({ firstName: '', lastName: '', birthDate: '' });
-    const [savedForm, setSavedForm] = useState({ firstName: '', lastName: '', birthDate: '' });
-    const [personalMsg, setPersonalMsg] = useState(null);
-    const [savingPersonal, setSavingPersonal] = useState(false);
-    const [today] = useState(() => new Date().toLocaleDateString('sv-SE'));
+    const [accountForm, setAccountForm] = useState({ userName: '', email: '', password: '' });
+    const [personal, setPersonal] = useState({ firstName: '', lastName: '', birthDate: '' });
+    const [accountMsg, setAccountMsg] = useState(null);
+    const [savingAccount, setSavingAccount] = useState(false);
 
     const [passwords, setPasswords] = useState({ current: '', next: '', again: '' });
     const [passwordMsg, setPasswordMsg] = useState(null);
@@ -65,14 +66,13 @@ function ProfilePage() {
                 ]);
                 if (!isMounted) return;
 
-                const personal = {
+                setAccount({ userName: profile.userName, email: profile.email });
+                setAccountForm({ userName: profile.userName, email: profile.email, password: '' });
+                setPersonal({
                     firstName: profile.firstName || '',
                     lastName: profile.lastName || '',
                     birthDate: profile.birthDate || ''
-                };
-                setAccount({ userName: profile.userName, email: profile.email });
-                setForm(personal);
-                setSavedForm(personal);
+                });
                 setAllGenres(genres);
                 setSelectedGenres(profile.genreIds);
                 setSavedGenres(profile.genreIds);
@@ -88,10 +88,9 @@ function ProfilePage() {
         return () => { isMounted = false; };
     }, []);
 
-    const personalChanged =
-        form.firstName !== savedForm.firstName ||
-        form.lastName !== savedForm.lastName ||
-        form.birthDate !== savedForm.birthDate;
+    const accountChanged =
+        accountForm.userName.trim() !== account.userName ||
+        accountForm.email.trim() !== account.email;
 
     const genresChanged = !sameIds(selectedGenres, savedGenres);
 
@@ -99,24 +98,24 @@ function ProfilePage() {
         g.name.toLowerCase().includes(genreSearch.trim().toLowerCase())
     );
 
-    const handleSavePersonal = async (e) => {
+    const handleSaveAccount = async (e) => {
         e.preventDefault();
-        setSavingPersonal(true);
-        setPersonalMsg(null);
+        setSavingAccount(true);
+        setAccountMsg(null);
         try {
-            await profileService.updateProfile(
-                form.firstName.trim(),
-                form.lastName.trim(),
-                form.birthDate || null
+            const result = await profileService.updateAccount(
+                accountForm.userName.trim(),
+                accountForm.email.trim(),
+                accountForm.password
             );
-            const trimmed = { ...form, firstName: form.firstName.trim(), lastName: form.lastName.trim() };
-            setForm(trimmed);
-            setSavedForm(trimmed);
-            setPersonalMsg({ type: 'ok', text: 'A személyes adatok elmentve.' });
+            setAccount({ userName: result.userName, email: result.email });
+            setAccountForm({ userName: result.userName, email: result.email, password: '' });
+            login({ ...user, userName: result.userName, email: result.email, token: result.token });
+            setAccountMsg({ type: 'ok', text: 'A fiókadatok elmentve.' });
         } catch (err) {
-            setPersonalMsg({ type: 'error', text: getErrorMessage(err, 'A mentés nem sikerült!') });
+            setAccountMsg({ type: 'error', text: getErrorMessage(err, 'A mentés nem sikerült!') });
         } finally {
-            setSavingPersonal(false);
+            setSavingAccount(false);
         }
     };
 
@@ -184,46 +183,64 @@ function ProfilePage() {
                 </header>
 
                 {/* SZEMÉLYES ADATOK */}
-                <Section title="Személyes adatok">
-                    <form onSubmit={handleSavePersonal} className="space-y-6">
+                <Section title="Fiókadatok">
+                    <form onSubmit={handleSaveAccount} className="space-y-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
                                 <label className={labelClass}>Felhasználónév</label>
-                                <div className="w-full bg-white/5 rounded-2xl py-3 px-5 text-sm font-bold text-slate-400">{account.userName}</div>
+                                <input type="text" maxLength={50} className={inputClass}
+                                    value={accountForm.userName}
+                                    onChange={(e) => setAccountForm({ ...accountForm, userName: e.target.value })} />
                             </div>
                             <div className="space-y-2">
                                 <label className={labelClass}>Email</label>
-                                <div className="w-full bg-white/5 rounded-2xl py-3 px-5 text-sm font-bold text-slate-400 truncate">{account.email}</div>
+                                <input type="email" maxLength={255} className={inputClass}
+                                    value={accountForm.email}
+                                    onChange={(e) => setAccountForm({ ...accountForm, email: e.target.value })} />
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-2">
-                                <label className={labelClass}>Keresztnév</label>
-                                <input type="text" maxLength={100} className={inputClass}
-                                    value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
+                        {accountChanged && (
+                            <div className="space-y-2 md:w-1/2">
+                                <label className={labelClass}>Jelenlegi jelszó a megerősítéshez</label>
+                                <input type="password" autoComplete="current-password" className={inputClass}
+                                    value={accountForm.password}
+                                    onChange={(e) => setAccountForm({ ...accountForm, password: e.target.value })} />
                             </div>
-                            <div className="space-y-2">
-                                <label className={labelClass}>Vezetéknév</label>
-                                <input type="text" maxLength={100} className={inputClass}
-                                    value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
-                            </div>
-                        </div>
+                        )}
 
-                        <div className="space-y-2 md:w-1/2">
-                            <label className={labelClass}>Születési dátum</label>
-                            <input type="date" max={today} className={inputClass}
-                                value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} />
-                        </div>
-
-                        <Message message={personalMsg} />
+                        <Message message={accountMsg} />
 
                         <div className="flex justify-end">
-                            <button type="submit" disabled={savingPersonal || !personalChanged} className={saveClass}>
-                                {savingPersonal ? 'Mentés...' : 'Mentés'}
+                            <button type="submit"
+                                disabled={savingAccount || !accountChanged || !accountForm.password}
+                                className={saveClass}>
+                                {savingAccount ? 'Mentés...' : 'Mentés'}
                             </button>
                         </div>
                     </form>
+                </Section>
+
+                <Section title="Személyes adatok">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                            <label className={labelClass}>Keresztnév</label>
+                            <div className={readOnlyClass}>{personal.firstName || '—'}</div>
+                        </div>
+                        <div className="space-y-2">
+                            <label className={labelClass}>Vezetéknév</label>
+                            <div className={readOnlyClass}>{personal.lastName || '—'}</div>
+                        </div>
+                    </div>
+                    <div className="space-y-2 md:w-1/2">
+                        <label className={labelClass}>Születési dátum</label>
+                        <div className={readOnlyClass}>
+                            {personal.birthDate
+                                ? new Date(`${personal.birthDate}T00:00:00`).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' })
+                                : '—'}
+                        </div>
+                    </div>
+
                 </Section>
 
                 {/* JELSZÓ */}

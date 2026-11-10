@@ -16,7 +16,8 @@ namespace systembackend.Services
                 .Where(u => u.Id == userId)
                 .Select(u => u.UserProfile != null ? u.UserProfile.BirthDate : null)
                 .FirstOrDefaultAsync();
-            if (birthDate == null) return null;
+            if (birthDate == null)
+                return "Korhatáros filmre csak megadott születési dátummal foglalhatsz.";
 
             var day = DateOnly.FromDateTime(screeningStart);
             var age = day.Year - birthDate.Value.Year;

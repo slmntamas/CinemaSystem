@@ -8,8 +8,8 @@ const profileService = {
         return response.data;
     },
 
-    updateProfile: async (firstName, lastName, birthDate) => {
-        const response = await axios.put(API_URL, { firstName, lastName, birthDate });
+    updateAccount: async (userName, email, currentPassword) => {
+        const response = await axios.put(`${API_URL}/account`, { userName, email, currentPassword });
         return response.data;
     },
 

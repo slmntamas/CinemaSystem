@@ -18,15 +18,18 @@ namespace systembackend.Controllers
     {
         private const string HashPrefix = "AQAAAA";
         private const int MinPasswordLength = 6;
-        private const int MaxNameLength = 100;
+        private const int MaxUserNameLength = 50;
+        private const int MaxEmailLength = 255;
         private readonly RecommendationService _recommendations;
         private readonly CinemaDbContext _context;
         private readonly PasswordHasher<User> _hasher = new();
+        private readonly TokenService _tokenService;
 
-        public ProfileController(CinemaDbContext context, RecommendationService recommendations)
+        public ProfileController(CinemaDbContext context, RecommendationService recommendations, TokenService tokenService)
         {
             _context = context;
             _recommendations = recommendations;
+            _tokenService = tokenService;
         }
 
         private int CurrentUserId => int.Parse(User.FindFirst("sub")!.Value);
@@ -54,42 +57,56 @@ namespace systembackend.Controllers
             });
         }
 
-        // PUT: api/Profile
-        [HttpPut]
-        public async Task<IActionResult> UpdateProfile([FromBody] ProfileUpdateRequest request)
+        [HttpPut("account")]
+        public async Task<IActionResult> UpdateAccount([FromBody] AccountUpdateRequest request)
         {
-            var firstName = request.FirstName?.Trim();
-            var lastName = request.LastName?.Trim();
+            var userName = request?.UserName?.Trim();
+            var email = request?.Email?.Trim();
 
-            if ((firstName?.Length ?? 0) > MaxNameLength || (lastName?.Length ?? 0) > MaxNameLength)
-                return BadRequest($"A név legfeljebb {MaxNameLength} karakter lehet!");
-
-            if (request.BirthDate != null)
-            {
-                if (request.BirthDate.Value >= DateOnly.FromDateTime(DateTime.Today))
-                    return BadRequest("A születési dátum nem lehet jövőbeli!");
-                if (request.BirthDate.Value.Year < 1900)
-                    return BadRequest("Érvénytelen születési dátum!");
-            }
+            if (string.IsNullOrEmpty(userName) || string.IsNullOrEmpty(email))
+                return BadRequest("A felhasználónév és az email cím megadása kötelező!");
+            if (userName.Length > MaxUserNameLength)
+                return BadRequest($"A felhasználónév legfeljebb {MaxUserNameLength} karakter lehet!");
+            if (!email.Contains('@') || !email.Contains('.') || email.Length > MaxEmailLength)
+                return BadRequest("Érvénytelen email cím!");
+            if (string.IsNullOrEmpty(request!.CurrentPassword))
+                return BadRequest("A módosításhoz add meg a jelenlegi jelszavadat!");
 
             var user = await _context.Users
-                .Include(u => u.UserProfile)
+                .Include(u => u.Role)
                 .FirstOrDefaultAsync(u => u.Id == CurrentUserId);
             if (user == null) return NotFound("A felhasználó nem található.");
 
-            if (user.UserProfile == null)
+            if (!VerifyPassword(user, request.CurrentPassword))
+                return BadRequest("A jelenlegi jelszó hibás!");
+
+            if (user.UserName == userName && user.Email == email)
+                return BadRequest("Nem módosítottál semmit.");
+
+            if (user.Email != email && await _context.Users.AnyAsync(u => u.Id != user.Id && u.Email == email))
+                return Conflict("Ez az email cím már regisztrálva van!");
+            if (user.UserName != userName && await _context.Users.AnyAsync(u => u.Id != user.Id && u.UserName == userName))
+                return Conflict("Ez a felhasználónév már foglalt!");
+
+            user.UserName = userName;
+            user.Email = email;
+
+            try
             {
-                user.UserProfile = new UserProfile { UserId = user.Id };
-                _context.UserProfiles.Add(user.UserProfile);
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                return Conflict("Az email cím vagy a felhasználónév közben foglalt lett. Próbálj másikat!");
             }
 
-            user.UserProfile.FirstName = string.IsNullOrEmpty(firstName) ? null : firstName;
-            user.UserProfile.LastName = string.IsNullOrEmpty(lastName) ? null : lastName;
-            user.UserProfile.BirthDate = request.BirthDate;
-
-            await _context.SaveChangesAsync();
-            _recommendations.Invalidate(CurrentUserId);
-            return Ok(new { message = "A személyes adatok elmentve." });
+            return Ok(new
+            {
+                message = "A fiókadatok elmentve.",
+                userName = user.UserName,
+                email = user.Email,
+                token = _tokenService.CreateToken(user)
+            });
         }
 
         // GET: api/Profile/genres
