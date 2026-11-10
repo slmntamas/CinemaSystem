@@ -12,6 +12,8 @@ namespace systembackend.Controllers
     [Authorize(Roles = "Admin")]
     public class ScreeningController : ControllerBase
     {
+        private const decimal MaxBasePrice = 100000m;
+        private const decimal MaxPriceMultiplier = 10m;
         private readonly CinemaDbContext _context;
 
         public ScreeningController(CinemaDbContext context)
@@ -224,9 +226,19 @@ namespace systembackend.Controllers
         public async Task<IActionResult> CreateScreening([FromBody] ScreeningCreateDto dto)
         {
             if (dto == null) return BadRequest("Érvénytelen adatok.");
+            if (dto.StartTime <= DateTime.Now)
+                return BadRequest($"{dto.StartTime:yyyy. MM. dd. HH:mm} – múltbeli időpontra nem írható ki vetítés!");
+            if (dto.BasePrice < 0 || dto.BasePrice > MaxBasePrice)
+                return BadRequest($"Az alapár 0 és {MaxBasePrice:N0} Ft között lehet.");
+            if (dto.PriceMultiplier <= 0 || dto.PriceMultiplier >= MaxPriceMultiplier)
+                return BadRequest("Érvénytelen vetítéstípus-szorzó.");
 
             try
             {
+                if (!await _context.Languages.AnyAsync(l => l.Id == dto.AudioLanguageId))
+                    return BadRequest("Érvénytelen hangnyelv.");
+                if (dto.SubtitleLanguageId != null && !await _context.Languages.AnyAsync(l => l.Id == dto.SubtitleLanguageId))
+                    return BadRequest("Érvénytelen feliratnyelv.");
                 var movie = await _context.Movies.FindAsync(dto.MovieId);
                 if (movie == null) return NotFound("A film nem található.");
                 if (movie.IsActive != true)
@@ -276,7 +288,7 @@ namespace systembackend.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, $"Belső szerverhiba: {ex.Message}");
+                return StatusCode(500, "Belső szerverhiba történt a vetítés mentésekor.");
             }
         }
 

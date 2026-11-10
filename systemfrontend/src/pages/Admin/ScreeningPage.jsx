@@ -199,55 +199,9 @@ function ScreeningPage() {
         }
     };
 
-    const handleSaveScreening = async (data) => {
+    const handleSaveScreening = async (data, startTimes) => {
         try {
-            const payloads = [];
-
-            const toLocalISOString = (date) => {
-                const pad = (num) => String(num).padStart(2, '0');
-                return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:00`;
-            };
-
-            if (data.mode === 'single') {
-                payloads.push({ ...data, startTime: data.singleDateTime });
-            }
-            else if (data.mode === 'series') {
-                const start = new Date(data.startDate);
-                const end = new Date(data.endDate);
-                let current = new Date(start);
-
-                while (current <= end) {
-                    if (data.selectedDays.includes(current.getDay())) {
-                        data.times.forEach(timeStr => {
-                            const [h, m] = timeStr.split(':');
-                            const d = new Date(current);
-                            d.setHours(parseInt(h), parseInt(m), 0);
-                            payloads.push({ ...data, startTime: toLocalISOString(d) });
-                        });
-                    }
-                    current.setDate(current.getDate() + 1);
-                }
-            }
-            else if (data.mode === 'special') {
-                const start = new Date(data.startDate);
-                const end = new Date(data.endDate);
-                let current = new Date(start);
-
-                while (current <= end) {
-                    const dayIdx = current.getDay();
-                    const timesForThisDay = data.daySpecificTimes[dayIdx] || [];
-
-                    timesForThisDay.forEach(timeStr => {
-                        const [h, m] = timeStr.split(':');
-                        const d = new Date(current);
-                        d.setHours(parseInt(h), parseInt(m), 0);
-                        payloads.push({ ...data, startTime: toLocalISOString(d) });
-                    });
-                    current.setDate(current.getDate() + 1);
-                }
-            }
-
-            if (payloads.length === 0) return alert("Nincs generálható vetítés!");
+            const payloads = startTimes.map(startTime => ({ ...data, startTime }));
 
             let saved = 0;
             const failures = [];

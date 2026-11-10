@@ -31,7 +31,7 @@ const Triangle = ({ open }) => (
 );
 
 // A megadott mód szerint az összes generált kezdési időpont
-const buildStarts = (data) => {
+const buildStarts = (data, limit = MAX_PREVIEW) => {
     const starts = [];
     const parseDay = (s) => {
         const [y, m, d] = s.split('-').map(Number);
@@ -56,7 +56,7 @@ const buildStarts = (data) => {
     const end = parseDay(data.endDate);
     const current = parseDay(data.startDate);
 
-    while (current <= end && starts.length < MAX_PREVIEW) {
+    while (current <= end && starts.length < limit) {
         const times = data.mode === 'series'
             ? (data.selectedDays.includes(current.getDay()) ? data.times : [])
             : (data.daySpecificTimes[current.getDay()] || []);
@@ -64,6 +64,10 @@ const buildStarts = (data) => {
         current.setDate(current.getDate() + 1);
     }
     return starts;
+};
+const toLocalISOString = (date) => {
+    const pad = (num) => String(num).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:00`;
 };
 
 function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
@@ -204,6 +208,21 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
             alert('Add meg a vetítés alapárát.');
             return;
         }
+        const starts = buildStarts(formData, MAX_PREVIEW + 1);
+        if (starts.length === 0) {
+            alert('Nincs generálható vetítés!');
+            return;
+        }
+        if (starts.length > MAX_PREVIEW) {
+            alert(`Egyszerre legfeljebb ${MAX_PREVIEW} vetítés generálható. Szűkítsd az intervallumot!`);
+            return;
+        }
+        const now = new Date();
+        const pastCount = starts.filter(d => d <= now).length;
+        if (pastCount > 0) {
+            alert(`${pastCount} időpont a múltban van, ezért most egyik sem kerül rögzítésre.\n\nMódosítsd az időpontokat, majd próbáld újra.`);
+            return;
+        }
         if (conflictCount > 0) {
             const lines = preview
                 .filter(p => p.conflict)
@@ -218,7 +237,7 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
             return;
         }
 
-        onSave(formData);
+        onSave(formData, starts.map(toLocalISOString));
     };
 
     if (!isOpen) return null;
