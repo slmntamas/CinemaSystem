@@ -157,6 +157,11 @@ function MyBookingsPage() {
                                                 </button>
                                             ) : b.bookingStatus === 'Paid' && isUpcoming(b) ? (
                                                 <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">A lemondási határidő lejárt</span>
+                                            ) : b.bookingStatus === 'Paid' ? (
+                                                <Link to="/ertekeleseim" state={{ movieId: b.movieId }}
+                                                    className="bg-transparent border-2 border-white/10 hover:border-amber-400 text-slate-400 hover:text-amber-400 px-5 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all active:scale-95">
+                                                    Értékelés
+                                                </Link>
                                             ) : null}
                                         </div>
                                     </div>

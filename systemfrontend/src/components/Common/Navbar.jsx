@@ -47,6 +47,7 @@ function Navbar() {
                 <NavLink to="/" end className={linkClass}>Kezdőlap</NavLink>
                 <NavLink to="/filmek" className={linkClass}>Filmek</NavLink>
                 <NavLink to="/jegyarak" className={linkClass}>Jegyárak</NavLink>
+                <NavLink to="/velemenyek" className={linkClass}>Vélemények</NavLink>
             </div>
 
             <div className="flex items-center justify-end gap-3">
@@ -89,6 +90,9 @@ function Navbar() {
                             <div role="menu" className="absolute right-0 mt-2 w-56 bg-slate-900 rounded-2xl border border-white/10 shadow-2xl overflow-hidden animate-in fade-in duration-150">
                                 <Link to="/foglalasaim" role="menuitem" onClick={() => setMenuOpen(false)} className={menuItemClass}>
                                     Foglalásaim
+                                </Link>
+                                <Link to="/ertekeleseim" role="menuitem" onClick={() => setMenuOpen(false)} className={menuItemClass}>
+                                    Értékeléseim
                                 </Link>
                                 <Link to="/profil" role="menuitem" onClick={() => setMenuOpen(false)} className={menuItemClass}>
                                     Profilom

@@ -2,6 +2,7 @@
 import { Link, useParams } from 'react-router-dom';
 import movieService from '../../services/movieService';
 import screeningService from '../../services/screeningService';
+import MovieReviews from '../../components/User/MovieReviews';
 
 const formatTime = (value) =>
     new Date(value).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
@@ -235,6 +236,9 @@ function MovieDetailPage() {
                         </div>
                     )}
                 </div>
+            </div>
+            <div className="max-w-6xl mx-auto px-8 pb-14">
+                <MovieReviews movieId={movie.id} />
             </div>
         </div>
     );

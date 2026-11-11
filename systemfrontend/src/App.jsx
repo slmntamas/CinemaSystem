@@ -24,6 +24,8 @@ import BookingsPage from './pages/Admin/BookingsPage';
 import Footer from './components/Common/Footer';
 import PricingPage from './pages/Admin/PricingPage';
 import ActiveHoldBar from './components/Common/ActiveHoldBar';
+import ReviewsPage from './pages/User/ReviewsPage';
+import MyRatingsPage from './pages/User/MyRatingsPage';
 
 // --- LAYOUTOK ---
 const UserLayout = () => (
@@ -72,10 +74,12 @@ function App() {
                         <Route path="/filmek" element={<MoviesPage />} />
                         <Route path="/jegyarak" element={<PricesPage />} />
                         <Route path="/film/:id" element={<MovieDetailPage />} />
+                        <Route path="/velemenyek" element={<ReviewsPage />} />
                         <Route element={<RequireAuth />}>
                             <Route path="/foglalas/:screeningId" element={<BookingPage />} />
                             <Route path="/foglalasaim" element={<MyBookingsPage />} />
                             <Route path="/profil" element={<ProfilePage />} />
+                            <Route path="/ertekeleseim" element={<MyRatingsPage />} />
                         </Route>
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/regisztracio" element={<RegisterPage />} />
