@@ -35,6 +35,7 @@ namespace systembackend.Controllers
                     u.UserName,
                     u.Email,
                     Role = u.Role != null ? u.Role.Type : null,
+                    u.Status,
                     FirstName = u.UserProfile != null ? u.UserProfile.FirstName : null,
                     LastName = u.UserProfile != null ? u.UserProfile.LastName : null,
                     u.RegistrationDate,
@@ -109,6 +110,7 @@ namespace systembackend.Controllers
                 user.UserName,
                 user.Email,
                 Role = user.Role?.Type,
+                user.Status,
                 user.RegistrationDate,
                 user.LastLogin,
                 FirstName = user.UserProfile?.FirstName,
@@ -148,8 +150,10 @@ namespace systembackend.Controllers
             if (user == null) return NotFound("A felhasználó nem található.");
             if (user.Role?.Type != RoleNames.Customer)
                 return BadRequest("Csak Customer szerepkörű felhasználó függeszthető fel.");
+            if (user.Status != UserStatus.Active)
+                return BadRequest("Csak aktív fiók függeszthető fel.");
 
-            user.RoleId = (await GetOrCreateRole(RoleNames.SuspendedCustomer)).Id;
+            user.Status = UserStatus.Suspended;
             await _context.SaveChangesAsync();
 
             return Ok(new { message = "A felhasználó felfüggesztve." });
@@ -159,12 +163,12 @@ namespace systembackend.Controllers
         [HttpPost("{id:int}/unsuspend")]
         public async Task<IActionResult> Unsuspend(int id)
         {
-            var user = await _context.Users.Include(u => u.Role).FirstOrDefaultAsync(u => u.Id == id);
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id);
             if (user == null) return NotFound("A felhasználó nem található.");
-            if (user.Role?.Type != RoleNames.SuspendedCustomer)
+            if (user.Status != UserStatus.Suspended)
                 return BadRequest("A felhasználó nincs felfüggesztve.");
 
-            user.RoleId = (await GetOrCreateRole(RoleNames.Customer)).Id;
+            user.Status = UserStatus.Active;
             await _context.SaveChangesAsync();
 
             return Ok(new { message = "A felfüggesztés feloldva." });
@@ -195,18 +199,6 @@ namespace systembackend.Controllers
             await _context.SaveChangesAsync();
 
             return Ok(new { message = "A foglalás lemondva, a helyek felszabadultak." });
-        }
-
-        private async Task<Role> GetOrCreateRole(string type)
-        {
-            var role = await _context.Roles.FirstOrDefaultAsync(r => r.Type == type);
-            if (role == null)
-            {
-                role = new Role { Type = type };
-                _context.Roles.Add(role);
-                await _context.SaveChangesAsync();
-            }
-            return role;
         }
     }
 }

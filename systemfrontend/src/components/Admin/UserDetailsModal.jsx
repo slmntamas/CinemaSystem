@@ -34,8 +34,8 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
     if (!isOpen || !user) return null;
 
     const name = [user.lastName, user.firstName].filter(Boolean).join(' ');
-    const isSuspended = user.role === 'SuspendedCustomer';
-    const canManage = user.role === 'Customer' || isSuspended;
+    const isSuspended = user.status === 'Suspended';
+    const canManage = user.role === 'Customer';
 
     const handleSuspend = async () => {
         if (!window.confirm(`Biztosan felfüggeszted a(z) ${user.userName} fiókját? Nem fog tudni belépni, a meglévő foglalásai és jegyei megmaradnak.`)) return;

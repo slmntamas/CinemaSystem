@@ -2,7 +2,15 @@ import { Fragment, useState, useEffect, useCallback } from 'react';
 import userAdminService from '../../services/userAdminService';
 import UserDetailsModal from '../../components/Admin/UserDetailsModal';
 
-const ROLE_FILTERS = [['all', 'Összes'], ['Customer', 'Customer'], ['SuspendedCustomer', 'Felfüggesztett'], ['Admin', 'Admin']];
+const ROLE_FILTERS = [['all', 'Összes'], ['Customer', 'Customer'], ['Suspended', 'Felfüggesztett'], ['Admin', 'Admin']];
+
+const isSuspended = (u) => u.status === 'Suspended';
+
+const matchesFilter = (u, filter) =>
+    filter === 'all'
+    || (filter === 'Suspended' ? isSuspended(u)
+        : filter === 'Customer' ? u.role === 'Customer' && !isSuspended(u)
+            : u.role === filter);
 
 const formatDate = (value) =>
     value ? new Date(value).toLocaleDateString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
@@ -65,7 +73,7 @@ function UsersPage() {
 
     const term = searchTerm.trim().toLowerCase();
     const filtered = users
-        .filter(u => roleFilter === 'all' || u.role === roleFilter)
+        .filter(u => matchesFilter(u, roleFilter))
         .filter(u => !term
             || u.userName.toLowerCase().includes(term)
             || u.email.toLowerCase().includes(term)
@@ -79,8 +87,8 @@ function UsersPage() {
         });
 
     const adminCount = users.filter(u => u.role === 'Admin').length;
-    const suspendedCount = users.filter(u => u.role === 'SuspendedCustomer').length;
-    const customerCount = users.filter(u => u.role === 'Customer').length;
+    const suspendedCount = users.filter(isSuspended).length;
+    const customerCount = users.filter(u => u.role === 'Customer' && !isSuspended(u)).length;
 
     return (
         <div className="p-8 max-w-7xl mx-auto space-y-8">
@@ -189,10 +197,10 @@ function UsersPage() {
                                         <td className="p-5">
                                             <span className={`text-[9px] font-black uppercase tracking-widest ${user.role === 'Admin'
                                                 ? 'text-blue-600'
-                                                : user.role === 'SuspendedCustomer'
+                                                : isSuspended(user)
                                                     ? 'text-red-600'
                                                     : 'text-slate-500'}`}>
-                                                {user.role === 'SuspendedCustomer' ? 'Felfüggesztve' : (user.role || '—')}
+                                                {isSuspended(user) ? 'Felfüggesztve' : (user.role || '—')}
                                             </span>
                                         </td>
 

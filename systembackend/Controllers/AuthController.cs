@@ -36,7 +36,7 @@ namespace systembackend.Controllers
             {
                 return Unauthorized(new { message = "Hibás email vagy jelszó!" });
             }
-            if (user.Role?.Type == RoleNames.SuspendedCustomer)
+            if (user.Status == UserStatus.Suspended)
                 return StatusCode(403, new { message = "A fiókod fel van függesztve. Fordulj az ügyfélszolgálathoz." });
 
             user.LastLogin = DateTime.Now;
@@ -90,6 +90,7 @@ namespace systembackend.Controllers
                 PasswordHash = "",
                 RegistrationDate = DateTime.Now,
                 LastLogin = DateTime.Now,
+                Status = UserStatus.Active,
                 UserProfile = new UserProfile
                 {
                     FirstName = firstName,

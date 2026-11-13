@@ -9,7 +9,13 @@ namespace systembackend.Services
     {
         public const string Admin = "Admin";
         public const string Customer = "Customer";
-        public const string SuspendedCustomer = "SuspendedCustomer";
+    }
+
+    public static class UserStatus
+    {
+        public const string Active = "Active";
+        public const string Suspended = "Suspended";
+        public const string Deleted = "Deleted";
     }
 
     public class ActiveUserFilter : IAsyncActionFilter
@@ -28,7 +34,7 @@ namespace systembackend.Services
             if (int.TryParse(sub, out var userId))
             {
                 var suspended = await _context.Users
-                    .AnyAsync(u => u.Id == userId && u.Role!.Type == RoleNames.SuspendedCustomer);
+                    .AnyAsync(u => u.Id == userId && u.Status == UserStatus.Suspended);
 
                 if (suspended)
                 {
