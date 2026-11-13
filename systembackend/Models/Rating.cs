@@ -19,6 +19,10 @@ public partial class Rating
 
     public DateTime? UpdatedAt { get; set; }
 
+    public bool IsHidden { get; set; }
+
+    public DateTime? ModeratedAt { get; set; }
+
     public virtual Movie? Movie { get; set; }
 
     public virtual User? User { get; set; }
