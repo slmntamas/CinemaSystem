@@ -78,7 +78,7 @@ function MyBookingsPage() {
                 </header>
 
                 {location.state?.success && (
-                    <div className="bg-amber-400/10 text-amber-300 p-4 rounded-2xl text-[10px] font-black uppercase text-center border border-amber-400/30">
+                    <div className="bg-emerald-500/10 text-emerald-400 p-4 rounded-2xl text-[10px] font-black uppercase text-center border border-emerald-500/30">
                         Sikeres fizetés, a jegyeid az alábbi listában találod.
                     </div>
                 )}
