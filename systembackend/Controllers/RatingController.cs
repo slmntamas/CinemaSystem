@@ -56,7 +56,8 @@ namespace systembackend.Controllers
                 {
                     r.Id,
                     r.Score,
-                    r.ReviewText,
+                    ReviewText = r.IsHidden ? null : r.ReviewText,
+                    r.IsHidden,
                     r.CreatedAt,
                     r.UpdatedAt,
                     UserName = r.User != null && r.User.Status != UserStatus.Deleted ? r.User.UserName : null,
@@ -89,6 +90,7 @@ namespace systembackend.Controllers
                     r.Movie.PosterUrl,
                     r.Score,
                     r.ReviewText,
+                    r.IsHidden,
                     r.CreatedAt,
                     r.UpdatedAt
                 })
@@ -134,7 +136,7 @@ namespace systembackend.Controllers
             var rating = await _context.Ratings
                 .AsNoTracking()
                 .Where(r => r.UserId == userId && r.MovieId == movieId)
-                .Select(r => new { r.Score, r.ReviewText, r.CreatedAt, r.UpdatedAt })
+                .Select(r => new { r.Score, r.ReviewText, r.IsHidden, r.CreatedAt, r.UpdatedAt })
                 .FirstOrDefaultAsync();
 
             var canRate = await RatingRules.CanRateAsync(_context, userId, movieId);
@@ -165,6 +167,9 @@ namespace systembackend.Controllers
             var now = DateTime.Now;
             var rating = await _context.Ratings.FirstOrDefaultAsync(r => r.UserId == userId && r.MovieId == movieId);
 
+            if (rating != null && rating.IsHidden)
+                return StatusCode(403, "Ezt az értékelést az adminisztrátor lezárta, nem módosítható.");
+
             if (rating == null)
             {
                 rating = new Rating { UserId = userId, MovieId = movieId, CreatedAt = now };
@@ -187,23 +192,7 @@ namespace systembackend.Controllers
                 return Conflict("Ezt a filmet közben már értékelted. Frissítsd az oldalt!");
             }
 
-            return Ok(new { rating.Id, rating.Score, rating.ReviewText, rating.CreatedAt, rating.UpdatedAt });
-        }
-
-        [Authorize(Roles = RoleNames.Customer)]
-        [ServiceFilter(typeof(ActiveUserFilter))]
-        [HttpDelete("movie/{movieId:int}")]
-        public async Task<IActionResult> DeleteRating(int movieId)
-        {
-            var userId = CurrentUserId;
-
-            var rating = await _context.Ratings.FirstOrDefaultAsync(r => r.UserId == userId && r.MovieId == movieId);
-            if (rating == null) return NotFound("Nincs értékelésed ehhez a filmhez.");
-
-            _context.Ratings.Remove(rating);
-            await _context.SaveChangesAsync();
-
-            return Ok(new { message = "Az értékelés törölve." });
+            return Ok(new { rating.Id, rating.Score, rating.ReviewText, rating.IsHidden, rating.CreatedAt, rating.UpdatedAt });
         }
     }
 }

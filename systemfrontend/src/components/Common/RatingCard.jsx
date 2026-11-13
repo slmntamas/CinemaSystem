@@ -1,7 +1,9 @@
+import HiddenNotice from './HiddenNotice';
+
 const formatDate = (value) =>
     value ? new Date(value).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
 
-function RatingCard({ rating, showMovie = false }) {
+function RatingCard({ rating, showMovie = false, own = false }) {
     return (
         <article className="flex gap-5 rounded-[2rem] bg-white/5 border border-white/10 p-6">
             {showMovie && (
@@ -25,9 +27,13 @@ function RatingCard({ rating, showMovie = false }) {
                     <span className="shrink-0 px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-sm font-black">{rating.score}/10</span>
                 </div>
 
-                {rating.reviewText && (
+                {rating.isHidden && !own ? (
+                    <p className="text-sm text-slate-500 italic">Az adminisztrátor eltávolította ezt a véleményt.</p>
+                ) : rating.reviewText && (
                     <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line break-words">{rating.reviewText}</p>
                 )}
+
+                {rating.isHidden && own && <HiddenNotice />}
             </div>
         </article>
     );

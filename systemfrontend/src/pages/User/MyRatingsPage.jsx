@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import ratingService from '../../services/ratingService';
 import RatingForm from '../../components/Common/RatingForm';
+import HiddenNotice from '../../components/Common/HiddenNotice';
 
 const formatDate = (value) =>
     value ? new Date(value).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
@@ -76,21 +77,6 @@ function MyRatingsPage() {
         }
     };
 
-    const handleDelete = async (rating) => {
-        if (!window.confirm(`Biztosan törlöd a(z) ${rating.movieTitle} értékelésedet?`)) return;
-        setBusy(true);
-        setMessage(null);
-        try {
-            await ratingService.remove(rating.movieId);
-            setEditingId(null);
-            await load();
-            setMessage({ type: 'ok', text: 'Az értékelés törölve.' });
-        } catch (err) {
-            setMessage({ type: 'error', text: getErrorMessage(err, 'A törlés nem sikerült!') });
-        } finally {
-            setBusy(false);
-        }
-    };
 
     if (loading) {
         return (
@@ -181,14 +167,13 @@ function MyRatingsPage() {
                                     )}
                                 </div>
 
-                                {editingId === r.movieId ? (
+                                {editingId === r.movieId && !r.isHidden ? (
                                     <RatingForm
                                         key={`edit-${r.id}-${r.updatedAt ?? r.createdAt}`}
                                         initialScore={r.score}
                                         initialText={r.reviewText ?? ''}
                                         busy={busy}
                                         onSave={(score, text) => handleSave(r.movieId, score, text)}
-                                        onDelete={() => handleDelete(r)}
                                         onCancel={() => setEditingId(null)}
                                     />
                                 ) : (
@@ -196,9 +181,11 @@ function MyRatingsPage() {
                                         {r.reviewText && (
                                             <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line break-words">{r.reviewText}</p>
                                         )}
-                                        <div className="flex justify-end">
-                                            <button type="button" onClick={() => startEdit(r.movieId)} className={outlineClass}>Szerkesztés</button>
-                                        </div>
+                                        {r.isHidden ? <HiddenNotice /> : (
+                                            <div className="flex justify-end">
+                                                <button type="button" onClick={() => startEdit(r.movieId)} className={outlineClass}>Szerkesztés</button>
+                                            </div>
+                                        )}
                                     </>
                                 )}
                             </div>

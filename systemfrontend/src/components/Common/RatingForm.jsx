@@ -3,10 +3,9 @@ import { useState } from 'react';
 const MAX_LENGTH = 1000;
 
 const secondaryClass = "px-5 py-2.5 bg-transparent border-2 border-white/10 hover:border-white/30 text-slate-400 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40";
-const dangerClass = "px-5 py-2.5 bg-transparent border-2 border-white/10 hover:border-red-500 text-slate-400 hover:text-red-400 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40";
 const primaryClass = "px-6 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed";
 
-function RatingForm({ initialScore = 0, initialText = '', busy = false, onSave, onDelete, onCancel }) {
+function RatingForm({ initialScore = 0, initialText = '', busy = false, onSave, onCancel }) {
     const [score, setScore] = useState(initialScore);
     const [text, setText] = useState(initialText);
 
@@ -37,7 +36,6 @@ function RatingForm({ initialScore = 0, initialText = '', busy = false, onSave, 
             </div>
 
             <div className="flex flex-wrap justify-end gap-3">
-                {onDelete && <button type="button" disabled={busy} onClick={onDelete} className={dangerClass}>Törlés</button>}
                 {onCancel && <button type="button" disabled={busy} onClick={onCancel} className={secondaryClass}>Mégse</button>}
                 <button type="submit" disabled={busy || score < 1} className={primaryClass}>
                     {busy ? 'Mentés...' : 'Mentés'}

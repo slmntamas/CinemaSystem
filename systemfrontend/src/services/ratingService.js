@@ -24,11 +24,6 @@ const ratingService = {
     save: async (movieId, score, reviewText) => {
         const response = await axios.put(`${API_URL}/movie/${movieId}`, { score, reviewText });
         return response.data;
-    },
-
-    remove: async (movieId) => {
-        const response = await axios.delete(`${API_URL}/movie/${movieId}`);
-        return response.data;
     }
 };
 

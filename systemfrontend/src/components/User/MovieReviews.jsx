@@ -62,22 +62,6 @@ function MovieReviews({ movieId }) {
         }
     };
 
-    const handleDelete = async () => {
-        if (!window.confirm('Biztosan törlöd az értékelésedet?')) return;
-        setBusy(true);
-        setMessage(null);
-        try {
-            await ratingService.remove(movieId);
-            setEditing(false);
-            await reload();
-            setMessage({ type: 'ok', text: 'Az értékelés törölve.' });
-        } catch (err) {
-            setMessage({ type: 'error', text: getErrorMessage(err, 'A törlés nem sikerült!') });
-        } finally {
-            setBusy(false);
-        }
-    };
-
     const handleLoadMore = async () => {
         setLoadingMore(true);
         try {
@@ -90,7 +74,7 @@ function MovieReviews({ movieId }) {
     };
 
     const own = mine?.rating;
-    const showForm = isCustomer && mine && (editing || (!own && mine.canRate));
+    const showForm = isCustomer && mine && !own?.isHidden && (editing || (!own && mine.canRate));
 
     return (
         <section className="space-y-6">
@@ -114,18 +98,17 @@ function MovieReviews({ movieId }) {
                             initialText={own?.reviewText ?? ''}
                             busy={busy}
                             onSave={handleSave}
-                            onDelete={own ? handleDelete : undefined}
                             onCancel={own ? () => setEditing(false) : undefined}
                         />
                     ) : own && (
                         <>
-                            <RatingCard rating={{ ...own, userName: user.userName }} />
-                            <div className="flex justify-end">
+                            <RatingCard rating={{ ...own, userName: user.userName }} own />
+                            {!own.isHidden && <div className="flex justify-end">
                                 <button type="button" onClick={() => { setMessage(null); setEditing(true); }}
                                     className="px-5 py-2.5 bg-transparent border-2 border-white/10 hover:border-amber-400 text-slate-400 hover:text-amber-400 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95">
                                     Szerkesztés
                                 </button>
-                            </div>
+                            </div>}
                         </>
                     )}
 
