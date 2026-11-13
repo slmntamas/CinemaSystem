@@ -408,6 +408,9 @@ public partial class CinemaDbContext : DbContext
             entity.Property(e => e.Email).HasMaxLength(255);
             entity.Property(e => e.RegistrationDate).HasDefaultValueSql("(getdate())");
             entity.Property(e => e.RoleId).HasColumnName("RoleID");
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValue("Active", "DF_Users_Status");
             entity.Property(e => e.UserName).HasMaxLength(50);
 
             entity.HasOne(d => d.Role).WithMany(p => p.Users)

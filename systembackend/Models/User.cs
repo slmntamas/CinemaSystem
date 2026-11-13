@@ -19,6 +19,10 @@ public partial class User
 
     public DateTime? LastLogin { get; set; }
 
+    public string Status { get; set; } = null!;
+
+    public DateTime? DeletedAt { get; set; }
+
     public virtual ICollection<Booking> Bookings { get; set; } = new List<Booking>();
 
     public virtual ICollection<Rating> Ratings { get; set; } = new List<Rating>();
