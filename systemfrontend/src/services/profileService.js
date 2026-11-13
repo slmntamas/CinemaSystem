@@ -26,6 +26,11 @@ const profileService = {
     changePassword: async (currentPassword, newPassword) => {
         const response = await axios.post(`${API_URL}/change-password`, { currentPassword, newPassword });
         return response.data;
+    },
+
+    deleteAccount: async (currentPassword) => {
+        const response = await axios.post(`${API_URL}/delete-account`, { currentPassword });
+        return response.data;
     }
 };
 

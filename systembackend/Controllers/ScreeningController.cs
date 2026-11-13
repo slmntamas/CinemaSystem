@@ -105,8 +105,8 @@ namespace systembackend.Controllers
                     b.TotalPrice,
                     b.BookingStatus,
                     b.UserId,
-                    UserName = b.User != null ? b.User.UserName : null,
-                    Email = b.User != null ? b.User.Email : null,
+                    UserName = b.User != null && b.User.Status != UserStatus.Deleted ? b.User.UserName : null,
+                    Email = b.User != null && b.User.Status != UserStatus.Deleted ? b.User.Email : null,
                     FullName = b.User != null && b.User.UserProfile != null
                         ? ((b.User.UserProfile.LastName ?? "") + " " + (b.User.UserProfile.FirstName ?? "")).Trim()
                         : null,

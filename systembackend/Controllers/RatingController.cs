@@ -39,7 +39,7 @@ namespace systembackend.Controllers
 
             if (!string.IsNullOrEmpty(term))
                 query = query.Where(r => r.Movie!.Title.Contains(term)
-                                      || (r.User != null && r.User.UserName.Contains(term)));
+                                      || (r.User != null && r.User.Status != UserStatus.Deleted && r.User.UserName.Contains(term)));
 
             var total = await query.CountAsync();
 
@@ -59,7 +59,7 @@ namespace systembackend.Controllers
                     r.ReviewText,
                     r.CreatedAt,
                     r.UpdatedAt,
-                    UserName = r.User != null ? r.User.UserName : null,
+                    UserName = r.User != null && r.User.Status != UserStatus.Deleted ? r.User.UserName : null,
                     MovieId = r.MovieId!.Value,
                     MovieTitle = r.Movie!.Title,
                     r.Movie.PosterUrl

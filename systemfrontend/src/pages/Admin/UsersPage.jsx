@@ -9,13 +9,17 @@ const isSuspended = (u) => u.status === 'Suspended';
 const matchesFilter = (u, filter) =>
     filter === 'all'
     || (filter === 'Suspended' ? isSuspended(u)
-        : filter === 'Customer' ? u.role === 'Customer' && !isSuspended(u)
+        : filter === 'Customer' ? u.role === 'Customer' && !isSuspended(u) && !isDeleted(u)
             : u.role === filter);
 
 const formatDate = (value) =>
     value ? new Date(value).toLocaleDateString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
 
 const fullName = (u) => [u.lastName, u.firstName].filter(Boolean).join(' ');
+
+const isDeleted = (u) => u.status === 'Deleted';
+
+const displayName = (u) => fullName(u) || u.userName || `Törölt felhasználó #${u.id}`;
 
 const SortArrow = ({ active, dir }) => (
     <span className={`inline-block w-0 h-0 border-x-[4px] border-x-transparent ml-1.5 align-middle transition-opacity ${dir === 'asc'
@@ -75,20 +79,20 @@ function UsersPage() {
     const filtered = users
         .filter(u => matchesFilter(u, roleFilter))
         .filter(u => !term
-            || u.userName.toLowerCase().includes(term)
-            || u.email.toLowerCase().includes(term)
+            || (u.userName || '').toLowerCase().includes(term)
+            || (u.email || '').toLowerCase().includes(term)
             || fullName(u).toLowerCase().includes(term))
         .sort((a, b) => {
             let result;
             if (sort.key === 'login') result = new Date(a.lastLogin || 0) - new Date(b.lastLogin || 0);
             else if (sort.key === 'registered') result = new Date(a.registrationDate || 0) - new Date(b.registrationDate || 0);
-            else result = (fullName(a) || a.userName).localeCompare(fullName(b) || b.userName, 'hu');
+            else result = displayName(a).localeCompare(displayName(b), 'hu');
             return sort.dir === 'asc' ? result : -result;
         });
 
     const adminCount = users.filter(u => u.role === 'Admin').length;
     const suspendedCount = users.filter(isSuspended).length;
-    const customerCount = users.filter(u => u.role === 'Customer' && !isSuspended(u)).length;
+    const customerCount = users.filter(u => u.role === 'Customer' && !isSuspended(u) && !isDeleted(u)).length;
 
     return (
         <div className="p-8 max-w-7xl mx-auto space-y-8">
@@ -185,13 +189,13 @@ function UsersPage() {
                                                     {user.userName?.[0] || '?'}
                                                 </span>
                                                 <h5 className="font-black text-slate-900 text-sm uppercase tracking-tighter leading-tight">
-                                                    {fullName(user) || user.userName}
+                                                    {displayName(user)}
                                                 </h5>
                                             </div>
                                         </td>
 
                                         <td className="p-5">
-                                            <span className="text-[11px] font-bold text-blue-600 tracking-wide">{user.email}</span>
+                                            <span className="block max-w-[16rem] truncate text-[11px] font-bold text-blue-600 tracking-wide" title={user.email || ''}>{user.email || '—'}</span>
                                         </td>
 
                                         <td className="p-5">
@@ -214,6 +218,12 @@ function UsersPage() {
                                                     <span className="text-slate-400 font-bold uppercase tracking-wider min-w-[85px]">Utolsó belépés:</span>
                                                     <span className="text-slate-600 font-bold">{formatDate(user.lastLogin)}</span>
                                                 </div>
+                                                {isDeleted(user) && (
+                                                    <div className="flex items-center gap-3 text-[10px]">
+                                                        <span className="text-slate-400 font-bold uppercase tracking-wider min-w-[85px]">Törölve:</span>
+                                                        <span className="text-slate-600 font-bold">{formatDate(user.deletedAt)}</span>
+                                                    </div>
+                                                )}
                                             </div>
                                         </td>
 

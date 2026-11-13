@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
 import profileService from '../../services/profileService';
 import { useAuth } from '../../context/AuthContext';
+import { Link, useNavigate } from 'react-router-dom';
 
 const inputClass = "w-full bg-white/5 border-2 border-white/10 rounded-2xl py-3 px-5 text-sm font-bold text-white outline-none focus:border-amber-400 transition-all [color-scheme:dark]";
 const labelClass = "text-[10px] font-black text-slate-400 uppercase tracking-widest block text-left ml-2";
 const saveClass = "px-6 py-3 bg-amber-400 text-slate-950 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-amber-300 transition-all shadow-lg shadow-amber-500/20 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed";
 const readOnlyClass = "w-full bg-white/5 rounded-2xl py-3 px-5 text-sm font-bold text-slate-400 truncate";
+const dangerClass = "bg-transparent border-2 border-white/10 hover:border-red-500 text-slate-400 hover:text-red-400 px-5 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-white/10 disabled:hover:text-slate-400";
+const secondaryClass = "bg-transparent border-2 border-white/10 hover:border-white/30 text-slate-400 hover:text-white px-5 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40";
 
 const getErrorMessage = (err, fallback) =>
     typeof err.response?.data === 'string' ? err.response.data : fallback;
@@ -37,7 +40,8 @@ const sameIds = (a, b) => a.length === b.length && a.every(id => b.includes(id))
 function ProfilePage() {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
-    const { user, login } = useAuth();
+    const { user, login, logout } = useAuth();
+    const navigate = useNavigate();
     const [account, setAccount] = useState({ userName: '', email: '' });
     const [accountForm, setAccountForm] = useState({ userName: '', email: '', password: '' });
     const [personal, setPersonal] = useState({ firstName: '', lastName: '', birthDate: '' });
@@ -54,6 +58,10 @@ function ProfilePage() {
     const [genreSearch, setGenreSearch] = useState('');
     const [genreMsg, setGenreMsg] = useState(null);
     const [savingGenres, setSavingGenres] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const [deletePassword, setDeletePassword] = useState('');
+    const [deleteMsg, setDeleteMsg] = useState(null);
+    const [deleting, setDeleting] = useState(false);
 
     useEffect(() => {
         let isMounted = true;
@@ -156,6 +164,37 @@ function ProfilePage() {
             setGenreMsg({ type: 'error', text: getErrorMessage(err, 'A mentés nem sikerült!') });
         } finally {
             setSavingGenres(false);
+        }
+    };
+
+    const openDelete = () => {
+        setDeleteMsg(null);
+        setDeletePassword('');
+        setDeleteOpen(true);
+    };
+
+    const closeDelete = () => {
+        setDeleteOpen(false);
+        setDeletePassword('');
+        setDeleteMsg(null);
+    };
+
+    const handleDeleteAccount = async (e) => {
+        e.preventDefault();
+        if (!window.confirm('Biztosan véglegesen törlöd a fiókodat? Ez nem vonható vissza.')) return;
+        setDeleting(true);
+        setDeleteMsg(null);
+        try {
+            const result = await profileService.deleteAccount(deletePassword);
+            const note = result.cancelledBookings > 0
+                ? `\n\n${result.cancelledBookings} foglalásodat automatikusan lemondtuk.`
+                : '';
+            alert(`A fiókodat töröltük.${note}`);
+            logout();
+            navigate('/', { replace: true });
+        } catch (err) {
+            setDeleteMsg({ type: 'error', text: getErrorMessage(err, 'A törlés nem sikerült!') });
+            setDeleting(false);
         }
     };
 
@@ -325,6 +364,46 @@ function ProfilePage() {
                             {savingGenres ? 'Mentés...' : 'Mentés'}
                         </button>
                     </div>
+                </Section>
+                <Section title="Fiók törlése">
+
+                    {!deleteOpen ? (
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                A fiók törlése végleges, nem vonható vissza.
+                            </p>
+                            <button type="button" onClick={openDelete} className={dangerClass}>Fiók törlése</button>
+                        </div>
+                    ) : (
+                        <form onSubmit={handleDeleteAccount} className="space-y-6">
+                            <ul className="space-y-2 text-[11px] font-bold text-slate-300">
+                                <li>A neved, a születési dátumod és a kedvelt műfajaid véglegesen törlődnek.</li>
+                                <li>A foglalásaid és a véleményeid név nélkül megmaradnak.</li>
+                                <li>
+                                    A még lemondható foglalásaidat a{' '}
+                                    <Link to="/foglalasaim" className="text-amber-400 hover:underline">Foglalásaim</Link>{' '}
+                                    oldalon most is lemondhatod, de a fiók törlésekor automatikusan lemondjuk őket.
+                                </li>
+                                <li>A vetítés előtti 1 órán belüli foglalások már nem mondhatók le: ezek a jegyek érvényesek maradnak, de az árukat nem kapod vissza, és a törlés után nem fogod látni őket.</li>
+                                <li>A törlés után nem tudsz többé belépni.</li>
+                            </ul>
+
+                            <div className="space-y-2 md:w-1/2">
+                                <label className={labelClass}>Jelszó a megerősítéshez</label>
+                                <input type="password" autoComplete="current-password" className={inputClass}
+                                    value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} />
+                            </div>
+
+                            <div className="flex flex-wrap justify-end gap-3">
+                                <button type="button" disabled={deleting} onClick={closeDelete} className={secondaryClass}>Mégse</button>
+                                <button type="submit" disabled={deleting || !deletePassword} className={dangerClass}>
+                                    {deleting ? 'Törlés...' : 'Fiók végleges törlése'}
+                                </button>
+                            </div>
+                        </form>
+                    )}
+
+                    <Message message={deleteMsg} />
                 </Section>
             </div>
         </div>

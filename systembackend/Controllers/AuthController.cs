@@ -32,7 +32,7 @@ namespace systembackend.Controllers
                 .Include(u => u.Role)
                 .FirstOrDefaultAsync(u => u.Email == request.Email.Trim());
 
-            if (user == null || !VerifyPassword(user, request.Password))
+            if (user == null || user.Status == UserStatus.Deleted || !VerifyPassword(user, request.Password))
             {
                 return Unauthorized(new { message = "Hibás email vagy jelszó!" });
             }

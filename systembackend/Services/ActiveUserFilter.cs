@@ -33,10 +33,18 @@ namespace systembackend.Services
 
             if (int.TryParse(sub, out var userId))
             {
-                var suspended = await _context.Users
-                    .AnyAsync(u => u.Id == userId && u.Status == UserStatus.Suspended);
+                var status = await _context.Users
+                    .Where(u => u.Id == userId)
+                    .Select(u => u.Status)
+                    .FirstOrDefaultAsync();
 
-                if (suspended)
+                if (status == null || status == UserStatus.Deleted)
+                {
+                    context.Result = new UnauthorizedResult();
+                    return;
+                }
+
+                if (status == UserStatus.Suspended)
                 {
                     context.Result = new ObjectResult(new
                     {

@@ -35,7 +35,8 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
 
     const name = [user.lastName, user.firstName].filter(Boolean).join(' ');
     const isSuspended = user.status === 'Suspended';
-    const canManage = user.role === 'Customer';
+    const isDeleted = user.status === 'Deleted';
+    const canManage = user.role === 'Customer' && !isDeleted;
 
     const handleSuspend = async () => {
         if (!window.confirm(`Biztosan felfüggeszted a(z) ${user.userName} fiókját? Nem fog tudni belépni, a meglévő foglalásai és jegyei megmaradnak.`)) return;
@@ -76,14 +77,23 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                             {user.userName?.[0] || '?'}
                         </span>
                         <div className="min-w-0">
-                            <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase truncate">{name || user.userName}</h2>
+                                <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase truncate">{name || user.userName || 'Törölt felhasználó'}</h2>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ID: {user.id}</span>
-                                <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">@{user.userName}</span>
-                                <span className="text-[10px] font-bold text-blue-500 tracking-widest">{user.email}</span>
+                                    {user.userName && (
+                                        <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">@{user.userName}</span>
+                                    )}
+                                    {user.email && (
+                                        <span className="text-[10px] font-bold text-blue-500 tracking-widest">{user.email}</span>
+                                    )}
                                 <span className={`text-[10px] font-black uppercase tracking-widest ${isSuspended ? 'text-red-500' : 'text-slate-500'}`}>
                                     {isSuspended ? 'Felfüggesztve' : user.role}
                                 </span>
+                                {isDeleted && (
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                        Törölve: {formatDateTime(user.deletedAt)}
+                                    </span>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -106,7 +116,7 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                         <div className="rounded-[2rem] border border-slate-100 bg-slate-50/60 overflow-hidden">
                             <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-slate-200 py-5 gap-y-4">
                                 {[
-                                    ['Felhasználónév', user.userName],
+                                    ['Felhasználónév', user.userName || '—'],
                                     ['Születési dátum', formatDate(user.birthDate)],
                                     ['Kor', user.age ?? '—'],
                                     ['Regisztráció', formatDate(user.registrationDate)],

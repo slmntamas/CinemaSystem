@@ -89,7 +89,7 @@ function BookingDetailsModal({ booking, isOpen, onClose, onReload, onOpenUser })
                             <div className="flex flex-wrap items-center justify-between gap-4">
                                 <div>
                                     <p className="text-sm font-black text-slate-900 uppercase tracking-tighter">
-                                        {booking.fullName || booking.userName}
+                                        {booking.fullName || booking.userName || 'Törölt felhasználó'}
                                     </p>
                                     {booking.email && (
                                         <p className="text-[10px] font-bold text-blue-500 tracking-widest mt-0.5">{booking.email}</p>

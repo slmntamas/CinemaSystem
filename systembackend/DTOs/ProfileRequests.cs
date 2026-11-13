@@ -6,6 +6,10 @@
         public string? Email { get; set; }
         public string CurrentPassword { get; set; } = "";
     }
+    public class DeleteAccountRequest
+    {
+        public string CurrentPassword { get; set; } = "";
+    }
 
     public class GenreIdsRequest
     {

@@ -20,6 +20,7 @@ namespace systembackend.Controllers
         private const int MinPasswordLength = 6;
         private const int MaxUserNameLength = 50;
         private const int MaxEmailLength = 255;
+        private const string DeletedPasswordHash = "AQAAAA!torolt";
         private readonly RecommendationService _recommendations;
         private readonly CinemaDbContext _context;
         private readonly PasswordHasher<User> _hasher = new();
@@ -164,6 +165,63 @@ namespace systembackend.Controllers
             await _context.SaveChangesAsync();
 
             return Ok(new { message = "A jelszó módosítva." });
+        }
+
+        [HttpPost("delete-account")]
+        public async Task<IActionResult> DeleteAccount([FromBody] DeleteAccountRequest request)
+        {
+            if (string.IsNullOrEmpty(request.CurrentPassword))
+                return BadRequest("A törléshez add meg a jelszavadat!");
+
+            var userId = CurrentUserId;
+
+            var user = await _context.Users
+                .Include(u => u.Role)
+                .Include(u => u.UserProfile)
+                .Include(u => u.Genres)
+                .FirstOrDefaultAsync(u => u.Id == userId);
+            if (user == null) return NotFound("A felhasználó nem található.");
+
+            if (!VerifyPassword(user, request.CurrentPassword))
+                return BadRequest("A jelszó hibás!");
+            if (user.Role?.Type != RoleNames.Customer || user.Status != UserStatus.Active)
+                return BadRequest("Ez a fiók nem törölhető.");
+
+            var now = DateTime.Now;
+
+            await using var tx = await _context.Database.BeginTransactionAsync();
+
+            var cancellable = await _context.Bookings
+                .Include(b => b.Screening)
+                .Include(b => b.Tickets)
+                .Where(b => b.UserId == userId && b.BookingStatus == "Paid" && b.Screening != null)
+                .ToListAsync();
+            cancellable = cancellable
+                .Where(b => BookingCancellation.IsCancellable(b.Screening!.StartTime, now))
+                .ToList();
+
+            foreach (var booking in cancellable)
+                await BookingCancellation.CancelAsync(_context, booking);
+
+            await _context.ReservedSeats
+                .Where(r => r.UserId == userId && r.IsConfirmed != true)
+                .ExecuteDeleteAsync();
+
+            if (user.UserProfile != null)
+                _context.UserProfiles.Remove(user.UserProfile);
+            user.Genres.Clear();
+
+            var anonymousId = Guid.NewGuid().ToString("N");
+            user.UserName = $"torolt_{anonymousId}";
+            user.Email = $"torolt-{anonymousId}@torolt.invalid";
+            user.PasswordHash = DeletedPasswordHash;
+            user.Status = UserStatus.Deleted;
+            user.DeletedAt = now;
+
+            await _context.SaveChangesAsync();
+            await tx.CommitAsync();
+
+            return Ok(new { cancelledBookings = cancellable.Count });
         }
 
         private bool VerifyPassword(User user, string password)

@@ -216,17 +216,10 @@ namespace systembackend.Controllers
 
             if (booking == null) return NotFound("A foglalás nem található.");
             if (booking.BookingStatus != "Paid") return BadRequest("Ez a foglalás már nem mondható le.");
-            if (booking.Screening == null || booking.Screening.StartTime <= DateTime.Now.AddHours(CancelHoursBefore))
-                return BadRequest($"A foglalás a vetítés előtt legfeljebb {CancelHoursBefore} órával mondható le.");
+            if (booking.Screening == null || !BookingCancellation.IsCancellable(booking.Screening.StartTime, DateTime.Now))
+                return BadRequest($"A foglalás a vetítés előtt legfeljebb {BookingCancellation.CancelHoursBefore} órával mondható le.");
 
-            var seatIds = booking.Tickets.Select(t => t.SeatId ?? 0).ToList();
-            var reserved = await _context.ReservedSeats
-                .Where(r => r.ScreeningId == booking.ScreeningId && r.UserId == userId
-                         && r.IsConfirmed == true && seatIds.Contains(r.SeatId ?? 0))
-                .ToListAsync();
-
-            _context.ReservedSeats.RemoveRange(reserved);
-            booking.BookingStatus = "Cancelled";
+            await BookingCancellation.CancelAsync(_context, booking);
             await _context.SaveChangesAsync();
 
             return Ok(new { message = "A foglalás lemondva, a helyek felszabadultak." });
