@@ -153,6 +153,12 @@ function MovieDetailPage() {
                                 <p className="text-sm font-medium text-slate-300">{releaseDateText}</p>
                             </div>
                         )}
+                        {movie.studio?.name && (
+                            <div className="mt-5 space-y-1">
+                                <h2 className="text-xs font-black uppercase tracking-[0.2em] text-amber-400">Stúdió</h2>
+                                <p className="text-sm font-medium text-slate-300">{movie.studio.name}</p>
+                            </div>
+                        )}
                     </div>
                     <div className="space-y-3">
                         <h2 className="text-xs font-black uppercase tracking-[0.2em] text-amber-400">Történet</h2>
