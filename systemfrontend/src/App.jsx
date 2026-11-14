@@ -26,6 +26,7 @@ import PricingPage from './pages/Admin/PricingPage';
 import ActiveHoldBar from './components/Common/ActiveHoldBar';
 import ReviewsPage from './pages/User/ReviewsPage';
 import MyRatingsPage from './pages/User/MyRatingsPage';
+import ReviewsAdminPage from './pages/Admin/ReviewsAdminPage';
 
 // --- LAYOUTOK ---
 const UserLayout = () => (
@@ -95,6 +96,7 @@ function App() {
                         <Route path="bookings" element={<BookingsPage />} />
                         <Route path="pricing" element={<PricingPage />} />
                         <Route path="users" element={<UsersPage />} />
+                        <Route path="reviews" element={<ReviewsAdminPage />} />
                     </Route>
 
                     {/* 3. REDIRECT */}

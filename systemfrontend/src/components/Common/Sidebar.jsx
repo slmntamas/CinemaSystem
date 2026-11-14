@@ -9,6 +9,7 @@ const MENU_ITEMS = [
     { path: '/admin/halls', label: 'Termek és székek' },
     { path: '/admin/bookings', label: 'Foglalások' },
     { path: '/admin/users', label: 'Felhasználók' },
+    { path: '/admin/reviews', label: 'Vélemények' },
 ];
 
 function Sidebar() {
