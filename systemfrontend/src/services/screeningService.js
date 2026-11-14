@@ -52,6 +52,10 @@ const screeningService = {
             return null;
         }
     },
+    getUpcoming: async () => {
+        const response = await axios.get(`${API_URL}/upcoming`);
+        return response.data;
+    },
     getByMovie: async (movieId) => {
         const response = await axios.get(`${API_URL}/movie/${movieId}`);
         return response.data;

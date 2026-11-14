@@ -1,5 +1,5 @@
 ﻿import { useState, useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import movieService from '../../services/movieService';
 import screeningService from '../../services/screeningService';
 import MovieReviews from '../../components/User/MovieReviews';
@@ -19,11 +19,12 @@ const dayParts = (dayKey) => {
 
 function MovieDetailPage() {
     const { id } = useParams();
+    const [searchParams] = useSearchParams();
     const [movie, setMovie] = useState(null);
     const [screenings, setScreenings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
-    const [selectedDay, setSelectedDay] = useState(null);
+    const [selectedDay, setSelectedDay] = useState(() => searchParams.get('nap'));
     const [today] = useState(() => new Date());
 
     useEffect(() => {

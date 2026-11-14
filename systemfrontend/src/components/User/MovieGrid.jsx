@@ -1,6 +1,6 @@
 ﻿import PosterCard from './PosterCard';
 
-function MovieGrid({ movies, loading, emptyText }) {
+function MovieGrid({ movies, loading, emptyText, day = null }) {
     if (loading) {
         return (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
@@ -21,7 +21,7 @@ function MovieGrid({ movies, loading, emptyText }) {
 
     return (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-10 animate-in fade-in duration-500">
-            {movies.map(movie => <PosterCard key={movie.id} movie={movie} showStatus />)}
+            {movies.map(movie => <PosterCard key={movie.id} movie={movie} showStatus day={day} />)}
         </div>
     );
 }

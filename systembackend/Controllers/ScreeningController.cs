@@ -14,6 +14,7 @@ namespace systembackend.Controllers
     {
         private const decimal MaxBasePrice = 100000m;
         private const decimal MaxPriceMultiplier = 10m;
+        private const int UpcomingDays = 7;
         private readonly CinemaDbContext _context;
 
         public ScreeningController(CinemaDbContext context)
@@ -177,6 +178,32 @@ namespace systembackend.Controllers
                     CanCancel = b.BookingStatus == "Paid" && b.StartTime > deadline
                 })
             });
+        }
+
+        [AllowAnonymous]
+        [HttpGet("upcoming")]
+        public async Task<IActionResult> GetUpcoming()
+        {
+            var now = DateTime.Now;
+            var until = now.Date.AddDays(UpcomingDays);
+
+            var list = await _context.Screenings
+                .AsNoTracking()
+                .Where(s => s.MovieId != null
+                         && s.StartTime > now
+                         && s.StartTime < until
+                         && s.Movie!.IsActive == true
+                         && s.Movie.InternalNote == MovieShowStatus.NowShowing)
+                .OrderBy(s => s.StartTime)
+                .Select(s => new
+                {
+                    MovieId = s.MovieId!.Value,
+                    s.StartTime,
+                    AudioLanguage = s.AudioLanguage.Name
+                })
+                .ToListAsync();
+
+            return Ok(list);
         }
 
         // GET: api/Screening/movie/5

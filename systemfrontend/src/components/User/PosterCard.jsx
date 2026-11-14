@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom';
 
-function PosterCard({ movie, showStatus = false, showReason = false }) {
+function PosterCard({ movie, showStatus = false, showReason = false, day = null }) {
     const age = movie.ageRating >= 0 ? movie.ageRating : '?';
     const ageClass = movie.ageRating === 18
         ? 'border-red-500 text-red-500'
         : 'border-amber-400 text-amber-400';
 
     return (
-        <Link to={`/film/${movie.id}`} className="group block">
+        <Link to={day ? `/film/${movie.id}?nap=${day}` : `/film/${movie.id}`} className="group block">
             <div className="aspect-[2/3] rounded-2xl overflow-hidden bg-slate-800 border border-white/10 group-hover:border-amber-400/50 transition-colors">
                 {movie.posterUrl && (
                     <img src={movie.posterUrl} alt={movie.title} className="w-full h-full object-cover" />
