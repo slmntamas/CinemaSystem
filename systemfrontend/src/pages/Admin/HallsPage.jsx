@@ -120,11 +120,12 @@ function HallsPage() {
                                     {/* MŰVELETEK GOMBOK */}
                                     <td className="p-5 text-right space-x-2">
                                         <button
+                                            type="button"
                                             onClick={() => {
                                                 setSelectedRoomForEditor(room);
                                                 setIsEditorOpen(true);
                                             }}
-                                            className="bg-slate-900 hover:bg-blue-600 text-white px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 shadow-sm"
+                                            className="px-4 py-2 rounded-xl border-2 border-slate-200 text-[9px] font-black uppercase tracking-widest text-slate-500 hover:border-blue-600 hover:text-blue-600 transition-all active:scale-95"
                                         >
                                             Szerkesztés
                                         </button>

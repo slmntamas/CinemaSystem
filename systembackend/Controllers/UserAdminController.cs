@@ -41,7 +41,7 @@ namespace systembackend.Controllers
                     u.RegistrationDate,
                     u.LastLogin,
                     u.DeletedAt,
-                    BookingCount = u.Bookings.Count(b => b.BookingStatus == "Paid")
+                    BookingCount = u.Bookings.Count()
                 })
                 .ToListAsync();
 

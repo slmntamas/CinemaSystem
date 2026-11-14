@@ -127,12 +127,13 @@ function BookingsPage() {
                             <Segmented options={STATUS_FILTERS} value={statusFilter} onChange={setStatusFilter} />
                         </div>
                         <div className="space-y-3">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1">Vetítés időpontja</label>
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1 md:ml-0 md:mr-1 md:text-right">Vetítés időpontja</label>
                             <Segmented options={TIME_FILTERS} value={timeFilter} onChange={setTimeFilter} />
                         </div>
                     </div>
 
-                    <div className="relative group max-w-md transition-all">
+                    <div className="relative group max-w-md transition-all space-y-3">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1">Keresés</label>
                         <input
                             type="text"
                             placeholder="KERESÉS #AZONOSÍTÓ, FELHASZNÁLÓ, EMAIL, FILM..."

@@ -33,14 +33,13 @@ namespace systembackend.Controllers
             var all = _context.Ratings.AsNoTracking().Where(r => r.MovieId != null);
 
             var statsTotal = await all.CountAsync();
-            var weekAgo = DateTime.Now.AddDays(-7);
+            var withText = await all.CountAsync(r => r.ReviewText != null);
             var stats = new
             {
                 Total = statsTotal,
-                Hidden = await all.CountAsync(r => r.IsHidden),
-                WithText = await all.CountAsync(r => r.ReviewText != null),
-                Last7Days = await all.CountAsync(r => r.CreatedAt >= weekAgo),
-                Average = statsTotal > 0 ? Math.Round(await all.AverageAsync(r => (double)r.Score), 1) : (double?)null
+                WithText = withText,
+                ScoreOnly = statsTotal - withText,
+                Hidden = await all.CountAsync(r => r.IsHidden)
             };
 
             var query = all;

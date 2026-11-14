@@ -87,6 +87,18 @@ function ReviewsAdminPage() {
         });
     };
 
+    const allExpanded = data.items.length > 0 && data.items.every(r => expanded.has(r.id));
+
+    const toggleAll = () => {
+        setExpanded(prev => {
+            const next = new Set(prev);
+            for (const r of data.items) {
+                if (allExpanded) next.delete(r.id); else next.add(r.id);
+            }
+            return next;
+        });
+    };
+
     const handleChanged = async (id, result) => {
         setSelectedRating(prev => prev && prev.id === id ? { ...prev, ...result } : prev);
         await fetchRatings();
@@ -124,10 +136,9 @@ function ReviewsAdminPage() {
                     <div className="px-8 py-4 border-b border-slate-100 bg-slate-50/40 flex flex-wrap items-center gap-x-3 gap-y-1">
                         {[
                             [stats.total, 'értékelés'],
-                            [stats.average != null ? stats.average.toFixed(1) : '—', 'átlag'],
                             [stats.withText, 'szöveges'],
+                            [stats.scoreOnly, 'csak pontszám'],
                             [stats.hidden, 'rejtett'],
-                            [stats.last7Days, 'az utolsó 7 napban'],
                         ].map(([count, label], i) => (
                             <Fragment key={label}>
                                 {i > 0 && <span className="text-slate-300 font-black">•</span>}
@@ -140,23 +151,38 @@ function ReviewsAdminPage() {
                 )}
 
                 <div className="p-8 border-b border-slate-50 bg-slate-50/30">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <input
-                            type="text"
-                            placeholder="KERESÉS FILM, FELHASZNÁLÓ, SZÖVEG..."
-                            className="flex-1 max-w-md bg-white border-2 border-slate-100 rounded-2xl py-3 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase placeholder:text-slate-300 shadow-sm"
-                            value={searchInput}
-                            onChange={(e) => setSearchInput(e.target.value)}
-                        />
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                        <div className="flex-1 max-w-md space-y-2">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Keresés</p>
+                            <input
+                                type="text"
+                                placeholder="KERESÉS FILM, FELHASZNÁLÓ, SZÖVEG..."
+                                className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase placeholder:text-slate-300 shadow-sm"
+                                value={searchInput}
+                                onChange={(e) => setSearchInput(e.target.value)}
+                            />
+                        </div>
 
-                        <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
-                            {STATUS_FILTERS.map(([value, label]) => (
-                                <button key={value} type="button"
-                                    onClick={() => handleStatus(value)}
-                                    className={`px-6 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${status === value ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
-                                    {label}
-                                </button>
-                            ))}
+                        <div className="space-y-2">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] md:text-right">Szűrés</p>
+                            <div className="flex flex-wrap items-center gap-3 md:justify-end">
+                                <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
+                                    <button type="button" onClick={toggleAll} disabled={loading || data.items.length === 0}
+                                        className={`px-6 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all disabled:opacity-40 ${allExpanded ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                                        {allExpanded ? 'Összes becsukása' : 'Összes lenyitása'}
+                                    </button>
+                                </div>
+
+                                <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
+                                    {STATUS_FILTERS.map(([value, label]) => (
+                                        <button key={value} type="button"
+                                            onClick={() => handleStatus(value)}
+                                            className={`px-6 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${status === value ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                                            {label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -185,10 +211,10 @@ function ReviewsAdminPage() {
                                     <tr onClick={() => toggleExpanded(r.id)}
                                         className="cursor-pointer hover:bg-slate-50/50 transition-all">
                                         <td className="p-5">
-                                            <span className="flex items-center gap-2 text-[11px] font-black text-slate-400 whitespace-nowrap">
+                                            <div className="flex items-center gap-3 whitespace-nowrap">
                                                 <span className={`inline-block w-0 h-0 border-y-[5px] border-y-transparent border-l-[8px] border-l-slate-900 transition-transform ${expanded.has(r.id) ? 'rotate-90' : ''}`}></span>
-                                                #{r.id}
-                                            </span>
+                                                <h5 className="font-black text-blue-600 text-sm tracking-tighter">ID: #{r.id}</h5>
+                                            </div>
                                         </td>
 
                                         <td className="p-5">

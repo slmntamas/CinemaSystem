@@ -13,12 +13,14 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
     const [localCleanupTime, setLocalCleanupTime] = useState('20');
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [seatEditMode, setSeatEditMode] = useState(false);
 
     useEffect(() => {
         if (!isOpen || !room) return;
 
         setLocalIsActive(room.isActive ?? true);
         setLocalCleanupTime(String(room.defaultCleanupTime ?? 20));
+        setSeatEditMode(false);
 
         const loadSeats = async () => {
             setLoading(true);
@@ -47,7 +49,7 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
     };
 
     const handleCellClick = (x, y) => {
-        if (!getSeatAt(x, y)) return;
+        if (!seatEditMode || !getSeatAt(x, y)) return;
         setLocalSeats(localSeats.map(s =>
             (s.posX === x && s.posY === y) ? { ...s, isAvailable: s.isAvailable === false } : s
         ));
@@ -172,6 +174,13 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                                     />
                                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">perc</span>
                                 </div>
+                                <div className="bg-slate-200/70 p-1 rounded-2xl flex items-center shadow-inner">
+                                    <button type="button" onClick={() => setSeatEditMode(v => !v)}
+                                        className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${seatEditMode ? 'bg-white text-blue-600 shadow-md' : 'text-slate-500 hover:text-slate-900'}`}>
+                                        Székek szerkesztése
+                                    </button>
+                                </div>
+
                             </div>
 
                             <button
@@ -197,8 +206,10 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
 
                     {/* TÁJÉKOZTATÓ */}
                     <div className="px-8 py-4 border-b border-slate-100 bg-white">
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                            Kattints egy székre az inaktiváláshoz vagy az újraaktiváláshoz. A mentéssel lépnek életbe a változások.
+                        <p className={`text-[10px] font-bold uppercase tracking-widest ${seatEditMode ? 'text-blue-600' : 'text-slate-400'}`}>
+                            {seatEditMode
+                                ? 'Kattints egy székre az inaktiváláshoz vagy az újraaktiváláshoz. A mentéssel lépnek életbe a változások.'
+                                : 'A székek inaktiválásához kapcsold be a „Székek szerkesztése” gombot.'}
                         </p>
                     </div>
 
@@ -222,7 +233,7 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                                                 <div
                                                     key={`${x}-${y}`}
                                                     onClick={() => handleCellClick(x, y)}
-                                                    className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center cursor-pointer transition-all duration-200 border-2 text-white shadow-lg hover:scale-110 active:scale-90 ${getSeatStyles(seat)}`}
+                                                    className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center transition-all duration-200 border-2 text-white shadow-lg ${seatEditMode ? 'cursor-pointer hover:scale-110 active:scale-90' : 'cursor-default'} ${getSeatStyles(seat)}`}
                                                 >
                                                     <span className={`text-[9px] font-black leading-none ${seat.isAvailable === false ? 'text-slate-500 line-through' : ''}`}>
                                                         {y}{String.fromCharCode(64 + x)}
