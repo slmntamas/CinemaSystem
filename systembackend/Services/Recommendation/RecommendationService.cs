@@ -14,7 +14,7 @@ namespace systembackend.Services.Recommendation
         private const string ImageBaseUrl = "https://image.tmdb.org/t/p/w500";
         private const int ModelEntryMaxHours = 24;
         private const int FallbackCacheMinutes = 1;
-        private const int BookedInPromptMax = 8;
+        private const int BookedInPromptMax = 12;
 
         private sealed record ModelEntry(List<RecommendationDto> Items, DateTime CreatedUtc);
         private sealed record FallbackEntry(List<RecommendationDto> Items, bool NeedsModel);
@@ -139,7 +139,7 @@ namespace systembackend.Services.Recommendation
                     prepared.LikedGenres,
                     prepared.Booked,
                     prepared.ModelCandidates
-                        .Select(c => new PromptMovie(c.Id, c.Title, c.ReleaseDate?.Year, c.Genres, c.Description))
+                        .Select(c => new PromptMovie(c.Id, c.Title, c.ReleaseDate?.Year, c.Genres, c.Description, c.Vote, c.Status))
                         .ToList(),
                     _options.PickCount,
                     _options.DescriptionLength,
@@ -249,9 +249,15 @@ namespace systembackend.Services.Recommendation
 
             var history = bookings
                 .GroupBy(b => b.MovieId)
-                .Select(g => new { MovieId = g.Key, Last = g.Max(x => x.StartTime) })
+                .Select(g => new { MovieId = g.Key, Last = g.Max(x => x.StartTime), Watched = g.Any(x => x.StartTime <= now) })
                 .OrderByDescending(h => h.Last)
                 .ToList();
+
+            var scores = await _context.Ratings
+                .AsNoTracking()
+                .Where(r => r.UserId == userId && r.MovieId != null)
+                .Select(r => new { MovieId = r.MovieId!.Value, r.Score })
+                .ToDictionaryAsync(r => r.MovieId, r => r.Score, ct);
 
             var historyIds = history.Select(h => h.MovieId).ToList();
 
@@ -272,12 +278,17 @@ namespace systembackend.Services.Recommendation
 
             if (liked.Count == 0 && historyIds.Count == 0)
             {
-                prepared.Fallback = candidates
+                var byVote = candidates
                     .OrderByDescending(c => c.Vote ?? 0m)
                     .ThenBy(c => c.Title)
+                    .ToList();
+
+                prepared.Fallback = byVote
                     .Take(_options.MaxCount)
                     .Select(c => ToDto(c, "Magasra értékelt"))
                     .ToList();
+                prepared.ModelCandidates = byVote.Take(Math.Max(1, _options.CandidateCount)).ToList();
+                prepared.NeedsModel = _options.ChatEnabled && prepared.ModelCandidates.Count > 0;
                 return prepared;
             }
 
@@ -288,10 +299,15 @@ namespace systembackend.Services.Recommendation
                 .ToListAsync(ct);
             var bookedById = bookedRows.ToDictionary(m => m.Id);
 
-            prepared.Booked = historyIds
-                .Where(bookedById.ContainsKey)
+            prepared.Booked = history
+                .Where(h => bookedById.ContainsKey(h.MovieId))
                 .Take(BookedInPromptMax)
-                .Select(id => new PromptBooked(bookedById[id].Title, bookedById[id].Genres, bookedById[id].MovieDescription))
+                .Select(h => new PromptBooked(
+                    bookedById[h.MovieId].Title,
+                    bookedById[h.MovieId].Genres,
+                    bookedById[h.MovieId].MovieDescription,
+                    scores.TryGetValue(h.MovieId, out var score) ? (int?)score : null,
+                    h.Watched))
                 .ToList();
 
             var sources = new List<float[]>();

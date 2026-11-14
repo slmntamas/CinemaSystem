@@ -19,7 +19,7 @@
         public int ChatMaxTokens { get; set; } = 500;
         public int ChatIdleUnloadMinutes { get; set; } = 5;
         public int ChatRetryMinutes { get; set; } = 5;
-        public int CandidateCount { get; set; } = 30;
+        public int CandidateCount { get; set; } = 40;
         public int PickCount { get; set; } = 5;
         public int DescriptionLength { get; set; } = 160;
 

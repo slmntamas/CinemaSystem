@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using systembackend.DTOs;
 using systembackend.Models;
 using systembackend.Services;
+using systembackend.Services.Recommendation;
 
 namespace systembackend.Controllers
 {
@@ -15,10 +16,12 @@ namespace systembackend.Controllers
         private const int MaxPageSize = 50;
 
         private readonly CinemaDbContext _context;
+        private readonly RecommendationService _recommendations;
 
-        public RatingController(CinemaDbContext context)
+        public RatingController(CinemaDbContext context, RecommendationService recommendations)
         {
             _context = context;
+            _recommendations = recommendations;
         }
 
         private int CurrentUserId => int.Parse(User.FindFirst("sub")!.Value);
@@ -170,6 +173,8 @@ namespace systembackend.Controllers
             if (rating != null && rating.IsHidden)
                 return StatusCode(403, "Ezt az értékelést az adminisztrátor lezárta, nem módosítható.");
 
+            var scoreChanged = rating == null || rating.Score != request.Score;
+
             if (rating == null)
             {
                 rating = new Rating { UserId = userId, MovieId = movieId, CreatedAt = now };
@@ -191,6 +196,8 @@ namespace systembackend.Controllers
             {
                 return Conflict("Ezt a filmet közben már értékelted. Frissítsd az oldalt!");
             }
+
+            if (scoreChanged) _recommendations.Invalidate(userId);
 
             return Ok(new { rating.Id, rating.Score, rating.ReviewText, rating.IsHidden, rating.CreatedAt, rating.UpdatedAt });
         }

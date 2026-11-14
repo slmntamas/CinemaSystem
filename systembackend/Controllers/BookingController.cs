@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using systembackend.DTOs;
 using systembackend.Models;
 using systembackend.Services;
+using systembackend.Services.Recommendation;
 
 namespace systembackend.Controllers
 {
@@ -18,10 +19,12 @@ namespace systembackend.Controllers
         private const int CancelHoursBefore = 1;
 
         private readonly CinemaDbContext _context;
+        private readonly RecommendationService _recommendations;
 
-        public BookingController(CinemaDbContext context)
+        public BookingController(CinemaDbContext context, RecommendationService recommendations)
         {
             _context = context;
+            _recommendations = recommendations;
         }
 
         private int CurrentUserId => int.Parse(User.FindFirst("sub")!.Value);
@@ -149,6 +152,8 @@ namespace systembackend.Controllers
 
             await _context.SaveChangesAsync();
             await tx.CommitAsync();
+
+            _recommendations.Invalidate(userId);
 
             return Ok(new { message = "Sikeres fizetés!", bookingId = booking.Id, total });
         }
