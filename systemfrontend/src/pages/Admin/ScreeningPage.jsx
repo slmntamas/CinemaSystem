@@ -23,12 +23,6 @@ const errorText = (err, fallback) =>
 const formatTime = (date) =>
     date.toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
 
-const formatDay = (ms) =>
-    new Date(ms).toLocaleDateString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric' });
-
-const formatRange = (from, to) =>
-    formatDay(from) === formatDay(to) ? formatDay(from) : `${formatDay(from)} – ${formatDay(to)}`;
-
 // Kezdés, film vége, takarítás vége
 const getTimes = (s) => {
     const start = new Date(s.startTime);
@@ -291,6 +285,29 @@ function ScreeningPage() {
             alert("Hiba történt a generálás során!");
         }
     };
+    const innerHeaderClass = "px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest";
+
+    const renderColumnHeader = (key) => (
+        <tr key={`${key}-columns`} className="bg-slate-50/50 border-t border-slate-100">
+            <th className={innerHeaderClass}>ID</th>
+            <th className={`${innerHeaderClass} text-center`}>Terem</th>
+            <th className={`${innerHeaderClass} text-center`}>Időpont</th>
+            <th className={`${innerHeaderClass} text-center`}>Jegyár (Alap)</th>
+            <th className={`${innerHeaderClass} text-right`}>Műveletek</th>
+        </tr>
+    );
+
+    const filmHeaderClass = "p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest";
+
+    const renderFilmHeader = (key) => (
+        <tr key={key} className="bg-slate-50/50">
+            <th className={filmHeaderClass}>Film</th>
+            <th className={`${filmHeaderClass} text-center`}>Státusz</th>
+            <th className={`${filmHeaderClass} text-center`}>Közelgő vetítések</th>
+            <th className={`${filmHeaderClass} text-center`}>Nem publikált</th>
+        </tr>
+    );
+
     const renderSubHeader = (key, title, count, checkbox, actions) => (
         <tr key={key} onClick={() => toggleSubSection(key)} className="border-t border-slate-100 bg-white cursor-pointer hover:bg-slate-50/50 transition-all">
             <td colSpan="5" className="px-5 py-3">
@@ -327,15 +344,13 @@ function ScreeningPage() {
                             />
                         )}
                         <p className="text-[9px] font-bold text-blue-600 uppercase tracking-widest">
-                            VETÍTÉS ID: #{screening.id}
+                            #{screening.id}
                         </p>
                     </div>
                 </td>
 
                 <td className="p-5 text-center">
-                    <div className="inline-flex items-center bg-slate-100 px-3 py-1.5 rounded-xl">
-                        <span className="text-[10px] font-black text-slate-700 uppercase">{screening.roomName}</span>
-                    </div>
+                    <span className="text-sm font-black text-slate-900 uppercase">{screening.roomName}</span>
                 </td>
 
                 <td className="p-5 text-center">
@@ -431,6 +446,7 @@ function ScreeningPage() {
                         </button>
                     </div>
                 ))}
+                {openSubSections.has(draftKey) && renderColumnHeader(draftKey)}
                 {openSubSections.has(draftKey) && drafts.map(screening => renderRow(screening, group))}
 
                 {published.length > 0 && renderSubHeader(publishedKey, 'Publikált vetítések', published.length,
@@ -444,6 +460,7 @@ function ScreeningPage() {
                         Kijelöltek visszavonása ({selectedPublished.length})
                     </button>
                 ))}
+                {openSubSections.has(publishedKey) && renderColumnHeader(publishedKey)}
                 {openSubSections.has(publishedKey) && published.map(screening => renderRow(screening, group))}
             </>
         );
@@ -465,33 +482,40 @@ function ScreeningPage() {
             </header>
 
             <div className="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
-                <div className="p-6 border-b border-slate-50 bg-slate-50/50 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                        <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
-                            <button type="button"
-                                onClick={() => setViewMode('list')}
-                                className={`px-6 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${viewMode === 'list' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
-                                Lista nézet
-                            </button>
-                            <button type="button"
-                                onClick={() => setViewMode('calendar')}
-                                className={`px-6 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${viewMode === 'calendar' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
-                                Naptár nézet
-                            </button>
+                <div className="p-8 border-b border-slate-50 bg-slate-50/30 space-y-6">
+                    <div className="flex flex-wrap items-end justify-between gap-6">
+                        <div className="space-y-3">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1">Nézet</label>
+                            <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
+                                <button type="button"
+                                    onClick={() => setViewMode('list')}
+                                    className={`px-6 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${viewMode === 'list' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                                    Lista nézet
+                                </button>
+                                <button type="button"
+                                    onClick={() => setViewMode('calendar')}
+                                    className={`px-6 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${viewMode === 'calendar' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                                    Naptár nézet
+                                </button>
+                            </div>
                         </div>
 
-                        <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
-                            {[['all', 'Összes'], ['upcoming', 'Aktuális'], ['past', 'Lejárt']].map(([value, label]) => (
-                                <button key={value} type="button"
-                                    onClick={() => { setTimeFilter(value); clearSelection(); }}
-                                    className={`px-5 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${timeFilter === value ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
-                                    {label}
-                                </button>
-                            ))}
+                        <div className="space-y-3">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1 md:ml-0 md:mr-1 md:text-right">Szűrés</label>
+                            <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
+                                {[['all', 'Összes'], ['upcoming', 'Aktuális'], ['past', 'Lejárt']].map(([value, label]) => (
+                                    <button key={value} type="button"
+                                        onClick={() => { setTimeFilter(value); clearSelection(); }}
+                                        className={`px-5 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${timeFilter === value ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     </div>
 
-                    <div className="relative group max-w-md transition-all">
+                    <div className="relative group max-w-md transition-all space-y-3">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1">Keresés</label>
                         <input
                             type="text"
                             placeholder="KERESÉS FILMCÍM ALAPJÁN..."
@@ -504,20 +528,22 @@ function ScreeningPage() {
 
                 {viewMode === 'list' ? (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
-                            <thead className="bg-slate-50/50">
-                                <tr>
-                                    <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Vetítés</th>
-                                    <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Terem</th>
-                                    <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Időpont</th>
-                                    <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Jegyár (Alap)</th>
-                                    <th className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Műveletek</th>
-                                </tr>
-                            </thead>
+                        <table className="w-full text-left border-collapse table-fixed">
+                            <colgroup>
+                                <col />
+                                <col className="w-48" />
+                                <col className="w-48" />
+                                <col className="w-44" />
+                            </colgroup>
+                            {timeFilter !== 'all' && (
+                                <thead>
+                                    {renderFilmHeader('films-header')}
+                                </thead>
+                            )}
                             <tbody>
                                 {loading ? (
                                     <tr>
-                                        <td colSpan="5" className="py-20 text-center font-bold text-slate-300 animate-pulse uppercase text-[10px] tracking-[0.3em]">
+                                        <td colSpan="4" className="py-20 text-center font-bold text-slate-300 animate-pulse uppercase text-[10px] tracking-[0.3em]">
                                             Adatok szinkronizálása...
                                         </td>
                                     </tr>
@@ -537,7 +563,7 @@ function ScreeningPage() {
                                             <Fragment key={group.movieId}>
                                                 {(startsActive || startsPast) && (
                                                     <tr>
-                                                        <td colSpan="5" className="px-5 pt-6 pb-3 bg-white">
+                                                        <td colSpan="4" className="px-5 pt-6 pb-3 bg-white">
                                                             <button type="button" onClick={() => toggleSection(sectionKey)}
                                                                 className="w-full flex items-center gap-4 text-left">
                                                                 <h3 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">
@@ -549,50 +575,77 @@ function ScreeningPage() {
                                                         </td>
                                                     </tr>
                                                 )}
+                                                {(startsActive || startsPast) && !sectionHidden && renderFilmHeader(`${sectionKey}-header`)}
                                                 {!sectionHidden && (
-                                                    <>
-                                                        <tr
-                                                            onClick={() => toggleGroup(group.movieId)}
-                                                            className="bg-slate-50/70 border-t border-slate-100 cursor-pointer hover:bg-slate-100/70 transition-all"
-                                                        >
-                                                            <td colSpan="5" className="px-5 py-4">
-                                                                <div className="flex flex-wrap items-center justify-between gap-4">
-                                                                    <div className="flex flex-wrap items-center gap-3">
-                                                                        <h5 className="font-black text-slate-900 text-sm uppercase tracking-tighter">{group.title}</h5>
-                                                                        <span className={`inline-block w-0 h-0 border-y-[5px] border-y-transparent border-l-[8px] border-l-slate-900 transition-transform ${isOpen ? 'rotate-90' : ''}`}></span>
-                                                                        <span className={`text-[9px] font-black uppercase tracking-widest ${badgeColor}`}>
-                                                                            {badgeLabel}
-                                                                        </span>
-                                                                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
-                                                                            {group.items.length} vetítés
-                                                                            {pastOnly
-                                                                                ? ` • ${formatRange(group.firstStart, group.lastStart)}`
-                                                                                : ` • ${group.upcoming} közelgő`}
-                                                                        </span>
-                                                                        {!pastOnly && group.draftUpcoming > 0 && (
-                                                                            <span className="text-[9px] font-bold text-amber-500 uppercase tracking-wider">{group.draftUpcoming} nem publikált</span>
-                                                                        )}
-                                                                    </div>
+                                                    <tr
+                                                        onClick={() => toggleGroup(group.movieId)}
+                                                        className="bg-slate-50/70 border-t border-slate-100 cursor-pointer hover:bg-slate-100/70 transition-all"
+                                                    >
+                                                        <td className="px-5 py-4">
+                                                            <div className="flex items-center gap-3">
+                                                                <h5 className="font-black text-slate-900 text-sm uppercase tracking-tighter">{group.title}</h5>
+                                                                <span className={`shrink-0 inline-block w-0 h-0 border-y-[5px] border-y-transparent border-l-[8px] border-l-slate-900 transition-transform ${isOpen ? 'rotate-90' : ''}`}></span>
+                                                            </div>
+                                                        </td>
 
-                                                                    {!pastOnly && !group.movieActive && (
-                                                                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Előbb aktiváld a filmet</span>
-                                                                    )}
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                    </>
+                                                        <td className="px-5 py-4 text-center">
+                                                            <div className="flex flex-col items-center gap-1">
+                                                                <span className={`text-[9px] font-black uppercase tracking-widest ${badgeColor}`}>
+                                                                    {badgeLabel}
+                                                                </span>
+                                                                {!pastOnly && !group.movieActive && (
+                                                                    <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Előbb aktiváld a filmet</span>
+                                                                )}
+                                                            </div>
+                                                        </td>
+
+                                                        <td className="px-5 py-4 text-center">
+                                                            {!pastOnly && group.upcoming > 0 ? (
+                                                                <span className="text-sm font-black text-slate-900">{group.upcoming}</span>
+                                                            ) : (
+                                                                <span className="text-sm font-black text-slate-300">–</span>
+                                                            )}
+                                                        </td>
+
+                                                        <td className="px-5 py-4 text-center">
+                                                            {!pastOnly && group.draftUpcoming > 0 ? (
+                                                                <span className="text-sm font-black text-slate-900">{group.draftUpcoming}</span>
+                                                            ) : (
+                                                                <span className="text-sm font-black text-slate-300">–</span>
+                                                            )}
+                                                        </td>
+                                                    </tr>
                                                 )}
 
-
-                                                {!sectionHidden && isOpen && (pastOnly
-                                                    ? group.items.map(screening => renderRow(screening, group))
-                                                    : renderSections(group))}
+                                                {!sectionHidden && isOpen && (
+                                                    <tr>
+                                                        <td colSpan="4" className="p-0 pl-10 bg-white">
+                                                            <table className="w-full text-left border-collapse table-fixed">
+                                                                <colgroup>
+                                                                    <col className="w-[12%]" />
+                                                                    <col className="w-[14%]" />
+                                                                    <col className="w-[22%]" />
+                                                                    <col className="w-[16%]" />
+                                                                    <col />
+                                                                </colgroup>
+                                                                <tbody>
+                                                                    {pastOnly ? (
+                                                                        <>
+                                                                            {renderColumnHeader(`past-${group.movieId}`)}
+                                                                            {group.items.map(screening => renderRow(screening, group))}
+                                                                        </>
+                                                                    ) : renderSections(group)}
+                                                                </tbody>
+                                                            </table>
+                                                        </td>
+                                                    </tr>
+                                                )}
                                             </Fragment>
                                         );
                                     })
                                 ) : (
                                     <tr>
-                                        <td colSpan="5" className="py-20 text-center">
+                                        <td colSpan="4" className="py-20 text-center">
                                             <p className="text-slate-400 font-bold tracking-widest uppercase text-[10px] italic">
                                                 {searchTerm.trim() ? 'Nincs a keresésnek megfelelő vetítés' : timeFilter === 'upcoming' ? 'Nincs közelgő vetítés' : timeFilter === 'past' ? 'Nincs lejárt vetítés' : 'Nincs rögzített vetítés az adatbázisban'}
                                             </p>
