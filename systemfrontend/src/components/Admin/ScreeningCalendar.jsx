@@ -21,7 +21,7 @@ const parseFocus = (value) => {
 const formatTime = (ms) =>
     new Date(ms).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
 
-function ScreeningCalendar({ screenings, room, focusDate, previewItems = [], compact = false, onSelect }) {
+function ScreeningCalendar({ screenings, room, focusDate, previewItems = [], compact = false, hideRoomFilter = false, onSelect }) {
     const labelWidth = compact ? 80 : 112;
     const hourWidth = compact ? 40 : 48;
 
@@ -143,14 +143,16 @@ function ScreeningCalendar({ screenings, room, focusDate, previewItems = [], com
                             </>
                         )}
                     </div>
-                    <select
-                        value={roomFilter}
-                        onChange={(e) => setRoomFilter(e.target.value)}
-                        className="bg-slate-50 border-2 border-slate-100 rounded-xl py-2 px-3 text-[10px] font-black uppercase tracking-widest text-slate-700 outline-none focus:border-blue-600"
-                    >
-                        <option value="all">Minden terem</option>
-                        {rooms.map(r => <option key={r} value={r}>{r}</option>)}
-                    </select>
+                    {!hideRoomFilter && (
+                        <select
+                            value={roomFilter}
+                            onChange={(e) => setRoomFilter(e.target.value)}
+                            className="bg-slate-50 border-2 border-slate-100 rounded-xl py-2 px-3 text-[10px] font-black uppercase tracking-widest text-slate-700 outline-none focus:border-blue-600"
+                        >
+                            <option value="all">Minden terem</option>
+                            {rooms.map(r => <option key={r} value={r}>{r}</option>)}
+                        </select>
+                    )}
                 </div>
             </div>
 

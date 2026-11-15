@@ -31,6 +31,9 @@ const matchesSearch = (s, term) =>
 const matchesType = (s, typeFilter) =>
     typeFilter === 'all' || s.screeningTypeId === typeFilter;
 
+const matchesRoom = (s, roomFilter) =>
+    roomFilter === 'all' || String(s.roomId) === roomFilter;
+
 // Kezdés, film vége, takarítás vége
 const getTimes = (s) => {
     const start = new Date(s.startTime);
@@ -46,6 +49,7 @@ function ScreeningPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [typeFilter, setTypeFilter] = useState('all');
     const [screeningTypes, setScreeningTypes] = useState([]);
+    const [roomFilter, setRoomFilter] = useState('all');
 
     const [expanded, setExpanded] = useState(() => new Set());
 
@@ -125,13 +129,21 @@ function ScreeningPage() {
         screeningService.getScreeningTypes().then(setScreeningTypes);
     }, []);
 
+    const rooms = useMemo(() => {
+        const map = new Map();
+        screenings.forEach(s => { if (s.roomId != null) map.set(s.roomId, s.roomName); });
+        return [...map.entries()]
+            .map(([id, name]) => ({ id, name }))
+            .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'hu'));
+    }, [screenings]);
+
     const groups = useMemo(() => {
         const now = new Date();
         const term = searchTerm.trim().toLowerCase();
         const map = new Map();
 
         screenings.forEach(s => {
-            if (!matchesSearch(s, term) || !matchesType(s, typeFilter)) return;
+            if (!matchesSearch(s, term) || !matchesType(s, typeFilter) || !matchesRoom(s, roomFilter)) return;
             if (!map.has(s.movieId)) {
                 map.set(s.movieId, {
                     movieId: s.movieId,
@@ -173,17 +185,17 @@ function ScreeningPage() {
                 items: timeFilter === 'past' ? [...g.items].reverse() : g.items
             }))
             .sort((a, b) => (a.allPast - b.allPast) || (b.newestId - a.newestId));
-    }, [screenings, timeFilter, searchTerm, typeFilter]);
+    }, [screenings, timeFilter, searchTerm, typeFilter, roomFilter]);
 
     const filteredScreenings = useMemo(() => {
         const now = new Date();
         const term = searchTerm.trim().toLowerCase();
         return screenings.filter(s => {
-            if (!matchesSearch(s, term) || !matchesType(s, typeFilter)) return false;
+            if (!matchesSearch(s, term) || !matchesType(s, typeFilter) || !matchesRoom(s, roomFilter)) return false;
             const isPast = new Date(s.startTime) <= now;
             return timeFilter === 'all' || (timeFilter === 'past' ? isPast : !isPast);
         });
-    }, [screenings, timeFilter, searchTerm, typeFilter]);
+    }, [screenings, timeFilter, searchTerm, typeFilter, roomFilter]);
 
     const runBulk = async (action, ids, fallback) => {
         try {
@@ -540,15 +552,29 @@ function ScreeningPage() {
                         </div>
                     </div>
 
-                    <div className="relative group max-w-md transition-all space-y-3">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1">Keresés</label>
-                        <input
-                            type="text"
-                            placeholder="ID, FILMCÍM"
-                            className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3.5 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase placeholder:text-slate-300 shadow-sm"
-                            value={searchTerm}
-                            onChange={(e) => { setSearchTerm(e.target.value); clearSelection(); }}
-                        />
+                    <div className="flex flex-wrap items-end justify-between gap-6">
+                        <div className="relative group flex-1 min-w-[16rem] max-w-md transition-all space-y-3">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1">Keresés</label>
+                            <input
+                                type="text"
+                                placeholder="ID, FILMCÍM"
+                                className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3.5 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase placeholder:text-slate-300 shadow-sm"
+                                value={searchTerm}
+                                onChange={(e) => { setSearchTerm(e.target.value); clearSelection(); }}
+                            />
+                        </div>
+
+                        <div className="w-64 space-y-3">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1 md:ml-0 md:mr-1 md:text-right">Terem</label>
+                            <select
+                                className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3.5 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase shadow-sm cursor-pointer"
+                                value={roomFilter}
+                                onChange={(e) => { setRoomFilter(e.target.value); clearSelection(); }}
+                            >
+                                <option value="all">Minden terem</option>
+                                {rooms.map(r => <option key={r.id} value={String(r.id)}>{r.name}</option>)}
+                            </select>
+                        </div>
                     </div>
                 </div>
 
@@ -673,7 +699,7 @@ function ScreeningPage() {
                                     <tr>
                                         <td colSpan="4" className="py-20 text-center">
                                             <p className="text-slate-400 font-bold tracking-widest uppercase text-[10px] italic">
-                                                {searchTerm.trim() ? 'Nincs a keresésnek megfelelő vetítés' : typeFilter !== 'all' ? 'Nincs ilyen típusú vetítés' : timeFilter === 'upcoming' ? 'Nincs közelgő vetítés' : timeFilter === 'past' ? 'Nincs lejárt vetítés' : 'Nincs rögzített vetítés az adatbázisban'}
+                                                {searchTerm.trim() ? 'Nincs a keresésnek megfelelő vetítés' : typeFilter !== 'all' || roomFilter !== 'all' ? 'Nincs a szűrésnek megfelelő vetítés' : timeFilter === 'upcoming' ? 'Nincs közelgő vetítés' : timeFilter === 'past' ? 'Nincs lejárt vetítés' : 'Nincs rögzített vetítés az adatbázisban'}
                                             </p>
                                         </td>
                                     </tr>
@@ -686,7 +712,7 @@ function ScreeningPage() {
                         Adatok szinkronizálása...
                     </div>
                 ) : (
-                    <ScreeningCalendar screenings={filteredScreenings} onSelect={openDetails} />
+                    <ScreeningCalendar screenings={filteredScreenings} hideRoomFilter onSelect={openDetails} />
                 )}
             </div>
 
