@@ -43,7 +43,13 @@ namespace systembackend.Controllers
                 .Select(t => new { t.Id, t.TypeName, t.Multiplier })
                 .ToListAsync();
 
-            return Ok(new { settings.DefaultBasePrice, settings.UpdatedAt, ticketTypes, seatTypes });
+            var screeningTypes = await _context.ScreeningTypes
+                .AsNoTracking()
+                .OrderBy(t => t.Multiplier)
+                .Select(t => new { t.Id, t.TypeName, t.Multiplier })
+                .ToListAsync();
+
+            return Ok(new { settings.DefaultBasePrice, settings.UpdatedAt, ticketTypes, seatTypes, screeningTypes });
         }
 
         // PUT: api/PricingAdmin/default-base-price

@@ -37,6 +37,8 @@ public partial class CinemaDbContext : DbContext
 
     public virtual DbSet<Screening> Screenings { get; set; }
 
+    public virtual DbSet<ScreeningType> ScreeningTypes { get; set; }
+
     public virtual DbSet<Seat> Seats { get; set; }
 
     public virtual DbSet<SeatType> SeatTypes { get; set; }
@@ -290,6 +292,7 @@ public partial class CinemaDbContext : DbContext
                 .HasDefaultValue(1.0m)
                 .HasColumnType("decimal(3, 2)");
             entity.Property(e => e.RoomId).HasColumnName("RoomID");
+            entity.Property(e => e.ScreeningTypeId).HasColumnName("ScreeningTypeID");
             entity.Property(e => e.SubtitleLanguageId).HasColumnName("SubtitleLanguageID");
 
             entity.HasOne(d => d.AudioLanguage).WithMany(p => p.ScreeningAudioLanguages)
@@ -307,9 +310,25 @@ public partial class CinemaDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("FK__Screening__RoomI__0C85DE4D");
 
+            entity.HasOne(d => d.ScreeningType).WithMany(p => p.Screenings)
+                .HasForeignKey(d => d.ScreeningTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Screenings_ScreeningTypes");
+
             entity.HasOne(d => d.SubtitleLanguage).WithMany(p => p.ScreeningSubtitleLanguages)
                 .HasForeignKey(d => d.SubtitleLanguageId)
                 .HasConstraintName("FK__Screening__Subti__10566F31");
+        });
+
+        modelBuilder.Entity<ScreeningType>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__Screenin__3214EC2725F436C4");
+
+            entity.HasIndex(e => e.TypeName, "UQ__Screenin__D4E7DFA808ABDD81").IsUnique();
+
+            entity.Property(e => e.Id).HasColumnName("ID");
+            entity.Property(e => e.Multiplier).HasColumnType("decimal(5, 2)");
+            entity.Property(e => e.TypeName).HasMaxLength(50);
         });
 
         modelBuilder.Entity<Seat>(entity =>

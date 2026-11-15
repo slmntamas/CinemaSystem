@@ -23,6 +23,8 @@ public partial class Screening
 
     public bool IsPublished { get; set; }
 
+    public int ScreeningTypeId { get; set; }
+
     public virtual Language AudioLanguage { get; set; } = null!;
 
     public virtual ICollection<Booking> Bookings { get; set; } = new List<Booking>();
@@ -32,6 +34,8 @@ public partial class Screening
     public virtual ICollection<ReservedSeat> ReservedSeats { get; set; } = new List<ReservedSeat>();
 
     public virtual Room? Room { get; set; }
+
+    public virtual ScreeningType ScreeningType { get; set; } = null!;
 
     public virtual Language? SubtitleLanguage { get; set; }
 }

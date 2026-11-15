@@ -31,7 +31,7 @@ namespace systembackend.Controllers
             public bool Paid { get; set; }
             public bool Cancelled { get; set; }
             public decimal Total { get; set; }
-            public decimal Multiplier { get; set; }
+            public string? ScreeningType { get; set; }
             public List<TicketRow> Tickets { get; set; } = new();
         }
 
@@ -89,7 +89,7 @@ namespace systembackend.Controllers
                     b.BookingTime,
                     b.BookingStatus,
                     b.TotalPrice,
-                    Multiplier = b.Screening!.PriceMultiplier,
+                    ScreeningType = b.Screening!.ScreeningType.TypeName,
                     Tickets = b.Tickets.Select(t => new
                     {
                         t.FinalPrice,
@@ -105,7 +105,7 @@ namespace systembackend.Controllers
                 Paid = b.BookingStatus == "Paid",
                 Cancelled = b.BookingStatus == "Cancelled",
                 Total = (decimal)b.TotalPrice,
-                Multiplier = (decimal)b.Multiplier,
+                ScreeningType = b.ScreeningType,
                 Tickets = b.Tickets.Select(t => new TicketRow
                 {
                     Price = (decimal)t.FinalPrice,
@@ -149,7 +149,7 @@ namespace systembackend.Controllers
                 }
             }
 
-            var allTickets = paidNow.SelectMany(r => r.Tickets.Select(t => new { t, r.Multiplier })).ToList();
+            var allTickets = paidNow.SelectMany(r => r.Tickets.Select(t => new { t, r.ScreeningType })).ToList();
 
             var ticketTypes = allTickets
                 .GroupBy(x => x.t.TicketType)
@@ -161,12 +161,8 @@ namespace systembackend.Controllers
                 .Select(g => new { Name = g.Key, Count = g.Count(), Revenue = g.Sum(x => x.t.Price) })
                 .OrderByDescending(g => g.Count).ToList();
 
-            var seatTypes = await _context.SeatTypes.AsNoTracking().ToListAsync();
-            string TypeName(decimal m) =>
-                seatTypes.FirstOrDefault(t => t.Multiplier == m)?.TypeName ?? $"{m:0.##}x";
-
             var screeningTypes = allTickets
-                .GroupBy(x => TypeName(x.Multiplier))
+                .GroupBy(x => x.ScreeningType ?? "Ismeretlen")
                 .Select(g => new { Name = g.Key, Count = g.Count(), Revenue = g.Sum(x => x.t.Price) })
                 .OrderByDescending(g => g.Count).ToList();
 

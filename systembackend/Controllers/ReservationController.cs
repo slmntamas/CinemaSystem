@@ -42,6 +42,7 @@ namespace systembackend.Controllers
                     s.StartTime,
                     s.BasePrice,
                     s.PriceMultiplier,
+                    ScreeningType = s.ScreeningType.TypeName,
                     MovieTitle = s.Movie.Title,
                     AgeRating = s.Movie.AgeRating,
                     MovieActive = s.Movie.IsActive,
@@ -61,8 +62,6 @@ namespace systembackend.Controllers
                 return BadRequest("Ez a vetítés jelenleg nem foglalható.");
             var ageError = await AgeRestriction.CheckAsync(_context, User, userId, screening.AgeRating, screening.StartTime);
             if (ageError != null) return BadRequest(ageError);
-
-            var format = await ScreeningFormat.LoadAsync(_context);
 
             var seats = await _context.Seats
                 .Where(s => s.RoomId == screening.RoomId)
@@ -116,7 +115,7 @@ namespace systembackend.Controllers
                     screening.TotalColumns,
                     screening.AudioLanguage,
                     screening.SubtitleLanguage,
-                    Format = format(screening.PriceMultiplier),
+                    Format = screening.ScreeningType,
                     HoldMinutes,
                     MaxSeats = MaxSeatsPerBooking
                 },

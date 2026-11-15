@@ -13,7 +13,6 @@ namespace systembackend.Controllers
     public class ScreeningController : ControllerBase
     {
         private const decimal MaxBasePrice = 100000m;
-        private const decimal MaxPriceMultiplier = 10m;
         private const int UpcomingDays = 7;
         private readonly CinemaDbContext _context;
 
@@ -39,6 +38,8 @@ namespace systembackend.Controllers
                     s.StartTime,
                     s.BasePrice,
                     s.PriceMultiplier,
+                    s.ScreeningTypeId,
+                    ScreeningType = s.ScreeningType.TypeName,
                     DurationMinutes = s.Movie.DurationMinutes,
                     PaidBookings = _context.Bookings.Count(b => b.ScreeningId == s.Id && b.BookingStatus == "Paid"),
                     CleanupMinutes = s.Room.DefaultCleanupTime
@@ -59,6 +60,8 @@ namespace systembackend.Controllers
                 r.StartTime,
                 r.BasePrice,
                 r.PriceMultiplier,
+                r.ScreeningTypeId,
+                r.ScreeningType,
                 r.DurationMinutes,
                 r.PaidBookings,
                 r.CleanupMinutes
@@ -78,6 +81,7 @@ namespace systembackend.Controllers
                     x.StartTime,
                     x.BasePrice,
                     x.PriceMultiplier,
+                    ScreeningType = x.ScreeningType.TypeName,
                     MovieId = x.MovieId,
                     MovieTitle = x.Movie.Title,
                     MovieActive = x.Movie.IsActive,
@@ -92,11 +96,6 @@ namespace systembackend.Controllers
                 .FirstOrDefaultAsync();
 
             if (s == null) return NotFound("A vetítés nem található.");
-
-            var typeName = await _context.SeatTypes
-                .Where(t => t.Multiplier == s.PriceMultiplier)
-                .Select(t => t.TypeName)
-                .FirstOrDefaultAsync();
 
             var bookings = await _context.Bookings
                 .AsNoTracking()
@@ -149,7 +148,7 @@ namespace systembackend.Controllers
                 s.StartTime,
                 s.BasePrice,
                 s.PriceMultiplier,
-                ScreeningType = typeName,
+                s.ScreeningType,
                 s.MovieId,
                 s.MovieTitle,
                 s.ShowStatus,
@@ -232,6 +231,7 @@ namespace systembackend.Controllers
                     RoomName = s.Room.RoomName,
                     s.BasePrice,
                     s.PriceMultiplier,
+                    Format = s.ScreeningType.TypeName,
                     MinSeatMultiplier = _context.Seats
                         .Where(t => t.RoomId == s.RoomId && t.IsAvailable != false)
                         .Min(t => (decimal?)t.SeatType.Multiplier),
@@ -241,8 +241,6 @@ namespace systembackend.Controllers
                 })
                 .ToListAsync();
 
-            var format = await ScreeningFormat.LoadAsync(_context);
-
             return Ok(list.Select(s => new
             {
                 s.Id,
@@ -251,7 +249,7 @@ namespace systembackend.Controllers
                 Price = PriceCalculator.SeatPrice(s.BasePrice, s.PriceMultiplier, s.MinSeatMultiplier ?? 1m),
                 s.AudioLanguage,
                 s.SubtitleLanguage,
-                Format = format(s.PriceMultiplier)
+                s.Format
             }));
         }
 
@@ -263,8 +261,6 @@ namespace systembackend.Controllers
                 return BadRequest($"{dto.StartTime:yyyy. MM. dd. HH:mm} – múltbeli időpontra nem írható ki vetítés!");
             if (dto.BasePrice < 0 || dto.BasePrice > MaxBasePrice)
                 return BadRequest($"Az alapár 0 és {MaxBasePrice:N0} Ft között lehet.");
-            if (dto.PriceMultiplier <= 0 || dto.PriceMultiplier >= MaxPriceMultiplier)
-                return BadRequest("Érvénytelen vetítéstípus-szorzó.");
 
             try
             {
@@ -272,6 +268,8 @@ namespace systembackend.Controllers
                     return BadRequest("Érvénytelen hangnyelv.");
                 if (dto.SubtitleLanguageId != null && !await _context.Languages.AnyAsync(l => l.Id == dto.SubtitleLanguageId))
                     return BadRequest("Érvénytelen feliratnyelv.");
+                var screeningType = await _context.ScreeningTypes.FindAsync(dto.ScreeningTypeId);
+                if (screeningType == null) return BadRequest("Érvénytelen vetítéstípus.");
                 var movie = await _context.Movies.FindAsync(dto.MovieId);
                 if (movie == null) return NotFound("A film nem található.");
                 if (movie.IsActive != true)
@@ -309,7 +307,8 @@ namespace systembackend.Controllers
                     RoomId = dto.RoomId,
                     StartTime = dto.StartTime,
                     BasePrice = dto.BasePrice,
-                    PriceMultiplier = dto.PriceMultiplier,
+                    ScreeningTypeId = screeningType.Id,
+                    PriceMultiplier = screeningType.Multiplier,
                     AudioLanguageId = dto.AudioLanguageId,
                     SubtitleLanguageId = dto.SubtitleLanguageId,
                     IsPublished = false
@@ -477,15 +476,12 @@ namespace systembackend.Controllers
         private static string IdList(IEnumerable<Screening> screenings) =>
             string.Join(", ", screenings.Select(s => $"#{s.Id}"));
 
-        [HttpGet("seat-types")]
-        public async Task<ActionResult<IEnumerable<object>>> GetScreeningSeatTypes()
+        [HttpGet("screening-types")]
+        public async Task<ActionResult<IEnumerable<object>>> GetScreeningTypes()
         {
-            var types = await _context.SeatTypes
-                .Select(st => new {
-                    id = st.Id,
-                    typeName = st.TypeName,
-                    multiplier = st.Multiplier
-                })
+            var types = await _context.ScreeningTypes
+                .OrderBy(t => t.Multiplier)
+                .Select(t => new { t.Id, t.TypeName, t.Multiplier })
                 .ToListAsync();
             return Ok(types);
         }
