@@ -14,6 +14,7 @@
         public decimal VoteAverage { get; set; }
         public int AgeRating { get; set; }
         public int UpcomingScreeningCount { get; set; }
+        public int UnpublishedScreeningCount { get; set; }
         public bool IsActive { get; set; }
         public DateTime? CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }

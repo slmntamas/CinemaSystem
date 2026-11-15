@@ -249,19 +249,24 @@ function MovieHub() {
                                             ) : movie.showStatus === 'Draft' ? (
                                                 <div className="flex flex-col gap-0.5">
                                                     <span className="text-[10px] font-black text-blue-500 uppercase tracking-tighter">Előkészítés</span>
-                                                    {movie.upcomingScreeningCount > 0 && (
-                                                        <span className="text-[9px] font-bold text-amber-500 uppercase tracking-wider">Van vetítés, nem publikus</span>
+                                                    {movie.unpublishedScreeningCount > 0 && (
+                                                        <span className="text-[9px] font-bold text-amber-500 uppercase tracking-wider">{movie.unpublishedScreeningCount} nem publikált vetítés</span>
                                                     )}
                                                 </div>
                                             ) : movie.showStatus === 'ComingSoon' ? (
                                                 <div className="flex flex-col gap-0.5">
                                                     <span className="text-[10px] font-black text-amber-600 uppercase tracking-tighter">Hamarosan</span>
-                                                    {movie.upcomingScreeningCount > 0 && (
-                                                        <span className="text-[9px] font-bold text-amber-500 uppercase tracking-wider">Van vetítés, nem publikus</span>
+                                                    {movie.unpublishedScreeningCount > 0 && (
+                                                        <span className="text-[9px] font-bold text-amber-500 uppercase tracking-wider">{movie.unpublishedScreeningCount} nem publikált vetítés</span>
                                                     )}
                                                 </div>
                                             ) : movie.upcomingScreeningCount > 0 ? (
-                                                <span className="text-[10px] font-black text-emerald-600 uppercase tracking-tighter">Műsoron</span>
+                                                <div className="flex flex-col gap-0.5">
+                                                    <span className="text-[10px] font-black text-emerald-600 uppercase tracking-tighter">Műsoron</span>
+                                                    {movie.unpublishedScreeningCount > 0 && (
+                                                        <span className="text-[9px] font-bold text-amber-500 uppercase tracking-wider">+{movie.unpublishedScreeningCount} nem publikált</span>
+                                                    )}
+                                                </div>
                                             ) : (
                                                 <div className="flex flex-col gap-0.5">
                                                     <span className="text-[10px] font-black text-red-500 uppercase tracking-tighter">Műsoron</span>

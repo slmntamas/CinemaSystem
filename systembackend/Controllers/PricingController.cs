@@ -36,8 +36,9 @@ namespace systembackend.Controllers
 
             var basePrices = await _context.Screenings
                 .Where(s => s.StartTime > now
-                         && s.Movie.IsActive == true
-                         && s.Movie.ShowStatus == MovieShowStatus.NowShowing)
+                        && s.IsPublished
+                        && s.Movie.IsActive == true
+                        && s.Movie.ShowStatus == MovieShowStatus.NowShowing)
                 .Select(s => s.BasePrice)
                 .Distinct()
                 .OrderBy(p => p)

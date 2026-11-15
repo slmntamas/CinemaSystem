@@ -59,7 +59,8 @@ function MoviesPage() {
                         return [];
                     })
                 ]);
-                setMovies(movieData.filter(m => m.isActive && m.showStatus !== 'Draft'));
+                setMovies(movieData.filter(m => m.isActive
+                    && (m.showStatus === 'ComingSoon' || (m.showStatus === 'NowShowing' && m.upcomingScreeningCount > 0))));
                 setScreenings(screeningData);
             } catch (err) {
                 console.error("Hiba a filmek betöltésekor:", err);

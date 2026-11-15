@@ -46,6 +46,7 @@ namespace systembackend.Controllers
                     AgeRating = s.Movie.AgeRating,
                     MovieActive = s.Movie.IsActive,
                     ShowStatus = s.Movie.ShowStatus,
+                    s.IsPublished,
                     RoomName = s.Room.RoomName,
                     s.Room.TotalRows,
                     s.Room.TotalColumns,
@@ -56,7 +57,7 @@ namespace systembackend.Controllers
 
             if (screening == null) return NotFound("A vetítés nem található.");
             if (screening.StartTime <= now) return BadRequest("Erre a vetítésre már nem lehet jegyet foglalni.");
-            if (screening.MovieActive != true || screening.ShowStatus != MovieShowStatus.NowShowing)
+            if (!screening.IsPublished || screening.MovieActive != true || screening.ShowStatus != MovieShowStatus.NowShowing)
                 return BadRequest("Ez a vetítés jelenleg nem foglalható.");
             var ageError = await AgeRestriction.CheckAsync(_context, User, userId, screening.AgeRating, screening.StartTime);
             if (ageError != null) return BadRequest(ageError);
@@ -154,7 +155,7 @@ namespace systembackend.Controllers
 
             if (screening == null) return NotFound("A vetítés nem található.");
             if (screening.StartTime <= now) return BadRequest("Erre a vetítésre már nem lehet jegyet foglalni.");
-            if (screening.Movie?.IsActive != true || screening.Movie.ShowStatus != MovieShowStatus.NowShowing)
+            if (!screening.IsPublished || screening.Movie?.IsActive != true || screening.Movie.ShowStatus != MovieShowStatus.NowShowing)
                 return BadRequest("Ez a vetítés jelenleg nem foglalható.");
             var ageError = await AgeRestriction.CheckAsync(_context, User, userId, screening.Movie.AgeRating, screening.StartTime);
             if (ageError != null) return BadRequest(ageError);

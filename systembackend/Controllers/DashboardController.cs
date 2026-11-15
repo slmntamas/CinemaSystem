@@ -217,6 +217,7 @@ namespace systembackend.Controllers
                     MovieTitle = s.Movie.Title,
                     MovieActive = s.Movie.IsActive,
                     ShowStatus = s.Movie.ShowStatus,
+                    s.IsPublished,
                     RoomName = s.Room.RoomName,
                     Capacity = _context.Seats.Count(t => t.RoomId == s.RoomId && t.IsAvailable != false),
                     Sold = _context.Bookings
@@ -233,7 +234,8 @@ namespace systembackend.Controllers
                 s.RoomName,
                 s.Capacity,
                 s.Sold,
-                Published = s.MovieActive == true
+                Published = s.IsPublished
+                    && s.MovieActive == true
                     && s.ShowStatus == MovieShowStatus.NowShowing
             });
 

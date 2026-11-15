@@ -60,8 +60,20 @@ const screeningService = {
         const response = await axios.get(`${API_URL}/movie/${movieId}`);
         return response.data;
     },
-    deleteByMovie: async (movieId) => {
-        const response = await axios.delete(`${API_URL}/movie/${movieId}`);
+    publishScreenings: async (ids) => {
+        const response = await axios.post(`${API_URL}/publish`, { ids });
+        return response.data;
+    },
+    unpublishScreenings: async (ids) => {
+        const response = await axios.post(`${API_URL}/unpublish`, { ids });
+        return response.data;
+    },
+    deleteScreenings: async (ids) => {
+        const response = await axios.post(`${API_URL}/delete`, { ids });
+        return response.data;
+    },
+    unpublishScreening: async (id) => {
+        const response = await axios.post(`${API_URL}/${id}/unpublish`);
         return response.data;
     },
     getDetails: async (id) => {

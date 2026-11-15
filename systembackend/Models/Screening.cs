@@ -21,6 +21,8 @@ public partial class Screening
 
     public int? SubtitleLanguageId { get; set; }
 
+    public bool IsPublished { get; set; }
+
     public virtual Language AudioLanguage { get; set; } = null!;
 
     public virtual ICollection<Booking> Bookings { get; set; } = new List<Booking>();

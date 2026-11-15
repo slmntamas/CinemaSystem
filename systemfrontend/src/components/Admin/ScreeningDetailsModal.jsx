@@ -32,7 +32,7 @@ function ScreeningDetailsModal({ screening, onClose, onReload }) {
     if (!screening) return null;
 
     const isPast = new Date(screening.startTime) <= new Date();
-    const published = screening.movieActive && screening.showStatus === 'NowShowing';
+    const published = screening.isPublished === true;
     const [badge, badgeColor] = isPast
         ? ['Lejárt', 'text-slate-500']
         : published

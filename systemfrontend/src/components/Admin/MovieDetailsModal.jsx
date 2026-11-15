@@ -57,7 +57,7 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
             onClose();
         } catch (error) {
             console.error("Hiba az állapot mentésekor:", error);
-            alert("Hiba történt a mentéskor!");
+            alert(typeof error.response?.data === 'string' ? error.response.data : "Hiba történt a mentéskor!");
         } finally {
             setSubmitting(false);
         }

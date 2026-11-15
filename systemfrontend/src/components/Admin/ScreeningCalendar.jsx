@@ -199,7 +199,7 @@ function ScreeningCalendar({ screenings, room, focusDate, previewItems = [], com
                                         const cleanLeft = pct(seg.movieEnd);
                                         const cleanWidth = pct(seg.cleanEnd) - cleanLeft;
                                         const s = seg.screening;
-                                        const published = s.showStatus === 'NowShowing';
+                                        const published = s.isPublished === true;
 
                                         let filmClass, filmText, filmSub, cleanClass, tag = '';
                                         if (seg.preview) {

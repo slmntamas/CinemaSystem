@@ -224,7 +224,7 @@ namespace systembackend.Services.Recommendation
                     Vote = m.VoteAverage,
                     AgeRating = m.AgeRating,
                     Status = m.ShowStatus,
-                    Upcoming = m.Screenings.Count(s => s.StartTime > now),
+                    Upcoming = m.Screenings.Count(s => s.StartTime > now && s.IsPublished),
                     Genres = m.Genres.Select(g => g.Type).ToList()
                 })
                 .ToListAsync(ct);

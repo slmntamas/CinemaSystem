@@ -94,7 +94,8 @@ namespace systembackend.Controllers
                             DurationMinutes = m.DurationMinutes,
                             VoteAverage = m.VoteAverage ?? 0m,
                             AgeRating = m.AgeRating,
-                            UpcomingScreeningCount = m.Screenings.Count(s => s.StartTime > now),
+                            UpcomingScreeningCount = m.Screenings.Count(s => s.StartTime > now && s.IsPublished),
+                            UnpublishedScreeningCount = m.Screenings.Count(s => s.StartTime > now && !s.IsPublished),
                             IsActive = m.IsActive ?? false,
                             CreatedAt = m.CreatedAt,
                             UpdatedAt = m.UpdatedAt,
@@ -126,6 +127,7 @@ namespace systembackend.Controllers
                     if (r.Dto.AgeRating < 0) missing.Add("Korhatár");
 
                     r.Dto.MissingFields = isAdmin ? missing : new List<string>();
+                    if (!isAdmin) r.Dto.UnpublishedScreeningCount = 0;
                     return r.Dto;
                 })
                 .Where(d => isAdmin || (d.IsActive && d.ShowStatus != MovieShowStatus.Draft))
@@ -200,24 +202,30 @@ namespace systembackend.Controllers
             var movie = await _context.Movies.FindAsync(id);
             if (movie == null) return NotFound("A film nem található.");
 
-            var leavingPublished = movie.IsActive == true && movie.ShowStatus == MovieShowStatus.NowShowing
-                && !(request.IsActive && request.ShowStatus == MovieShowStatus.NowShowing);
+            var now = DateTime.Now;
+            var wasPublished = movie.IsActive == true && movie.ShowStatus == MovieShowStatus.NowShowing;
+            var willBePublished = request.IsActive && request.ShowStatus == MovieShowStatus.NowShowing;
 
-            if (leavingPublished)
-            {
-                var hasBookings = await _context.Bookings.AnyAsync(b =>
-                    b.BookingStatus == "Paid"
-                    && b.Screening!.MovieId == id
-                    && b.Screening.StartTime > DateTime.Now);
+            if (wasPublished && !willBePublished
+                && await ScreeningPublishing.HasUpcomingPaidBookingsAsync(_context, id, now))
+                return Conflict("A filmre már érkezett foglalás, a publikálás nem vonható vissza.");
 
-                if (hasBookings)
-                    return Conflict("A filmre már érkezett foglalás, a publikálás nem vonható vissza.");
-            }
+            if (!wasPublished && willBePublished
+                && await ScreeningPublishing.CountUpcomingDraftsAsync(_context, id, now) == 0)
+                return BadRequest("A film nem tehető Műsoron állapotba, mert nincs kiírt jövőbeli vetítése.");
+
+            await using var tx = await _context.Database.BeginTransactionAsync();
+
+            if (wasPublished && !willBePublished)
+                await ScreeningPublishing.UnpublishUpcomingAsync(_context, id, now);
+            else if (!wasPublished && willBePublished)
+                await ScreeningPublishing.PublishUpcomingDraftsAsync(_context, id, now);
 
             movie.IsActive = request.IsActive;
             movie.ShowStatus = request.IsActive ? request.ShowStatus : MovieShowStatus.Draft;
-            movie.UpdatedAt = DateTime.Now;
+            movie.UpdatedAt = now;
             await _context.SaveChangesAsync();
+            await tx.CommitAsync();
 
             return Ok(new { message = "Film állapota sikeresen frissítve!" });
         }

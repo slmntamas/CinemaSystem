@@ -34,6 +34,7 @@ namespace systembackend.Controllers
                     MovieTitle = s.Movie.Title,
                     MovieActive = s.Movie.IsActive,
                     ShowStatus = s.Movie.ShowStatus,
+                    s.IsPublished,
                     RoomName = s.Room.RoomName,
                     s.StartTime,
                     s.BasePrice,
@@ -53,6 +54,7 @@ namespace systembackend.Controllers
                 r.MovieTitle,
                 r.MovieActive,
                 r.ShowStatus,
+                r.IsPublished,
                 r.RoomName,
                 r.StartTime,
                 r.BasePrice,
@@ -80,6 +82,7 @@ namespace systembackend.Controllers
                     MovieTitle = x.Movie.Title,
                     MovieActive = x.Movie.IsActive,
                     ShowStatus = x.Movie.ShowStatus,
+                    x.IsPublished,
                     DurationMinutes = x.Movie.DurationMinutes,
                     RoomName = x.Room.RoomName,
                     Capacity = _context.Seats.Count(t => t.RoomId == x.RoomId && t.IsAvailable != false),
@@ -150,6 +153,7 @@ namespace systembackend.Controllers
                 s.MovieId,
                 s.MovieTitle,
                 s.ShowStatus,
+                s.IsPublished,
                 s.MovieActive,
                 s.RoomName,
                 s.Capacity,
@@ -192,6 +196,7 @@ namespace systembackend.Controllers
                 .Where(s => s.MovieId != null
                          && s.StartTime > now
                          && s.StartTime < until
+                         && s.IsPublished
                          && s.Movie!.IsActive == true
                          && s.Movie.ShowStatus == MovieShowStatus.NowShowing)
                 .OrderBy(s => s.StartTime)
@@ -216,6 +221,7 @@ namespace systembackend.Controllers
             var list = await _context.Screenings
                 .Where(s => s.MovieId == movieId
                          && s.StartTime > now
+                         && s.IsPublished
                          && s.Movie.IsActive == true
                          && s.Movie.ShowStatus == MovieShowStatus.NowShowing)
                 .OrderBy(s => s.StartTime)
@@ -305,7 +311,8 @@ namespace systembackend.Controllers
                     BasePrice = dto.BasePrice,
                     PriceMultiplier = dto.PriceMultiplier,
                     AudioLanguageId = dto.AudioLanguageId,
-                    SubtitleLanguageId = dto.SubtitleLanguageId
+                    SubtitleLanguageId = dto.SubtitleLanguageId,
+                    IsPublished = false
                 };
 
                 _context.Screenings.Add(newScreening);
@@ -324,6 +331,10 @@ namespace systembackend.Controllers
         {
             var screening = await _context.Screenings.FindAsync(id);
             if (screening == null) return NotFound("A vetítés nem található.");
+            if (screening.IsPublished)
+                return BadRequest("Publikált vetítés nem törölhető. Előbb vond vissza a publikálást.");
+            if (await _context.Bookings.AnyAsync(b => b.ScreeningId == id))
+                return BadRequest("A vetítéshez foglalás tartozik, nem törölhető.");
 
             try
             {
@@ -337,40 +348,134 @@ namespace systembackend.Controllers
             }
         }
 
-        // DELETE: api/Screening/movie/5
-        [HttpDelete("movie/{movieId}")]
-        public async Task<IActionResult> DeleteScreeningsByMovie(int movieId)
+        // POST: api/Screening/delete
+        [HttpPost("delete")]
+        public async Task<IActionResult> DeleteScreenings([FromBody] ScreeningIdsRequest request)
         {
-            var movie = await _context.Movies.FirstOrDefaultAsync(m => m.Id == movieId);
-            if (movie == null) return NotFound("A film nem található.");
+            var (items, error) = await LoadSelectionAsync(request?.Ids);
+            if (error != null) return error;
 
-            if (movie.IsActive == true && movie.ShowStatus == MovieShowStatus.NowShowing)
-                return BadRequest("Publikált film vetítései nem törölhetők. Előbb vond vissza a publikálást.");
+            var published = items!.Where(s => s.IsPublished).ToList();
+            if (published.Count > 0)
+                return BadRequest($"Publikált vetítés nem törölhető, előbb vond vissza: {IdList(published)}");
 
-            var screenings = await _context.Screenings
-                .Where(s => s.MovieId == movieId)
-                .ToListAsync();
-
-            var screeningIds = screenings.Select(s => s.Id).ToList();
+            var ids = items!.Select(s => s.Id).ToList();
             var withBookings = await _context.Bookings
-                .Where(b => b.ScreeningId != null && screeningIds.Contains(b.ScreeningId.Value))
+                .Where(b => b.ScreeningId != null && ids.Contains(b.ScreeningId.Value))
                 .Select(b => b.ScreeningId!.Value)
                 .Distinct()
                 .ToListAsync();
-
-            var deletable = screenings.Where(s => !withBookings.Contains(s.Id)).ToList();
-            var deletableIds = deletable.Select(s => s.Id).ToList();
+            if (withBookings.Count > 0)
+                return BadRequest($"Ezekhez a vetítésekhez foglalás tartozik, nem törölhetők: {IdList(items!.Where(s => withBookings.Contains(s.Id)))}");
 
             var holds = await _context.ReservedSeats
-                .Where(r => r.ScreeningId != null && deletableIds.Contains(r.ScreeningId.Value))
+                .Where(r => r.ScreeningId != null && ids.Contains(r.ScreeningId.Value))
                 .ToListAsync();
 
             _context.ReservedSeats.RemoveRange(holds);
-            _context.Screenings.RemoveRange(deletable);
+            _context.Screenings.RemoveRange(items!);
             await _context.SaveChangesAsync();
 
-            return Ok(new { deleted = deletable.Count, skipped = screenings.Count - deletable.Count });
+            return Ok(new { deleted = items!.Count });
         }
+
+        // POST: api/Screening/publish
+        [HttpPost("publish")]
+        public async Task<IActionResult> PublishScreenings([FromBody] ScreeningIdsRequest request)
+        {
+            var now = DateTime.Now;
+            var (items, error) = await LoadSelectionAsync(request?.Ids);
+            if (error != null) return error;
+
+            var movie = items![0].Movie!;
+            if (movie.IsActive != true)
+                return BadRequest("Inaktív film vetítései nem publikálhatók. Előbb aktiváld a filmet.");
+
+            var invalid = items!.Where(s => s.IsPublished || s.StartTime <= now).ToList();
+            if (invalid.Count > 0)
+                return BadRequest($"Ezek a vetítések már publikáltak vagy lejártak: {IdList(invalid)}");
+
+            await using var tx = await _context.Database.BeginTransactionAsync();
+
+            foreach (var s in items!) s.IsPublished = true;
+            movie.ShowStatus = MovieShowStatus.NowShowing;
+            movie.UpdatedAt = now;
+            await _context.SaveChangesAsync();
+
+            await tx.CommitAsync();
+
+            return Ok(new { published = items!.Count });
+        }
+
+        // POST: api/Screening/unpublish
+        [HttpPost("unpublish")]
+        public async Task<IActionResult> UnpublishScreenings([FromBody] ScreeningIdsRequest request)
+        {
+            var now = DateTime.Now;
+            var (items, error) = await LoadSelectionAsync(request?.Ids);
+            if (error != null) return error;
+
+            var movie = items![0].Movie!;
+
+            var invalid = items!.Where(s => !s.IsPublished || s.StartTime <= now).ToList();
+            if (invalid.Count > 0)
+                return BadRequest($"Ezek a vetítések nincsenek publikálva vagy lejártak: {IdList(invalid)}");
+
+            var ids = items!.Select(s => s.Id).ToList();
+            var booked = await _context.Bookings
+                .Where(b => b.ScreeningId != null && ids.Contains(b.ScreeningId.Value) && b.BookingStatus == "Paid")
+                .Select(b => b.ScreeningId!.Value)
+                .Distinct()
+                .ToListAsync();
+            if (booked.Count > 0)
+                return Conflict($"Ezekre a vetítésekre már érkezett foglalás, nem vonhatók vissza: {IdList(items!.Where(s => booked.Contains(s.Id)))}");
+
+            await using var tx = await _context.Database.BeginTransactionAsync();
+
+            await ScreeningPublishing.RemovePendingHoldsAsync(_context, ids);
+            foreach (var s in items!) s.IsPublished = false;
+
+            var othersLeft = await _context.Screenings.AnyAsync(s => s.MovieId == movie.Id
+                                                                  && !ids.Contains(s.Id)
+                                                                  && s.IsPublished
+                                                                  && s.StartTime > now);
+            if (!othersLeft)
+            {
+                movie.ShowStatus = MovieShowStatus.Draft;
+                movie.UpdatedAt = now;
+            }
+
+            await _context.SaveChangesAsync();
+            await tx.CommitAsync();
+
+            return Ok(new { unpublished = items!.Count, movieUnpublished = !othersLeft });
+        }
+
+        // POST: api/Screening/5/unpublish
+        [HttpPost("{id:int}/unpublish")]
+        public Task<IActionResult> UnpublishScreening(int id) =>
+            UnpublishScreenings(new ScreeningIdsRequest { Ids = new List<int> { id } });
+
+        private async Task<(List<Screening>? Items, IActionResult? Error)> LoadSelectionAsync(List<int>? ids)
+        {
+            var distinct = ids?.Distinct().ToList() ?? new List<int>();
+            if (distinct.Count == 0) return (null, BadRequest("Nincs kijelölt vetítés."));
+
+            var items = await _context.Screenings
+                .Include(s => s.Movie)
+                .Where(s => distinct.Contains(s.Id))
+                .ToListAsync();
+
+            if (items.Count != distinct.Count || items.Any(s => s.Movie == null))
+                return (null, NotFound("A kijelölt vetítések közül legalább egy nem található."));
+            if (items.Select(s => s.MovieId).Distinct().Count() > 1)
+                return (null, BadRequest("Egyszerre csak egy film vetítései kezelhetők."));
+
+            return (items, null);
+        }
+
+        private static string IdList(IEnumerable<Screening> screenings) =>
+            string.Join(", ", screenings.Select(s => $"#{s.Id}"));
 
         [HttpGet("seat-types")]
         public async Task<ActionResult<IEnumerable<object>>> GetScreeningSeatTypes()
