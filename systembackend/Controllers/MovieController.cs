@@ -14,6 +14,7 @@ namespace systembackend.Controllers
         private readonly CinemaDbContext _context;
         private readonly TmdbService _tmdbService;
         private const string ImageBaseUrl = "https://image.tmdb.org/t/p/w500";
+        private const string BackdropBaseUrl = "https://image.tmdb.org/t/p/original";
 
         public MovieController(CinemaDbContext context, TmdbService tmdbService)
         {
@@ -103,6 +104,12 @@ namespace systembackend.Controllers
                         },
                         ShowStatus = m.ShowStatus,
                         RawPoster = m.PosterUrl,
+                        RawBackdrop = m.BackdropUrl,
+                        RawReleaseDate = m.ReleaseDate,
+                        RawVoteAverage = m.VoteAverage,
+                        m.StudioId,
+                        m.ImdbId,
+                        m.Popularity,
                         VoteCount = m.VoteCount,
                         DirectorCount = m.Credits.Count(c => c.Occupation.Title == "Rendező"),
                         ActorCount = m.Credits.Count(c => c.Occupation.Title == "Színész")
@@ -115,15 +122,20 @@ namespace systembackend.Controllers
 
                     var missing = new List<string>();
                     if (string.IsNullOrWhiteSpace(r.RawPoster) || r.RawPoster == ImageBaseUrl) missing.Add("Poszter");
+                    if (string.IsNullOrWhiteSpace(r.RawBackdrop) || r.RawBackdrop == BackdropBaseUrl) missing.Add("Háttérkép");
                     if (string.IsNullOrWhiteSpace(r.Dto.Title)) missing.Add("Cím");
                     if (string.IsNullOrWhiteSpace(r.Dto.OriginalTitle)) missing.Add("Eredeti cím");
                     if (string.IsNullOrWhiteSpace(r.Dto.MovieDescription)) missing.Add("Leírás");
+                    if (r.RawReleaseDate == null) missing.Add("Megjelenés dátuma");
                     if (r.Dto.DurationMinutes <= 0) missing.Add("Hossz");
-                    if ((r.VoteCount ?? 0) <= 0) missing.Add("Értékelés");
+                    if ((r.VoteCount ?? 0) <= 0 || (r.RawVoteAverage ?? 0) <= 0) missing.Add("Értékelés");
+                    if ((r.Popularity ?? 0) <= 0) missing.Add("Népszerűség");
                     if (r.Dto.GenreNames.Count == 0) missing.Add("Műfaj");
                     if (r.DirectorCount == 0) missing.Add("Rendező");
                     if (r.ActorCount == 0) missing.Add("Szereplők");
+                    if (r.StudioId == null) missing.Add("Stúdió");
                     if (r.Dto.OriginalLanguageId == null) missing.Add("Nyelv");
+                    if (string.IsNullOrWhiteSpace(r.ImdbId)) missing.Add("IMDb azonosító");
                     if (r.Dto.AgeRating < 0) missing.Add("Korhatár");
 
                     r.Dto.MissingFields = isAdmin ? missing : new List<string>();
