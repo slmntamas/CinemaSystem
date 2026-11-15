@@ -48,9 +48,12 @@ namespace systembackend.Controllers
             else if (status == "hidden") query = query.Where(r => r.IsHidden);
 
             if (!string.IsNullOrEmpty(term))
+            {
+                var isUserId = int.TryParse(term.TrimStart('#'), out var userId);
                 query = query.Where(r => r.Movie!.Title.Contains(term)
-                                      || (r.ReviewText != null && r.ReviewText.Contains(term))
-                                      || (r.User != null && r.User.Status != UserStatus.Deleted && r.User.UserName.Contains(term)));
+                                      || (r.User != null && r.User.Status != UserStatus.Deleted && r.User.UserName.Contains(term))
+                                      || (isUserId && r.UserId == userId));
+            }
 
             var total = await query.CountAsync();
 

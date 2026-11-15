@@ -80,6 +80,7 @@ function UsersPage() {
     const filtered = users
         .filter(u => matchesFilter(u, roleFilter))
         .filter(u => !term
+            || String(u.id) === term.replace('#', '')
             || (u.userName || '').toLowerCase().includes(term)
             || (u.email || '').toLowerCase().includes(term)
             || fullName(u).toLowerCase().includes(term))
@@ -130,7 +131,7 @@ function UsersPage() {
                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Keresés</p>
                             <input
                                 type="text"
-                                placeholder="KERESÉS NÉV, FELHASZNÁLÓNÉV, EMAIL..."
+                                placeholder="ID, NÉV, FELHASZNÁLÓNÉV, EMAIL"
                                 className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase placeholder:text-slate-300 shadow-sm"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}

@@ -23,6 +23,11 @@ const errorText = (err, fallback) =>
 const formatTime = (date) =>
     date.toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
 
+const matchesSearch = (s, term) =>
+    !term
+    || String(s.id) === term.replace('#', '')
+    || (s.movieTitle || '').toLowerCase().includes(term);
+
 // Kezdés, film vége, takarítás vége
 const getTimes = (s) => {
     const start = new Date(s.startTime);
@@ -117,7 +122,7 @@ function ScreeningPage() {
         const map = new Map();
 
         screenings.forEach(s => {
-            if (term && !(s.movieTitle || '').toLowerCase().includes(term)) return;
+            if (!matchesSearch(s, term)) return;
             if (!map.has(s.movieId)) {
                 map.set(s.movieId, {
                     movieId: s.movieId,
@@ -165,7 +170,7 @@ function ScreeningPage() {
         const now = new Date();
         const term = searchTerm.trim().toLowerCase();
         return screenings.filter(s => {
-            if (term && !(s.movieTitle || '').toLowerCase().includes(term)) return false;
+            if (!matchesSearch(s, term)) return false;
             const isPast = new Date(s.startTime) <= now;
             return timeFilter === 'all' || (timeFilter === 'past' ? isPast : !isPast);
         });
@@ -518,7 +523,7 @@ function ScreeningPage() {
                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1">Keresés</label>
                         <input
                             type="text"
-                            placeholder="KERESÉS FILMCÍM ALAPJÁN..."
+                            placeholder="ID, FILMCÍM"
                             className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3.5 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase placeholder:text-slate-300 shadow-sm"
                             value={searchTerm}
                             onChange={(e) => { setSearchTerm(e.target.value); clearSelection(); }}

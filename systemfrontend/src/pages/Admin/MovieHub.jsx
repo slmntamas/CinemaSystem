@@ -185,7 +185,7 @@ function MovieHub() {
                     <div className="relative group max-w-md transition-all">
                         <input
                             type="text"
-                            placeholder="KERESÉS CÍM VAGY AZONOSÍTÓ ALAPJÁN..."
+                            placeholder="ID, FILMCÍM"
                             className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3.5 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase placeholder:text-slate-300 shadow-sm"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}

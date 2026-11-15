@@ -136,7 +136,7 @@ function BookingsPage() {
                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1">Keresés</label>
                         <input
                             type="text"
-                            placeholder="KERESÉS #AZONOSÍTÓ, FELHASZNÁLÓ, EMAIL, FILM..."
+                            placeholder="ID, NÉV, FELHASZNÁLÓNÉV, EMAIL, FILMCÍM"
                             className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3.5 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase placeholder:text-slate-300 shadow-sm"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}

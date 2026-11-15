@@ -156,7 +156,7 @@ function ReviewsAdminPage() {
                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Keresés</p>
                             <input
                                 type="text"
-                                placeholder="KERESÉS FILM, FELHASZNÁLÓ, SZÖVEG..."
+                                placeholder="ID, FILMCÍM, FELHASZNÁLÓNÉV"
                                 className="w-full bg-white border-2 border-slate-100 rounded-2xl py-3 px-5 text-xs font-bold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 transition-all uppercase placeholder:text-slate-300 shadow-sm"
                                 value={searchInput}
                                 onChange={(e) => setSearchInput(e.target.value)}
