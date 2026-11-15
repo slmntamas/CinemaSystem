@@ -39,7 +39,6 @@ namespace systembackend.Services.Recommendation
             public int Duration { get; set; }
             public decimal? Vote { get; set; }
             public int AgeRating { get; set; }
-            public string? Note { get; set; }
             public int Upcoming { get; set; }
             public List<string> Genres { get; set; } = new();
             public string Status { get; set; } = "";
@@ -224,7 +223,7 @@ namespace systembackend.Services.Recommendation
                     Duration = m.DurationMinutes,
                     Vote = m.VoteAverage,
                     AgeRating = m.AgeRating,
-                    Note = m.InternalNote,
+                    Status = m.ShowStatus,
                     Upcoming = m.Screenings.Count(s => s.StartTime > now),
                     Genres = m.Genres.Select(g => g.Type).ToList()
                 })
@@ -233,7 +232,6 @@ namespace systembackend.Services.Recommendation
             var candidates = new List<Candidate>();
             foreach (var c in rows)
             {
-                c.Status = MovieShowStatus.Resolve(c.Note, c.Upcoming);
                 var visible = c.Status == MovieShowStatus.ComingSoon
                               || (c.Status == MovieShowStatus.NowShowing && c.Upcoming > 0);
                 if (visible && IsAllowed(user.BirthDate, c.AgeRating, today))

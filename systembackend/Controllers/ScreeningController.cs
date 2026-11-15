@@ -33,7 +33,7 @@ namespace systembackend.Controllers
                     s.MovieId,
                     MovieTitle = s.Movie.Title,
                     MovieActive = s.Movie.IsActive,
-                    MovieNote = s.Movie.InternalNote,
+                    ShowStatus = s.Movie.ShowStatus,
                     RoomName = s.Room.RoomName,
                     s.StartTime,
                     s.BasePrice,
@@ -52,7 +52,7 @@ namespace systembackend.Controllers
                 r.MovieId,
                 r.MovieTitle,
                 r.MovieActive,
-                ShowStatus = MovieShowStatus.Resolve(r.MovieNote, 0),
+                r.ShowStatus,
                 r.RoomName,
                 r.StartTime,
                 r.BasePrice,
@@ -79,7 +79,7 @@ namespace systembackend.Controllers
                     MovieId = x.MovieId,
                     MovieTitle = x.Movie.Title,
                     MovieActive = x.Movie.IsActive,
-                    MovieNote = x.Movie.InternalNote,
+                    ShowStatus = x.Movie.ShowStatus,
                     DurationMinutes = x.Movie.DurationMinutes,
                     RoomName = x.Room.RoomName,
                     Capacity = _context.Seats.Count(t => t.RoomId == x.RoomId && t.IsAvailable != false),
@@ -149,7 +149,7 @@ namespace systembackend.Controllers
                 ScreeningType = typeName,
                 s.MovieId,
                 s.MovieTitle,
-                ShowStatus = MovieShowStatus.Resolve(s.MovieNote, 0),
+                s.ShowStatus,
                 s.MovieActive,
                 s.RoomName,
                 s.Capacity,
@@ -193,7 +193,7 @@ namespace systembackend.Controllers
                          && s.StartTime > now
                          && s.StartTime < until
                          && s.Movie!.IsActive == true
-                         && s.Movie.InternalNote == MovieShowStatus.NowShowing)
+                         && s.Movie.ShowStatus == MovieShowStatus.NowShowing)
                 .OrderBy(s => s.StartTime)
                 .Select(s => new
                 {
@@ -217,7 +217,7 @@ namespace systembackend.Controllers
                 .Where(s => s.MovieId == movieId
                          && s.StartTime > now
                          && s.Movie.IsActive == true
-                         && s.Movie.InternalNote == MovieShowStatus.NowShowing)
+                         && s.Movie.ShowStatus == MovieShowStatus.NowShowing)
                 .OrderBy(s => s.StartTime)
                 .Select(s => new
                 {
@@ -344,7 +344,7 @@ namespace systembackend.Controllers
             var movie = await _context.Movies.FirstOrDefaultAsync(m => m.Id == movieId);
             if (movie == null) return NotFound("A film nem található.");
 
-            if (movie.IsActive == true && movie.InternalNote == MovieShowStatus.NowShowing)
+            if (movie.IsActive == true && movie.ShowStatus == MovieShowStatus.NowShowing)
                 return BadRequest("Publikált film vetítései nem törölhetők. Előbb vond vissza a publikálást.");
 
             var screenings = await _context.Screenings

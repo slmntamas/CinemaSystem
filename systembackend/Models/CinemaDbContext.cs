@@ -140,6 +140,9 @@ public partial class CinemaDbContext : DbContext
             entity.Property(e => e.OriginalTitle).HasMaxLength(255);
             entity.Property(e => e.Popularity).HasColumnType("decimal(12, 3)");
             entity.Property(e => e.PosterUrl).HasMaxLength(2048);
+            entity.Property(e => e.ShowStatus)
+                .HasMaxLength(20)
+                .HasDefaultValue("Draft", "DF_Movies_ShowStatus");
             entity.Property(e => e.StudioId).HasColumnName("StudioID");
             entity.Property(e => e.Title).HasMaxLength(255);
             entity.Property(e => e.TmdbId).HasColumnName("TmdbID");

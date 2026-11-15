@@ -234,7 +234,7 @@ namespace systembackend.Services
                 OriginalLanguageId = await ResolveLanguageIdAsync(root),
                 StudioId = await ResolveStudioIdAsync(root),
                 IsActive = false,
-                InternalNote = MovieShowStatus.Draft,
+                ShowStatus = MovieShowStatus.Draft,
                 Genres = await ResolveGenresAsync(root),
                 CreatedAt = DateTime.Now,
                 UpdatedAt = DateTime.Now

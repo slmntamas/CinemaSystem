@@ -45,6 +45,8 @@ public partial class Movie
 
     public bool? IsActive { get; set; }
 
+    public string ShowStatus { get; set; } = null!;
+
     public virtual ICollection<Credit> Credits { get; set; } = new List<Credit>();
 
     public virtual Language? OriginalLanguage { get; set; }

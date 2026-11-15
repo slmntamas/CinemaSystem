@@ -100,8 +100,8 @@ namespace systembackend.Controllers
                             UpdatedAt = m.UpdatedAt,
                             GenreNames = m.Genres.Select(g => g.Type).ToList()
                         },
+                        ShowStatus = m.ShowStatus,
                         RawPoster = m.PosterUrl,
-                        RawNote = m.InternalNote,
                         VoteCount = m.VoteCount,
                         DirectorCount = m.Credits.Count(c => c.Occupation.Title == "Rendező"),
                         ActorCount = m.Credits.Count(c => c.Occupation.Title == "Színész")
@@ -110,7 +110,7 @@ namespace systembackend.Controllers
 
                 var movies = rows.Select(r =>
                 {
-                    r.Dto.ShowStatus = MovieShowStatus.Resolve(r.RawNote, r.Dto.UpcomingScreeningCount);
+                    r.Dto.ShowStatus = r.ShowStatus;
 
                     var missing = new List<string>();
                     if (string.IsNullOrWhiteSpace(r.RawPoster) || r.RawPoster == ImageBaseUrl) missing.Add("Poszter");
@@ -155,8 +155,7 @@ namespace systembackend.Controllers
             if (movie == null)
                 return NotFound("A film nem található.");
 
-            var upcoming = await _context.Screenings.CountAsync(s => s.MovieId == id && s.StartTime > DateTime.Now);
-            var showStatus = MovieShowStatus.Resolve(movie.InternalNote, upcoming);
+            var showStatus = movie.ShowStatus;
 
             if (!User.IsInRole("Admin") && (movie.IsActive != true || showStatus == MovieShowStatus.Draft))
                 return NotFound("A film nem található.");
@@ -201,7 +200,7 @@ namespace systembackend.Controllers
             var movie = await _context.Movies.FindAsync(id);
             if (movie == null) return NotFound("A film nem található.");
 
-            var leavingPublished = movie.IsActive == true && movie.InternalNote == MovieShowStatus.NowShowing
+            var leavingPublished = movie.IsActive == true && movie.ShowStatus == MovieShowStatus.NowShowing
                 && !(request.IsActive && request.ShowStatus == MovieShowStatus.NowShowing);
 
             if (leavingPublished)
@@ -216,7 +215,7 @@ namespace systembackend.Controllers
             }
 
             movie.IsActive = request.IsActive;
-            movie.InternalNote = request.IsActive ? request.ShowStatus : MovieShowStatus.Draft;
+            movie.ShowStatus = request.IsActive ? request.ShowStatus : MovieShowStatus.Draft;
             movie.UpdatedAt = DateTime.Now;
             await _context.SaveChangesAsync();
 
