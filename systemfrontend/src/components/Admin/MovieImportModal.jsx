@@ -1,5 +1,6 @@
 ﻿import React, { useState } from 'react';
 import movieService from '../../services/movieService';
+import AgeBadge from './AgeBadge';
 
 const SectionTitle = ({ children }) => (
     <div className="flex items-center gap-4">
@@ -398,9 +399,7 @@ function MovieImportModal({ isOpen, onClose, onImportSuccess }) {
                                                 <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Nyelv</p>
                                             </div>
                                             <div className="px-6">
-                                                <div className="w-8 h-8 rounded-full border-2 border-red-600 flex items-center justify-center text-red-600 font-black text-xs">
-                                                    {getAgeRating(selectedMovie)}
-                                                </div>
+                                                <AgeBadge rating={getAgeRating(selectedMovie)} />
                                                 <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1">Korhatár</p>
                                             </div>
                                         </div>
