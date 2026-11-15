@@ -28,6 +28,9 @@ const matchesSearch = (s, term) =>
     || String(s.id) === term.replace('#', '')
     || (s.movieTitle || '').toLowerCase().includes(term);
 
+const matchesType = (s, typeFilter) =>
+    typeFilter === 'all' || s.screeningTypeId === typeFilter;
+
 // Kezdés, film vége, takarítás vége
 const getTimes = (s) => {
     const start = new Date(s.startTime);
@@ -41,6 +44,8 @@ function ScreeningPage() {
     const [viewMode, setViewMode] = useState('list');
     const [timeFilter, setTimeFilter] = useState('upcoming');
     const [searchTerm, setSearchTerm] = useState('');
+    const [typeFilter, setTypeFilter] = useState('all');
+    const [screeningTypes, setScreeningTypes] = useState([]);
 
     const [expanded, setExpanded] = useState(() => new Set());
 
@@ -116,13 +121,17 @@ function ScreeningPage() {
         fetchScreenings();
     }, [fetchScreenings]);
 
+    useEffect(() => {
+        screeningService.getScreeningTypes().then(setScreeningTypes);
+    }, []);
+
     const groups = useMemo(() => {
         const now = new Date();
         const term = searchTerm.trim().toLowerCase();
         const map = new Map();
 
         screenings.forEach(s => {
-            if (!matchesSearch(s, term)) return;
+            if (!matchesSearch(s, term) || !matchesType(s, typeFilter)) return;
             if (!map.has(s.movieId)) {
                 map.set(s.movieId, {
                     movieId: s.movieId,
@@ -164,17 +173,17 @@ function ScreeningPage() {
                 items: timeFilter === 'past' ? [...g.items].reverse() : g.items
             }))
             .sort((a, b) => (a.allPast - b.allPast) || (b.newestId - a.newestId));
-    }, [screenings, timeFilter, searchTerm]);
+    }, [screenings, timeFilter, searchTerm, typeFilter]);
 
     const filteredScreenings = useMemo(() => {
         const now = new Date();
         const term = searchTerm.trim().toLowerCase();
         return screenings.filter(s => {
-            if (!matchesSearch(s, term)) return false;
+            if (!matchesSearch(s, term) || !matchesType(s, typeFilter)) return false;
             const isPast = new Date(s.startTime) <= now;
             return timeFilter === 'all' || (timeFilter === 'past' ? isPast : !isPast);
         });
-    }, [screenings, timeFilter, searchTerm]);
+    }, [screenings, timeFilter, searchTerm, typeFilter]);
 
     const runBulk = async (action, ids, fallback) => {
         try {
@@ -507,14 +516,26 @@ function ScreeningPage() {
 
                         <div className="space-y-3">
                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1 md:ml-0 md:mr-1 md:text-right">Szűrés</label>
-                            <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
-                                {[['all', 'Összes'], ['upcoming', 'Aktuális'], ['past', 'Lejárt']].map(([value, label]) => (
-                                    <button key={value} type="button"
-                                        onClick={() => { setTimeFilter(value); clearSelection(); }}
-                                        className={`px-5 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${timeFilter === value ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
-                                        {label}
-                                    </button>
-                                ))}
+                            <div className="flex flex-wrap items-center gap-3 md:justify-end">
+                                <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
+                                    {[['all', 'Minden típus'], ...screeningTypes.map(t => [t.id, t.typeName])].map(([value, label]) => (
+                                        <button key={value} type="button"
+                                            onClick={() => { setTypeFilter(value); clearSelection(); }}
+                                            className={`px-5 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${typeFilter === value ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                                            {label}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                <div className="flex p-1 bg-slate-100 rounded-2xl w-fit shadow-inner">
+                                    {[['all', 'Összes'], ['upcoming', 'Aktuális'], ['past', 'Lejárt']].map(([value, label]) => (
+                                        <button key={value} type="button"
+                                            onClick={() => { setTimeFilter(value); clearSelection(); }}
+                                            className={`px-5 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${timeFilter === value ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                                            {label}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -652,7 +673,7 @@ function ScreeningPage() {
                                     <tr>
                                         <td colSpan="4" className="py-20 text-center">
                                             <p className="text-slate-400 font-bold tracking-widest uppercase text-[10px] italic">
-                                                {searchTerm.trim() ? 'Nincs a keresésnek megfelelő vetítés' : timeFilter === 'upcoming' ? 'Nincs közelgő vetítés' : timeFilter === 'past' ? 'Nincs lejárt vetítés' : 'Nincs rögzített vetítés az adatbázisban'}
+                                                {searchTerm.trim() ? 'Nincs a keresésnek megfelelő vetítés' : typeFilter !== 'all' ? 'Nincs ilyen típusú vetítés' : timeFilter === 'upcoming' ? 'Nincs közelgő vetítés' : timeFilter === 'past' ? 'Nincs lejárt vetítés' : 'Nincs rögzített vetítés az adatbázisban'}
                                             </p>
                                         </td>
                                     </tr>

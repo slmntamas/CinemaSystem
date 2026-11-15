@@ -6,13 +6,11 @@ import ScreeningCalendar from './ScreeningCalendar';
 
 const MAX_PREVIEW = 300;
 
-const VIP_SEAT_TYPE_ID = 4;
-
 const getInitialFormData = () => ({
     movieId: '',
     roomId: '',
     basePrice: '',
-    priceMultiplier: 1.0,
+    screeningTypeId: '',
     audioLanguageId: '',
     subtitleLanguageId: '',
     mode: 'single',
@@ -73,7 +71,7 @@ const toLocalISOString = (date) => {
 function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
     const [movies, setMovies] = useState([]);
     const [rooms, setRooms] = useState([]);
-    const [seatTypes, setSeatTypes] = useState([]);
+    const [screeningTypes, setScreeningTypes] = useState([]);
     const [languages, setLanguages] = useState([]);
     const [detailsOpen, setDetailsOpen] = useState(true);
     const [calendarOpen, setCalendarOpen] = useState(false);
@@ -87,17 +85,17 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
                     const [movieList, roomList, typesList, langsList, defaultBasePrice] = await Promise.all([
                         movieService.getAllMovies(),
                         roomService.getAllRooms(),
-                        screeningService.getSeatTypes(),
+                        screeningService.getScreeningTypes(),
                         screeningService.getLanguages(),
                         screeningService.getDefaultBasePrice()
                     ]);
                     setMovies(movieList.filter(m => m.isActive));
                     setRooms(roomList.filter(r => r.isActive));
-                    setSeatTypes(typesList);
+                    setScreeningTypes(typesList);
                     setLanguages(langsList);
 
                     if (typesList.length > 0) {
-                        setFormData(prev => ({ ...prev, priceMultiplier: typesList[0].multiplier }));
+                        setFormData(prev => ({ ...prev, screeningTypeId: typesList[0].id }));
                     }
 
                     if (langsList.length > 0) {
@@ -116,11 +114,6 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
 
     const selectedMovie = movies.find(m => String(m.id) === String(formData.movieId));
     const selectedRoom = rooms.find(r => String(r.id) === String(formData.roomId));
-
-    const vipType = seatTypes.find(st => st.id === VIP_SEAT_TYPE_ID);
-    const availableTypes = selectedRoom?.isVip
-        ? seatTypes.filter(st => st.id !== VIP_SEAT_TYPE_ID)
-        : seatTypes;
 
     // Az új vetítések előnézete és az ütközések (tájékoztató, a szerver a döntő)
     const preview = useMemo(() => {
@@ -166,15 +159,7 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
         : formData.startDate;
 
     const handleRoomChange = (roomId) => {
-        const room = rooms.find(r => String(r.id) === String(roomId));
-        let multiplier = formData.priceMultiplier;
-
-        if (room?.isVip && vipType && Number(multiplier) === Number(vipType.multiplier)) {
-            const fallback = seatTypes.find(st => st.id !== VIP_SEAT_TYPE_ID);
-            if (fallback) multiplier = fallback.multiplier;
-        }
-
-        setFormData({ ...formData, roomId, priceMultiplier: multiplier });
+        setFormData({ ...formData, roomId });
     };
 
     const addTime = () => setFormData({ ...formData, times: [...formData.times, '20:00'] });
@@ -325,9 +310,9 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
                                         <div>
                                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Vetítés típusa</label>
                                             <select className="w-full bg-slate-100/50 border-none rounded-2xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 text-slate-900 uppercase"
-                                                value={formData.priceMultiplier} onChange={(e) => setFormData({ ...formData, priceMultiplier: parseFloat(e.target.value) })}>
-                                                {availableTypes.map(st => (
-                                                    <option key={st.id} value={st.multiplier}>
+                                                value={formData.screeningTypeId} onChange={(e) => setFormData({ ...formData, screeningTypeId: parseInt(e.target.value) })}>
+                                                {screeningTypes.map(st => (
+                                                    <option key={st.id} value={st.id}>
                                                         {st.typeName} ({st.multiplier}x)
                                                     </option>
                                                 ))}

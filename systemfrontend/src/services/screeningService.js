@@ -13,7 +13,7 @@ const screeningService = {
             roomId: parseInt(screeningData.roomId),
             startTime: screeningData.startTime,
             basePrice: parseFloat(screeningData.basePrice),
-            priceMultiplier: parseFloat(screeningData.priceMultiplier),
+            screeningTypeId: parseInt(screeningData.screeningTypeId),
             audioLanguageId: parseInt(screeningData.audioLanguageId),
             subtitleLanguageId: screeningData.subtitleLanguageId ? parseInt(screeningData.subtitleLanguageId) : null
         };
@@ -25,9 +25,9 @@ const screeningService = {
         const response = await axios.delete(`${API_URL}/${id}`);
         return response.data;
     },
-    getSeatTypes: async () => {
+    getScreeningTypes: async () => {
         try {
-            const response = await axios.get(`${API_URL}/seat-types`);
+            const response = await axios.get(`${API_URL}/screening-types`);
             return response.data;
         } catch (error) {
             console.error("Hiba a vetítési típusok lekérésekor:", error);

@@ -93,10 +93,9 @@ function PricesPage() {
         );
     }
 
-    const { seatTypes, ticketTypes, basePrices } = pricing;
+    const { seatTypes, screeningTypes, ticketTypes, basePrices } = pricing;
     const vip = seatTypes.find(t => t.id === VIP_SEAT_TYPE_ID);
     const standard = seatTypes.find(t => t.multiplier === Math.min(...seatTypes.map(t => t.multiplier)));
-    const screeningTypes = seatTypes.filter(t => t.id !== VIP_SEAT_TYPE_ID);
     const hasData = ticketTypes.length > 0 && selectedBase !== null;
 
     return (

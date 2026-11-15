@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import pricingAdminService from '../../services/pricingAdminService';
 
-const VIP_SEAT_TYPE_ID = 4;
-
 const percentOf = (multiplier) => Math.round((1 - multiplier) * 100);
 
 // Egész szám 0 és 100 között, különben null
@@ -122,8 +120,8 @@ function PricingPage() {
         }
     };
 
-    const screeningTypes = data ? data.seatTypes.filter(st => st.id !== VIP_SEAT_TYPE_ID) : [];
-    const vipType = data ? data.seatTypes.find(st => st.id === VIP_SEAT_TYPE_ID) : null;
+    const screeningTypes = data ? data.screeningTypes : [];
+    const seatTypes = data ? data.seatTypes : [];
 
     return (
         <div className="p-8 max-w-7xl mx-auto space-y-8">
@@ -161,12 +159,18 @@ function PricingPage() {
                                             <p className="text-sm font-black text-slate-900 leading-tight">{st.multiplier}x</p>
                                         </div>
                                     ))}
-                                    {vipType && (
-                                        <div className="px-6 shrink-0">
-                                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">{vipType.typeName}</p>
-                                            <p className="text-sm font-black text-slate-900 leading-tight">{vipType.multiplier}x</p>
+                                    </div>
+                            </div>
+
+                            <SectionTitle>Szék kategóriák</SectionTitle>
+                            <div className="overflow-x-auto">
+                                <div className="flex divide-x divide-slate-200">
+                                    {seatTypes.map(st => (
+                                        <div key={st.id} className="px-6 first:pl-0 shrink-0">
+                                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">{st.typeName}</p>
+                                            <p className="text-sm font-black text-slate-900 leading-tight">{st.multiplier}x</p>
                                         </div>
-                                    )}
+                                    ))}
                                 </div>
                             </div>
                         </section>
