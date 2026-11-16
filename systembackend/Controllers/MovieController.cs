@@ -15,6 +15,7 @@ namespace systembackend.Controllers
         private readonly TmdbService _tmdbService;
         private const string ImageBaseUrl = "https://image.tmdb.org/t/p/w500";
         private const string BackdropBaseUrl = "https://image.tmdb.org/t/p/original";
+        private const int MaxTitleLength = 255;
 
         public MovieController(CinemaDbContext context, TmdbService tmdbService)
         {
@@ -173,6 +174,10 @@ namespace systembackend.Controllers
 
             if (!User.IsInRole("Admin") && (movie.IsActive != true || showStatus == MovieShowStatus.Draft))
                 return NotFound("A film nem található.");
+            var now = DateTime.Now;
+            var scheduledScreeningCount = User.IsInRole("Admin")
+                ? await _context.Screenings.CountAsync(s => s.MovieId == id && s.StartTime > now)
+                : 0;
 
             FixUrls(movie);
 
@@ -201,6 +206,7 @@ namespace systembackend.Controllers
                 movie.OriginalLanguage,
                 movie.Genres,
                 movie.Credits,
+                ScheduledScreeningCount = scheduledScreeningCount,
                 ShowStatus = showStatus
             });
         }
@@ -248,6 +254,45 @@ namespace systembackend.Controllers
             await tx.CommitAsync();
 
             return Ok(new { message = "Film állapota sikeresen frissítve!" });
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpPatch("{id}")]
+        public async Task<IActionResult> UpdateMovie(int id, [FromBody] MovieUpdateRequest request)
+        {
+            if (request == null) return BadRequest("Érvénytelen adatok.");
+
+            var title = request.Title?.Trim();
+            var description = request.MovieDescription?.Trim();
+
+            if (string.IsNullOrEmpty(title))
+                return BadRequest("A cím megadása kötelező.");
+            if (title.Length > MaxTitleLength)
+                return BadRequest($"A cím legfeljebb {MaxTitleLength} karakter lehet.");
+            if (string.IsNullOrEmpty(description))
+                return BadRequest("A leírás megadása kötelező.");
+            if (request.DurationMinutes is not > 0)
+                return BadRequest("A film hosszának pozitív egész számnak kell lennie.");
+            if (request.AgeRating == null || !AgeRestriction.IsValidManualRating(request.AgeRating.Value, request.IsAdultOnly))
+                return BadRequest("Érvénytelen korhatár. Választható: KN, 6, 12, 16, 18 vagy X.");
+
+            var movie = await _context.Movies.FindAsync(id);
+            if (movie == null) return NotFound("A film nem található.");
+
+            var now = DateTime.Now;
+            var upcoming = await _context.Screenings.CountAsync(s => s.MovieId == id && s.StartTime > now);
+            if (upcoming > 0)
+                return Conflict($"A filmnek {upcoming} jövőbeli vetítése van (publikált vagy terv), ezért nem szerkeszthető. Előbb vond vissza és töröld a vetítéseket.");
+
+            movie.Title = title;
+            movie.MovieDescription = description;
+            movie.DurationMinutes = request.DurationMinutes.Value;
+            movie.AgeRating = request.AgeRating.Value;
+            movie.IsAdultOnly = request.IsAdultOnly;
+            movie.UpdatedAt = now;
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "A film adatai sikeresen frissítve!" });
         }
 
         // GET: api/Movie/5/sync-preview

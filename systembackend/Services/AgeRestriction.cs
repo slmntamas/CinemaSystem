@@ -28,5 +28,7 @@ namespace systembackend.Services
                 ? $"Ehhez a filmhez legalább {ageRating} éves kor szükséges, ezért nem foglalhatsz rá jegyet."
                 : null;
         }
+        public static bool IsValidManualRating(int ageRating, bool isAdultOnly) =>
+            ageRating is 0 or 6 or 12 or 16 or 18 && (!isAdultOnly || ageRating == 18);
     }
 }
