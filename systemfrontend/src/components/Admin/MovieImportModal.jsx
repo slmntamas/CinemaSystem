@@ -1,6 +1,6 @@
 ﻿import React, { useState } from 'react';
 import movieService from '../../services/movieService';
-import AgeBadge from './AgeBadge';
+import AgeBadge from '../Common/AgeBadge';
 
 const SectionTitle = ({ children }) => (
     <div className="flex items-center gap-4">
@@ -30,10 +30,12 @@ const getAgeRating = (movie) => {
         const entry = results.find(r => r.iso_3166_1 === country);
         const cert = entry?.release_dates?.map(d => d.certification).find(c => c && c.trim() !== '');
         if (!cert) continue;
-        const value = mapCertification(cert.trim());
-        if (value !== null) return value;
+        const trimmed = cert.trim();
+        if (trimmed.toUpperCase() === 'X') return { rating: 18, isAdultOnly: true };
+        const value = mapCertification(trimmed);
+        if (value !== null) return { rating: value, isAdultOnly: false };
     }
-    return '?';
+    return { rating: -1, isAdultOnly: false };
 };
 
 const formatReleaseDate = (value) => {
@@ -127,6 +129,7 @@ function MovieImportModal({ isOpen, onClose, onImportSuccess }) {
 
     const imdbId = selectedMovie?.external_ids?.imdb_id;
     const hasHungarianVoice = selectedMovie?.spoken_languages?.some(l => l.iso_639_1 === 'hu');
+    const selectedAge = selectedMovie ? getAgeRating(selectedMovie) : null;
 
     return (
         <div className="fixed inset-0 z-[120] leading-relaxed text-left">
@@ -399,7 +402,7 @@ function MovieImportModal({ isOpen, onClose, onImportSuccess }) {
                                                 <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Nyelv</p>
                                             </div>
                                             <div className="px-6">
-                                                <AgeBadge rating={getAgeRating(selectedMovie)} />
+                                                <AgeBadge rating={selectedAge.rating} isAdultOnly={selectedAge.isAdultOnly} />
                                                 <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1">Korhatár</p>
                                             </div>
                                         </div>

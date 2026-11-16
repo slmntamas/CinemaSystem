@@ -1,4 +1,13 @@
-const getBadge = (rating) => {
+const SIZES = {
+    xs: 'w-6 h-6 text-[10px]',
+    sm: 'w-7 h-7 text-[10px]',
+    md: 'w-8 h-8 text-xs',
+};
+
+const getBadge = (rating, isAdultOnly) => {
+    if (isAdultOnly) {
+        return { label: 'X', color: 'border-red-600 text-red-600', title: 'Csak nagykorúak számára (X)' };
+    }
     if (typeof rating !== 'number' || rating < 0) {
         return { label: '?', color: 'border-slate-300 text-slate-400', title: 'Korhatár ismeretlen' };
     }
@@ -11,13 +20,13 @@ const getBadge = (rating) => {
     return { label: rating, color: 'border-amber-500 text-amber-500', title: `${rating} éven aluliak számára nem ajánlott` };
 };
 
-function AgeBadge({ rating }) {
-    const { label, color, title } = getBadge(rating);
+function AgeBadge({ rating, isAdultOnly = false, size = 'md' }) {
+    const { label, color, title } = getBadge(rating, isAdultOnly);
 
     return (
-        <div title={title} className={`w-8 h-8 rounded-full border-2 flex items-center justify-center font-black text-xs ${color}`}>
+        <span title={title} className={`${SIZES[size]} shrink-0 rounded-full border-2 flex items-center justify-center font-black ${color}`}>
             {label}
-        </div>
+        </span>
     );
 }
 

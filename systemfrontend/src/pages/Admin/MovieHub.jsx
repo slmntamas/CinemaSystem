@@ -291,10 +291,17 @@ function MovieHub() {
 
                                         {/* ADATMINŐSÉG ELLENŐRZŐ */}
                                         <td className="p-5 text-center">
-                                            {movie.missingFields?.length > 0 ? (
+                                            {movie.missingRequiredFields?.length > 0 ? (
+                                                <span
+                                                    title={`Vetítéshez hiányzik: ${movie.missingRequiredFields.join(', ')}\nÖsszes hiány: ${movie.missingFields.join(', ')}`}
+                                                    className="text-red-600 text-[9px] font-black uppercase tracking-widest cursor-help"
+                                                >
+                                                    Nem vetíthető ({movie.missingFields.length})
+                                                </span>
+                                            ) : movie.missingFields?.length > 0 ? (
                                                 <span
                                                     title={`Hiányzik: ${movie.missingFields.join(', ')}`}
-                                                    className="text-red-600 text-[9px] font-black uppercase tracking-widest cursor-help"
+                                                    className="text-amber-600 text-[9px] font-black uppercase tracking-widest cursor-help"
                                                 >
                                                     Hiányos ({movie.missingFields.length})
                                                 </span>

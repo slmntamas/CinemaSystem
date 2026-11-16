@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import movieService from '../../services/movieService';
 import screeningService from '../../services/screeningService';
 import MovieReviews from '../../components/User/MovieReviews';
+import AgeBadge from '../../components/Common/AgeBadge';
 
 const formatTime = (value) =>
     new Date(value).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
@@ -92,9 +93,6 @@ function MovieDetailPage() {
     const releaseDateText = movie.releaseDate
         ? new Date(`${movie.releaseDate.split('T')[0]}T00:00:00`).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' })
         : null;
-    const ageClass = movie.ageRating === 18
-        ? 'border-red-500 text-red-500'
-        : 'border-amber-400 text-amber-400';
     const titleSize = movie.title.length > 28 ? 'text-2xl' : movie.title.length > 18 ? 'text-3xl' : 'text-4xl md:text-5xl';
 
     return (
@@ -109,9 +107,7 @@ function MovieDetailPage() {
 
                     <div className="flex flex-wrap items-center gap-3">
                         {soon && <span className="text-violet-400 text-[10px] font-black uppercase tracking-widest">Hamarosan</span>}
-                        <span className={`w-7 h-7 rounded-full border-2 flex items-center justify-center text-[10px] font-black ${ageClass}`}>
-                            {movie.ageRating >= 0 ? movie.ageRating : '?'}
-                        </span>
+                        <AgeBadge rating={movie.ageRating} isAdultOnly={movie.isAdultOnly} size="sm" />
                         <span className="text-xs font-black text-amber-400">{Number(movie.voteAverage || 0).toFixed(1)}</span>
                         <span className="text-[10px] font-bold text-slate-300 uppercase tracking-widest">
                             {movie.durationMinutes} perc

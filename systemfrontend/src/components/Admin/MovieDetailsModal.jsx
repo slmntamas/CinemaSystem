@@ -1,7 +1,7 @@
 ﻿import React, { useState } from 'react';
 import movieService from '../../services/movieService';
 import SyncPreviewModal from './SyncPreviewModal';
-import AgeBadge from './AgeBadge';
+import AgeBadge from '../Common/AgeBadge';
 
 const SectionTitle = ({ children }) => (
     <div className="flex items-center gap-4">
@@ -324,7 +324,7 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
                                             <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Nyelv</p>
                                         </div>
                                         <div className="px-6">
-                                            <AgeBadge rating={movie.ageRating} />
+                                            <AgeBadge rating={movie.ageRating} isAdultOnly={movie.isAdultOnly} />
                                             <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1">Korhatár</p>
                                         </div>
                                     </div>

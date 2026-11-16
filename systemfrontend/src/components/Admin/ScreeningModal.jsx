@@ -113,6 +113,7 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
     }, [isOpen]);
 
     const selectedMovie = movies.find(m => String(m.id) === String(formData.movieId));
+    const schedulableMovies = movies.filter(m => (m.missingRequiredFields?.length || 0) === 0);
     const selectedRoom = rooms.find(r => String(r.id) === String(formData.roomId));
 
     // Az új vetítések előnézete és az ütközések (tájékoztató, a szerver a döntő)
@@ -288,8 +289,13 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
                                         <select className="w-full bg-slate-100/50 border-none rounded-2xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 transition-all text-slate-900"
                                             value={formData.movieId} onChange={(e) => setFormData({ ...formData, movieId: e.target.value })}>
                                             <option value="">Válassz filmet...</option>
-                                            {movies.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}
+                                            {schedulableMovies.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}
                                         </select>
+                                        {movies.length > schedulableMovies.length && (
+                                            <p className="text-[10px] font-bold text-slate-400 mt-2">
+                                                {movies.length - schedulableMovies.length} aktív film hiányos adatai miatt nem választható. A hiányzó adatokat a filmek listájában látod.
+                                            </p>
+                                        )}
                                     </div>
 
                                     <div>

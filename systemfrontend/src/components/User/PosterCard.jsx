@@ -1,10 +1,7 @@
 import { Link } from 'react-router-dom';
+import AgeBadge from '../Common/AgeBadge';
 
 function PosterCard({ movie, showStatus = false, showReason = false, day = null }) {
-    const age = movie.ageRating >= 0 ? movie.ageRating : '?';
-    const ageClass = movie.ageRating === 18
-        ? 'border-red-500 text-red-500'
-        : 'border-amber-400 text-amber-400';
 
     return (
         <Link to={day ? `/film/${movie.id}?nap=${day}` : `/film/${movie.id}`} className="group block">
@@ -15,7 +12,7 @@ function PosterCard({ movie, showStatus = false, showReason = false, day = null 
             </div>
             <div className="mt-3 flex items-start justify-between gap-2">
                 <h3 className="text-sm font-black text-white uppercase tracking-tighter leading-tight">{movie.title}</h3>
-                <span className={`w-7 h-7 shrink-0 rounded-full border-2 flex items-center justify-center text-[10px] font-black ${ageClass}`}>{age}</span>
+                <AgeBadge rating={movie.ageRating} isAdultOnly={movie.isAdultOnly} size="sm" />
             </div>
             {showStatus && (
                 <p className={`mt-1.5 text-[9px] font-black uppercase tracking-widest ${movie.showStatus === 'ComingSoon' ? 'text-violet-400' : 'text-amber-400'}`}>

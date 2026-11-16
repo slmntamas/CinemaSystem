@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import AgeBadge from '../Common/AgeBadge';
 
 const MovieCard = ({ movie, soon = false }) => {
     const isNew = useMemo(() => {
@@ -41,9 +42,7 @@ const MovieCard = ({ movie, soon = false }) => {
                     <h3 className="font-black text-slate-900 uppercase text-sm tracking-tighter leading-tight group-hover:text-blue-600 transition-colors">
                         {movie.title}
                     </h3>
-                    <span className="text-[10px] font-bold text-red-600 border-2 border-red-600 w-6 h-6 flex items-center justify-center rounded-full flex-shrink-0">
-                        {movie.ageRating >= 0 ? movie.ageRating : '?'}
-                    </span>
+                    <AgeBadge rating={movie.ageRating} isAdultOnly={movie.isAdultOnly} size="xs" />
                 </div>
 
                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">
