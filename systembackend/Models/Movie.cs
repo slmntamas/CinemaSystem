@@ -47,6 +47,8 @@ public partial class Movie
 
     public string ShowStatus { get; set; } = null!;
 
+    public bool IsAdultOnly { get; set; }
+
     public virtual ICollection<Credit> Credits { get; set; } = new List<Credit>();
 
     public virtual Language? OriginalLanguage { get; set; }
