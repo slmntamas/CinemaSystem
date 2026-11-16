@@ -19,11 +19,12 @@ const SortArrow = ({ active, dir }) => (
         : 'border-t-[5px] border-t-slate-900'} ${active ? 'opacity-100' : 'opacity-0'}`}></span>
 );
 
-const SortHeader = ({ sortKey, sort, onSort, children, className = '' }) => (
+const SortHeader = ({ sortKey, sort, onSort, children, hint, className = '' }) => (
     <th className={`p-5 ${className}`}>
         <button type="button" onClick={() => onSort(sortKey)}
             className={`text-[10px] font-black uppercase tracking-widest transition-colors ${sort.key === sortKey ? 'text-slate-900' : 'text-slate-400 hover:text-slate-700'}`}>
             {children}
+            {hint && <span className="text-blue-600 ml-2">{hint}</span>}
             <SortArrow active={sort.key === sortKey} dir={sort.dir} />
         </button>
     </th>
@@ -195,7 +196,7 @@ function ReviewsAdminPage() {
                                 <th className={thClass}>Film</th>
                                 <th className={thClass}>Felhasználó</th>
                                 <SortHeader sortKey="score" sort={sort} onSort={handleSort} className="text-center">Pont</SortHeader>
-                                <SortHeader sortKey="created" sort={sort} onSort={handleSort}>Idővonal</SortHeader>
+                                <SortHeader sortKey="created" sort={sort} onSort={handleSort} hint="Megjelenés">Idővonal</SortHeader>
                                 <th className={thClass}>Állapot</th>
                                 <th className={`${thClass} text-right`}>Műveletek</th>
                             </tr>
