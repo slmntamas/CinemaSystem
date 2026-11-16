@@ -48,6 +48,8 @@ function MoviesPage() {
     const [day, setDay] = useState('all');
     const [dayPart, setDayPart] = useState('all');
     const [language, setLanguage] = useState('all');
+    const [room, setRoom] = useState('all');
+    const [screeningType, setScreeningType] = useState('all');
 
     useEffect(() => {
         const fetchData = async () => {
@@ -81,6 +83,16 @@ function MoviesPage() {
         [screenings]
     );
 
+    const rooms = useMemo(
+        () => [...new Set(screenings.map(s => s.roomName).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'hu')),
+        [screenings]
+    );
+
+    const screeningTypes = useMemo(
+        () => [...new Set(screenings.map(s => s.screeningType).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'hu')),
+        [screenings]
+    );
+
     const dayKeys = useMemo(() => Array.from({ length: DAY_COUNT }, (_, i) => {
         const d = new Date(today);
         d.setDate(d.getDate() + i);
@@ -110,7 +122,7 @@ function MoviesPage() {
         });
     };
 
-    const screeningFilterActive = day !== 'all' || dayPart !== 'all' || language !== 'all';
+    const screeningFilterActive = day !== 'all' || dayPart !== 'all' || language !== 'all' || room !== 'all' || screeningType !== 'all';
     const anyFilterActive = screeningFilterActive || search.trim() !== '' || selectedGenres.size > 0 || maxAge !== 'all';
 
     const clearFilters = () => {
@@ -120,6 +132,8 @@ function MoviesPage() {
         setDay('all');
         setDayPart('all');
         setLanguage('all');
+        setRoom('all');
+        setScreeningType('all');
     };
 
     const partMatch = DAY_PARTS.find(p => p.value === dayPart).match;
@@ -127,7 +141,9 @@ function MoviesPage() {
     const matchesScreening = (s) =>
         (day === 'all' || s.dayKey === day)
         && partMatch(s.hour)
-        && (language === 'all' || s.audioLanguage === language);
+        && (language === 'all' || s.audioLanguage === language)
+        && (room === 'all' || s.roomName === room)
+        && (screeningType === 'all' || s.screeningType === screeningType);
 
     const filtered = movies.filter(m => {
         const term = search.trim().toLowerCase();
@@ -166,6 +182,16 @@ function MoviesPage() {
                         <select className={selectClass} value={language} onChange={(e) => setLanguage(e.target.value)}>
                             <option value="all">Bármely nyelv</option>
                             {languages.map(l => <option key={l} value={l}>{l}</option>)}
+                        </select>
+
+                        <select className={selectClass} value={room} onChange={(e) => setRoom(e.target.value)}>
+                            <option value="all">Bármely terem</option>
+                            {rooms.map(r => <option key={r} value={r}>{r}</option>)}
+                        </select>
+
+                        <select className={selectClass} value={screeningType} onChange={(e) => setScreeningType(e.target.value)}>
+                            <option value="all">Bármely típus</option>
+                            {screeningTypes.map(t => <option key={t} value={t}>{t}</option>)}
                         </select>
 
                         {anyFilterActive && (
@@ -215,7 +241,7 @@ function MoviesPage() {
                         </div>
                         {screeningFilterActive && (
                             <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-                                Időpont vagy nyelv szerinti szűrésnél csak a műsoron lévő filmek jelennek meg.
+                                Időpont, nyelv, terem vagy típus szerinti szűrésnél csak a műsoron lévő filmek jelennek meg.
                             </p>
                         )}
                     </div>

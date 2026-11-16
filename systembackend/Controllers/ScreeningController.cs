@@ -203,7 +203,9 @@ namespace systembackend.Controllers
                 {
                     MovieId = s.MovieId!.Value,
                     s.StartTime,
-                    AudioLanguage = s.AudioLanguage.Name
+                    AudioLanguage = s.AudioLanguage.Name,
+                    RoomName = s.Room.RoomName,
+                    ScreeningType = s.ScreeningType.TypeName
                 })
                 .ToListAsync();
 
