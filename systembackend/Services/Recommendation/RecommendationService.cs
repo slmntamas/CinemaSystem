@@ -39,6 +39,7 @@ namespace systembackend.Services.Recommendation
             public int Duration { get; set; }
             public decimal? Vote { get; set; }
             public int AgeRating { get; set; }
+            public bool IsAdultOnly { get; set; }
             public int Upcoming { get; set; }
             public List<string> Genres { get; set; } = new();
             public string Status { get; set; } = "";
@@ -223,6 +224,7 @@ namespace systembackend.Services.Recommendation
                     Duration = m.DurationMinutes,
                     Vote = m.VoteAverage,
                     AgeRating = m.AgeRating,
+                    IsAdultOnly = m.IsAdultOnly,
                     Status = m.ShowStatus,
                     Upcoming = m.Screenings.Count(s => s.StartTime > now && s.IsPublished),
                     Genres = m.Genres.Select(g => g.Type).ToList()
@@ -379,6 +381,7 @@ namespace systembackend.Services.Recommendation
             DurationMinutes = c.Duration,
             VoteAverage = c.Vote ?? 0m,
             AgeRating = c.AgeRating,
+            IsAdultOnly = c.IsAdultOnly,
             UpcomingScreeningCount = c.Upcoming,
             IsActive = true,
             ShowStatus = c.Status,
@@ -395,7 +398,8 @@ namespace systembackend.Services.Recommendation
 
         private static bool IsAllowed(DateOnly? birthDate, int ageRating, DateOnly day)
         {
-            if (ageRating <= 0 || birthDate == null) return true;
+            if (ageRating < 0) return false;
+            if (ageRating == 0 || birthDate == null) return true;
             return AgeOf(birthDate.Value, day) >= ageRating;
         }
 

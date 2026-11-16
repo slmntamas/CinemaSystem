@@ -276,6 +276,9 @@ namespace systembackend.Controllers
                 if (movie == null) return NotFound("A film nem található.");
                 if (movie.IsActive != true)
                     return BadRequest("Inaktív filmre nem írható ki vetítés!");
+                var missingRequired = MovieCompleteness.MissingRequired(movie);
+                if (missingRequired.Count > 0)
+                    return BadRequest($"Hiányos adatú filmre nem írható ki vetítés! Hiányzik: {string.Join(", ", missingRequired)}.");
 
                 var room = await _context.Rooms.FindAsync(dto.RoomId);
                 if (room == null) return NotFound("A terem nem található.");
@@ -391,6 +394,9 @@ namespace systembackend.Controllers
             var movie = items![0].Movie!;
             if (movie.IsActive != true)
                 return BadRequest("Inaktív film vetítései nem publikálhatók. Előbb aktiváld a filmet.");
+            var missingRequired = MovieCompleteness.MissingRequired(movie);
+            if (missingRequired.Count > 0)
+                return BadRequest($"Hiányos adatú film vetítései nem publikálhatók. Hiányzik: {string.Join(", ", missingRequired)}.");
 
             var invalid = items!.Where(s => s.IsPublished || s.StartTime <= now).ToList();
             if (invalid.Count > 0)

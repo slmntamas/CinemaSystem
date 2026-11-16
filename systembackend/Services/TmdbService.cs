@@ -10,6 +10,10 @@ namespace systembackend.Services
     {
         private const string PosterBase = "https://image.tmdb.org/t/p/w500";
         private const string BackdropBase = "https://image.tmdb.org/t/p/original";
+        private const string AdultOnlyCertification = "X";
+
+        private static bool IsAdultOnly(string cert) =>
+            string.Equals(cert, AdultOnlyCertification, StringComparison.OrdinalIgnoreCase);
 
         private static readonly Dictionary<string, int> CertificationMap = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -86,23 +90,24 @@ namespace systembackend.Services
         }
 
         // HU, ennek hiányában US; ha nincs értelmezhető adat: -1 (ismeretlen)
-        public static int ParseAgeRating(JsonElement root)
+        public static (int AgeRating, bool IsAdultOnly) ParseAgeRating(JsonElement root)
         {
             if (!root.TryGetProperty("release_dates", out var rd)
                 || !rd.TryGetProperty("results", out var results)
-                || results.ValueKind != JsonValueKind.Array) return -1;
+                || results.ValueKind != JsonValueKind.Array) return (-1, false);
 
             foreach (var country in new[] { "HU", "US" })
             {
                 var cert = PickCertification(results, country);
                 if (cert == null) continue;
 
-                var value = MapCertification(cert);
-                if (value != null) return value.Value;
-            }
-            return -1;
-        }
+                if (IsAdultOnly(cert)) return (18, true);
 
+                var value = MapCertification(cert);
+                if (value != null) return (value.Value, false);
+            }
+            return (-1, false);
+        }
         // Közös részek az importhoz és a szinkronhoz 
 
         private async Task<JsonDocument?> FetchMovieAsync(int tmdbId)
@@ -215,6 +220,7 @@ namespace systembackend.Services
             string? imdbId = root.TryGetProperty("external_ids", out var ext) ? Str(ext, "imdb_id") : null;
             var poster = Str(root, "poster_path");
             var backdrop = Str(root, "backdrop_path");
+            var (ageRating, isAdultOnly) = ParseAgeRating(root);
 
             var newMovie = new Movie
             {
@@ -223,7 +229,8 @@ namespace systembackend.Services
                 Title = Str(root, "title") ?? "",
                 OriginalTitle = Str(root, "original_title") ?? "",
                 MovieDescription = Str(root, "overview"),
-                AgeRating = ParseAgeRating(root),
+                AgeRating = ageRating,
+                IsAdultOnly = isAdultOnly,
                 ReleaseDate = DateOnly.TryParse(Str(root, "release_date"), out var rd) ? rd : DateOnly.FromDateTime(DateTime.Now),
                 DurationMinutes = Int(root, "runtime"),
                 PosterUrl = string.IsNullOrWhiteSpace(poster) ? null : PosterBase + poster,
@@ -260,7 +267,7 @@ namespace systembackend.Services
             foreach (var country in new[] { "HU", "US" })
             {
                 var cert = PickCertification(results, country);
-                if (cert != null && MapCertification(cert) != null) return $"{country}: {cert}";
+                if (cert != null && (IsAdultOnly(cert) || MapCertification(cert) != null)) return $"{country}: {cert}";
             }
             return null;
         }
@@ -387,16 +394,16 @@ namespace systembackend.Services
             });
 
             // Korhatár
-            var parsedAge = ParseAgeRating(root);
+            var (tmdbAge, tmdbAdult) = ParseAgeRating(root);
             preview.Fields.Add(new SyncField
             {
                 Key = "ageRating",
                 Label = "Korhatár",
                 Group = "text",
-                Current = movie.AgeRating >= 0 ? movie.AgeRating.ToString(inv) : "ismeretlen",
-                Tmdb = parsedAge >= 0 ? parsedAge.ToString(inv) : "",
+                Current = movie.IsAdultOnly ? "X" : movie.AgeRating >= 0 ? movie.AgeRating.ToString(inv) : "ismeretlen",
+                Tmdb = tmdbAge < 0 ? "" : tmdbAdult ? "X" : tmdbAge.ToString(inv),
                 Note = RawCertification(root) is { } raw ? $"TMDB besorolás: {raw}" : null,
-                Differs = parsedAge >= 0 && parsedAge != movie.AgeRating
+                Differs = tmdbAge >= 0 && (tmdbAge != movie.AgeRating || tmdbAdult != movie.IsAdultOnly)
             });
 
             // Nyelv
@@ -568,7 +575,7 @@ namespace systembackend.Services
             var backdrop = Str(root, "backdrop_path");
             var imdb = root.TryGetProperty("external_ids", out var ext) ? Str(ext, "imdb_id") : null;
             var runtime = Int(root, "runtime");
-            var parsedAge = ParseAgeRating(root);
+            var (tmdbAge, tmdbAdult) = ParseAgeRating(root);
             var hasDate = DateOnly.TryParse(Str(root, "release_date"), out var releaseDate);
 
             Apply("title", "Magyar cím", !string.IsNullOrWhiteSpace(title), () => movie.Title = title!);
@@ -576,7 +583,11 @@ namespace systembackend.Services
             Apply("overview", "Leírás", !string.IsNullOrWhiteSpace(overview), () => movie.MovieDescription = overview);
             Apply("releaseDate", "Megjelenés dátuma", hasDate, () => movie.ReleaseDate = releaseDate);
             Apply("runtime", "Hossz", runtime > 0, () => movie.DurationMinutes = runtime);
-            Apply("ageRating", "Korhatár", parsedAge >= 0, () => movie.AgeRating = parsedAge);
+            Apply("ageRating", "Korhatár", tmdbAge >= 0, () =>
+            {
+                movie.AgeRating = tmdbAge;
+                movie.IsAdultOnly = tmdbAdult;
+            });
             Apply("poster", "Poszter", !string.IsNullOrWhiteSpace(poster), () => movie.PosterUrl = PosterBase + poster);
             Apply("backdrop", "Háttérkép", !string.IsNullOrWhiteSpace(backdrop), () => movie.BackdropUrl = BackdropBase + backdrop);
             Apply("imdbId", "IMDb azonosító", !string.IsNullOrWhiteSpace(imdb), () => movie.ImdbId = imdb);

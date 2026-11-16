@@ -95,6 +95,7 @@ namespace systembackend.Controllers
                             DurationMinutes = m.DurationMinutes,
                             VoteAverage = m.VoteAverage ?? 0m,
                             AgeRating = m.AgeRating,
+                            IsAdultOnly = m.IsAdultOnly,
                             UpcomingScreeningCount = m.Screenings.Count(s => s.StartTime > now && s.IsPublished),
                             UnpublishedScreeningCount = m.Screenings.Count(s => s.StartTime > now && !s.IsPublished),
                             IsActive = m.IsActive ?? false,
@@ -120,14 +121,13 @@ namespace systembackend.Controllers
                 {
                     r.Dto.ShowStatus = r.ShowStatus;
 
-                    var missing = new List<string>();
-                    if (string.IsNullOrWhiteSpace(r.RawPoster) || r.RawPoster == ImageBaseUrl) missing.Add("Poszter");
+                    var required = MovieCompleteness.MissingRequired(
+                        r.Dto.Title, r.Dto.DurationMinutes, r.Dto.AgeRating, r.RawPoster, r.Dto.MovieDescription);
+
+                    var missing = new List<string>(required);
                     if (string.IsNullOrWhiteSpace(r.RawBackdrop) || r.RawBackdrop == BackdropBaseUrl) missing.Add("Háttérkép");
-                    if (string.IsNullOrWhiteSpace(r.Dto.Title)) missing.Add("Cím");
                     if (string.IsNullOrWhiteSpace(r.Dto.OriginalTitle)) missing.Add("Eredeti cím");
-                    if (string.IsNullOrWhiteSpace(r.Dto.MovieDescription)) missing.Add("Leírás");
                     if (r.RawReleaseDate == null) missing.Add("Megjelenés dátuma");
-                    if (r.Dto.DurationMinutes <= 0) missing.Add("Hossz");
                     if ((r.VoteCount ?? 0) <= 0 || (r.RawVoteAverage ?? 0) <= 0) missing.Add("Értékelés");
                     if ((r.Popularity ?? 0) <= 0) missing.Add("Népszerűség");
                     if (r.Dto.GenreNames.Count == 0) missing.Add("Műfaj");
@@ -136,9 +136,9 @@ namespace systembackend.Controllers
                     if (r.StudioId == null) missing.Add("Stúdió");
                     if (r.Dto.OriginalLanguageId == null) missing.Add("Nyelv");
                     if (string.IsNullOrWhiteSpace(r.ImdbId)) missing.Add("IMDb azonosító");
-                    if (r.Dto.AgeRating < 0) missing.Add("Korhatár");
 
                     r.Dto.MissingFields = isAdmin ? missing : new List<string>();
+                    r.Dto.MissingRequiredFields = isAdmin ? required : new List<string>();
                     if (!isAdmin) r.Dto.UnpublishedScreeningCount = 0;
                     return r.Dto;
                 })
@@ -187,6 +187,7 @@ namespace systembackend.Controllers
                 movie.ReleaseDate,
                 movie.DurationMinutes,
                 movie.AgeRating,
+                movie.IsAdultOnly,
                 movie.PosterUrl,
                 movie.BackdropUrl,
                 movie.VoteAverage,
@@ -221,6 +222,13 @@ namespace systembackend.Controllers
             if (wasPublished && !willBePublished
                 && await ScreeningPublishing.HasUpcomingPaidBookingsAsync(_context, id, now))
                 return Conflict("A filmre már érkezett foglalás, a publikálás nem vonható vissza.");
+
+            if (!wasPublished && willBePublished)
+            {
+                var missingRequired = MovieCompleteness.MissingRequired(movie);
+                if (missingRequired.Count > 0)
+                    return BadRequest($"Hiányos adatú film nem tehető Műsoron állapotba. Hiányzik: {string.Join(", ", missingRequired)}.");
+            }
 
             if (!wasPublished && willBePublished
                 && await ScreeningPublishing.CountUpcomingDraftsAsync(_context, id, now) == 0)

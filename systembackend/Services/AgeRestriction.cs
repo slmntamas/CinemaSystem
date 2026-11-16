@@ -10,7 +10,8 @@ namespace systembackend.Services
             CinemaDbContext context, ClaimsPrincipal principal, int userId, int ageRating, DateTime screeningStart)
         {
             if (principal.IsInRole("Admin")) return null;
-            if (ageRating <= 0) return null;
+            if (ageRating < 0) return "Ennek a filmnek nincs megadva a korhatára, ezért jelenleg nem foglalható.";
+            if (ageRating == 0) return null;
 
             var birthDate = await context.Users
                 .Where(u => u.Id == userId)
