@@ -32,7 +32,7 @@ const MovieCard = ({ movie, soon = false }) => {
                         </span>
                     )}
                     <span className="bg-white/90 backdrop-blur-md text-slate-900 text-[8px] font-black px-3 py-1 rounded-full uppercase tracking-widest shadow-lg">
-                        ⭐ {Number(movie.voteAverage || 0).toFixed(1)}
+                        {Number(movie.voteAverage || 0).toFixed(1)}
                     </span>
                 </div>
             </div>

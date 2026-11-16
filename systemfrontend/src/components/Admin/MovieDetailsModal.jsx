@@ -29,16 +29,83 @@ const formatReleaseDate = (value) => {
 
 const GROUP_ORDER = ['Rendező', 'Színész', 'Producer'];
 
+const MAX_TITLE_LENGTH = 255;
+
+const AGE_OPTIONS = [
+    ['0', 'KN'],
+    ['6', '6'],
+    ['12', '12'],
+    ['16', '16'],
+    ['18', '18'],
+    ['X', 'X'],
+];
+
+const toAgeValue = (movie) => {
+    if (movie.isAdultOnly) return 'X';
+    return movie.ageRating >= 0 ? String(movie.ageRating) : '';
+};
+
+const labelClass = "text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block";
+const inputClass = "w-full bg-white border-2 border-slate-100 rounded-2xl p-3 text-sm font-bold text-slate-900 outline-none focus:border-blue-600 transition-all";
+
 function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
     const [localIsActive, setLocalIsActive] = useState(movie?.isActive ?? false);
     const [localShowStatus, setLocalShowStatus] = useState(movie?.showStatus ?? 'Draft');
     const [submitting, setSubmitting] = useState(false);
     const [showSync, setShowSync] = useState(false);
     const [syncResult, setSyncResult] = useState(null);
+    const [editing, setEditing] = useState(false);
+    const [form, setForm] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const [editError, setEditError] = useState(null);
 
     if (!isOpen || !movie) return null;
 
     const hasChanges = localIsActive !== movie.isActive || localShowStatus !== movie.showStatus;
+    const scheduledCount = movie.scheduledScreeningCount
+        ?? ((movie.upcomingScreeningCount ?? 0) + (movie.unpublishedScreeningCount ?? 0));
+    const canEdit = scheduledCount === 0;
+
+    const startEdit = () => {
+        setForm({
+            title: movie.title || '',
+            durationMinutes: movie.durationMinutes > 0 ? String(movie.durationMinutes) : '',
+            age: toAgeValue(movie),
+            movieDescription: movie.movieDescription || '',
+        });
+        setEditError(null);
+        setEditing(true);
+    };
+
+    const handleSaveEdit = async () => {
+        const title = form.title.trim();
+        const movieDescription = form.movieDescription.trim();
+        const durationMinutes = Number(form.durationMinutes);
+
+        if (!title) return setEditError('A cím megadása kötelező.');
+        if (title.length > MAX_TITLE_LENGTH) return setEditError(`A cím legfeljebb ${MAX_TITLE_LENGTH} karakter lehet.`);
+        if (!Number.isInteger(durationMinutes) || durationMinutes <= 0) return setEditError('A film hosszának pozitív egész számnak kell lennie.');
+        if (!form.age) return setEditError('Válassz korhatárt.');
+        if (!movieDescription) return setEditError('A leírás megadása kötelező.');
+
+        setSaving(true);
+        setEditError(null);
+        try {
+            await movieService.updateMovie(movie.id, {
+                title,
+                movieDescription,
+                durationMinutes,
+                ageRating: form.age === 'X' ? 18 : Number(form.age),
+                isAdultOnly: form.age === 'X',
+            });
+            setEditing(false);
+            await onReload(movie.id);
+        } catch (error) {
+            setEditError(typeof error.response?.data === 'string' ? error.response.data : 'Hiba történt a mentéskor!');
+        } finally {
+            setSaving(false);
+        }
+    };
 
     const activate = () => {
         setLocalIsActive(true);
@@ -173,14 +240,30 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
                         </div>
 
                         {/* Adatkezelés */}
-                        <button
-                            type="button"
-                            onClick={() => setShowSync(true)}
-                            className="px-5 py-3 bg-white border-2 border-slate-100 hover:border-blue-500 text-slate-500 hover:text-blue-600 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95"
-                        >
-                            ↻ TMDB szinkronizálás
-                        </button>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <button
+                                type="button"
+                                onClick={startEdit}
+                                disabled={!canEdit || editing}
+                                className="px-5 py-3 bg-white border-2 border-slate-100 hover:border-blue-500 text-slate-500 hover:text-blue-600 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-slate-100 disabled:hover:text-slate-500"
+                            >
+                                Szerkesztés
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowSync(true)}
+                                className="px-5 py-3 bg-white border-2 border-slate-100 hover:border-blue-500 text-slate-500 hover:text-blue-600 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95"
+                            >
+                                TMDB szinkronizálás
+                            </button>
+                        </div>
                     </div>
+
+                    {!canEdit && (
+                        <p className="px-8 pb-4 text-[10px] font-bold text-slate-400">
+                            A filmnek {scheduledCount} jövőbeli vetítése van (publikált vagy terv), ezért az adatai nem szerkeszthetők. Előbb vond vissza és töröld a vetítéseket.
+                        </p>
+                    )}
                 </div>
 
                 {syncResult && (
@@ -202,11 +285,64 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
                     </div>
                 )}
 
+                {editing && form && (
+                    <div className="px-8 py-6 bg-slate-50 border-b border-slate-100 space-y-5">
+                        <SectionTitle>Adatok szerkesztése</SectionTitle>
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div className="md:col-span-2">
+                                <label className={labelClass}>Cím</label>
+                                <input type="text" maxLength={MAX_TITLE_LENGTH} className={inputClass}
+                                    value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                            </div>
+                            <div>
+                                <label className={labelClass}>Hossz (perc)</label>
+                                <input type="number" min="1" step="1" className={inputClass}
+                                    value={form.durationMinutes} onChange={(e) => setForm({ ...form, durationMinutes: e.target.value })} />
+                            </div>
+                            <div>
+                                <label className={labelClass}>Korhatár</label>
+                                <select className={inputClass}
+                                    value={form.age} onChange={(e) => setForm({ ...form, age: e.target.value })}>
+                                    <option value="">Válassz...</option>
+                                    {AGE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                </select>
+                            </div>
+                            <div className="md:col-span-4">
+                                <label className={labelClass}>Leírás</label>
+                                <textarea rows={6} className={`${inputClass} resize-y font-medium`}
+                                    value={form.movieDescription} onChange={(e) => setForm({ ...form, movieDescription: e.target.value })} />
+                            </div>
+                        </div>
+
+                        {editError && (
+                            <p className="text-[10px] font-black text-red-500 uppercase tracking-wider">{editError}</p>
+                        )}
+
+                        <div className="flex justify-end gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setEditing(false)}
+                                disabled={saving}
+                                className="px-6 py-2.5 bg-white border-2 border-slate-200 text-slate-500 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:border-slate-400 transition-all active:scale-95 disabled:opacity-50"
+                            >
+                                Mégse
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleSaveEdit}
+                                disabled={saving}
+                                className="px-6 py-2.5 bg-blue-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95 disabled:opacity-50"
+                            >
+                                {saving ? 'Mentés...' : 'Adatok mentése'}
+                            </button>
+                        </div>
+                    </div>
+                )}
+
                 {/* HÁTTÉRKÉP BANNER */}
                 {movie.backdropUrl && (
-                    <div className="relative h-48 overflow-hidden bg-slate-900">
-                        <img src={movie.backdropUrl} alt="" className="w-full h-full object-cover opacity-70" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent"></div>
+                    <div className="h-48 overflow-hidden bg-slate-900">
+                        <img src={movie.backdropUrl} alt="" className="w-full h-full object-cover" />
                     </div>
                 )}
 

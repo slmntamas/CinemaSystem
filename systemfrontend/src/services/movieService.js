@@ -45,6 +45,10 @@ const movieService = {
     applySync: async (id, keys) => {
         const response = await axios.post(`${API_URL}/Movie/${id}/sync-apply`, { keys });
         return response.data;
+    },
+    updateMovie: async (id, data) => {
+        const response = await axios.patch(`${API_URL}/Movie/${id}`, data);
+        return response.data;
     }
 };
 
