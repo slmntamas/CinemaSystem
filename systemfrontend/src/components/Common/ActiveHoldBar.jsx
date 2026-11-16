@@ -48,27 +48,28 @@ function ActiveHoldBar() {
     const onOtherBooking = location.pathname.startsWith('/foglalas/');
 
     return (
-        <div className="bg-amber-400/10 border-b border-amber-400/30 px-8 py-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
-                <span className="text-[10px] font-black uppercase tracking-widest text-amber-400">Folyamatban lévő foglalás</span>
-                <span className="text-[11px] font-black text-white uppercase tracking-tighter">{hold.movieTitle}</span>
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+        <div className="absolute right-8 top-full mt-3 w-72 bg-slate-950 border border-white/10 rounded-2xl shadow-2xl shadow-black/50 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+                <span className="text-[9px] font-black uppercase tracking-widest text-amber-400">Folyamatban lévő foglalás</span>
+                <span className="text-sm font-black text-amber-400 tabular-nums">{formatTimeLeft(secondsLeft)}</span>
+            </div>
+
+            <div className="space-y-1 min-w-0">
+                <p className="text-[11px] font-black text-white uppercase tracking-tighter truncate">{hold.movieTitle}</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                     {formatDateTime(hold.startTime)} • {hold.roomName} • {hold.seatCount} szék
-                </span>
+                </p>
                 {onOtherBooking && (
-                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">
+                    <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">
                         Másik vetítés foglalásának indításakor ez megszűnik
-                    </span>
+                    </p>
                 )}
             </div>
 
-            <div className="flex items-center gap-4">
-                <span className="text-sm font-black text-amber-400 tabular-nums">{formatTimeLeft(secondsLeft)}</span>
-                <Link to={`/foglalas/${hold.screeningId}`}
-                    className="px-5 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95">
-                    Folytatás
-                </Link>
-            </div>
+            <Link to={`/foglalas/${hold.screeningId}`}
+                className="block w-full text-center px-5 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95">
+                Folytatás
+            </Link>
         </div>
     );
 }

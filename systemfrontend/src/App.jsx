@@ -23,7 +23,6 @@ import UsersPage from './pages/Admin/UsersPage';
 import BookingsPage from './pages/Admin/BookingsPage';
 import Footer from './components/Common/Footer';
 import PricingPage from './pages/Admin/PricingPage';
-import ActiveHoldBar from './components/Common/ActiveHoldBar';
 import ReviewsPage from './pages/User/ReviewsPage';
 import MyRatingsPage from './pages/User/MyRatingsPage';
 import ReviewsAdminPage from './pages/Admin/ReviewsAdminPage';
@@ -32,7 +31,6 @@ import ReviewsAdminPage from './pages/Admin/ReviewsAdminPage';
 const UserLayout = () => (
     <div className="min-h-screen bg-slate-950 flex flex-col font-sans text-left">
         <Navbar />
-        <ActiveHoldBar />
         <main className="flex-1">
             <Outlet />
         </main>

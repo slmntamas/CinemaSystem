@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect, useRef } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import ActiveHoldBar from './ActiveHoldBar';
 
 function Navbar() {
     const { user, logout } = useAuth();
@@ -107,6 +108,8 @@ function Navbar() {
                     </div>
                 )}
             </div>
+
+            <ActiveHoldBar />
         </nav>
     );
 }
