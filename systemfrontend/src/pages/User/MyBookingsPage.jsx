@@ -78,15 +78,15 @@ function MyBookingsPage() {
                 </header>
 
                 {location.state?.success && (
-                    <div className="bg-emerald-500/10 text-emerald-400 p-4 rounded-2xl text-[10px] font-black uppercase text-center border border-emerald-500/30">
+                    <p className="text-emerald-400 text-[10px] font-black uppercase tracking-widest text-center">
                         Sikeres fizetés, a jegyeid az alábbi listában találod.
-                    </div>
+                    </p>
                 )}
 
                 {error && (
-                    <div className="bg-red-500/10 text-red-400 p-4 rounded-2xl text-[10px] font-black uppercase text-center border border-red-500/30">
+                    <p className="text-red-400 text-[10px] font-black uppercase tracking-widest text-center">
                         {error}
-                    </div>
+                    </p>
                 )}
 
                 <div className="flex p-1 bg-white/5 border border-white/10 rounded-2xl w-fit">

@@ -284,22 +284,22 @@ function BookingPage() {
                         </h2>
 
                         {hasHold && (
-                            <div className={`rounded-2xl p-4 text-center border ${urgent ? 'bg-red-500/10 border-red-500/30' : 'bg-amber-400/10 border-amber-400/30'}`}>
+                            <div className="text-center">
                                 <p className={`text-[9px] font-black uppercase tracking-widest ${urgent ? 'text-red-400' : 'text-amber-400'}`}>Foglalás érvényes még</p>
                                 <p className={`text-4xl font-black tracking-tighter mt-1 ${urgent ? 'text-red-400' : 'text-white'}`}>{formatTimer(secondsLeft)}</p>
                             </div>
                         )}
 
                         {notice && (
-                            <div className="bg-amber-400/10 text-amber-300 p-4 rounded-2xl text-[10px] font-black uppercase text-center border border-amber-400/30">
+                            <p className="text-amber-400 text-[10px] font-black uppercase tracking-widest text-center">
                                 {notice}
-                            </div>
+                            </p>
                         )}
 
                         {actionError && (
-                            <div className="bg-red-500/10 text-red-400 p-4 rounded-2xl text-[10px] font-black uppercase text-center border border-red-500/30">
+                            <p className="text-red-400 text-[10px] font-black uppercase tracking-widest text-center">
                                 {actionError}
-                            </div>
+                            </p>
                         )}
 
                         {shownSeats.length === 0 ? (

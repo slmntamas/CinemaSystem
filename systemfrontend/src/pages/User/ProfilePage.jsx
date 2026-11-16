@@ -25,13 +25,11 @@ const Section = ({ title, children }) => (
 
 const Message = ({ message }) => {
     if (!message) return null;
-    const color = message.type === 'ok'
-        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-        : 'bg-red-500/10 text-red-400 border-red-500/30';
+    const color = message.type === 'ok' ? 'text-emerald-400' : 'text-red-400';
     return (
-        <div className={`${color} p-4 rounded-2xl text-[10px] font-black uppercase text-center border`}>
+        <p className={`${color} text-[10px] font-black uppercase tracking-widest text-center`}>
             {message.text}
-        </div>
+        </p>
     );
 };
 

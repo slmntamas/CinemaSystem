@@ -37,9 +37,9 @@ function LoginPage() {
                 <h2 className="text-3xl font-black text-white uppercase tracking-tighter text-center">Belépés</h2>
 
                 {error && (
-                    <div className="bg-red-500/10 text-red-400 p-4 rounded-2xl text-[10px] font-black uppercase text-center border border-red-500/30">
+                    <p className="text-red-400 text-[10px] font-black uppercase tracking-widest text-center">
                         {error}
-                    </div>
+                    </p>
                 )}
 
                 <div className="space-y-2">

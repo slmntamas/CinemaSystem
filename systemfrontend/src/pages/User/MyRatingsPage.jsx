@@ -106,15 +106,13 @@ function MyRatingsPage() {
                 </header>
 
                 {requestedMissing && (
-                    <p className="p-4 rounded-2xl border border-amber-400/30 bg-amber-400/10 text-[10px] font-black text-amber-400 uppercase tracking-widest text-center">
+                    <p className="text-[10px] font-black text-amber-400 uppercase tracking-widest text-center">
                         Ezt a filmet a vetítés vége után tudod értékelni.
                     </p>
                 )}
 
                 {message && (
-                    <p className={`p-4 rounded-2xl border text-[10px] font-black uppercase tracking-widest text-center ${message.type === 'ok'
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                        : 'bg-red-500/10 text-red-400 border-red-500/30'}`}>
+                    <p className={`text-[10px] font-black uppercase tracking-widest text-center ${message.type === 'ok' ? 'text-emerald-400' : 'text-red-400'}`}>
                         {message.text}
                     </p>
                 )}

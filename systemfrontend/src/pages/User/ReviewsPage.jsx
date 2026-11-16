@@ -34,7 +34,7 @@ function ReviewsPage() {
             .finally(() => setLoading(false));
     }, [fetchPage]);
 
-    const runSearch = async (term) => {
+    const runSearch = useCallback(async (term) => {
         setLoading(true);
         setLoadError(false);
         try {
@@ -46,12 +46,14 @@ function ReviewsPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [fetchPage]);
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        runSearch(search.trim());
-    };
+    useEffect(() => {
+        const term = search.trim();
+        if (term === activeSearch) return;
+        const timer = setTimeout(() => runSearch(term), 300);
+        return () => clearTimeout(timer);
+    }, [search, activeSearch, runSearch]);
 
     const handleLoadMore = async () => {
         setLoadingMore(true);
@@ -76,15 +78,9 @@ function ReviewsPage() {
                     )}
                 </header>
 
-                <form onSubmit={handleSubmit} className="flex gap-3">
-                    <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-                        placeholder="KERESÉS FILMCÍMRE VAGY FELHASZNÁLÓRA..."
-                        className="flex-1 min-w-0 bg-white/5 border-2 border-white/10 rounded-2xl py-3 px-5 text-xs font-bold text-white outline-none focus:border-amber-400 transition-all uppercase placeholder:text-slate-500" />
-                    <button type="submit"
-                        className="px-6 py-3 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95">
-                        Keresés
-                    </button>
-                </form>
+                <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
+                    placeholder="KERESÉS FILMCÍMRE VAGY FELHASZNÁLÓRA..."
+                    className="w-full bg-white/5 border-2 border-white/10 rounded-2xl py-3 px-5 text-xs font-bold text-white outline-none focus:border-amber-400 transition-all uppercase placeholder:text-slate-500" />
 
                 {loading ? (
                     <p className="py-20 text-center font-bold text-slate-500 animate-pulse uppercase text-[10px] tracking-[0.3em]">Vélemények betöltése...</p>
