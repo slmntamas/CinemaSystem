@@ -5,9 +5,12 @@ import MovieGrid from '../../components/User/MovieGrid';
 
 const AGE_OPTIONS = [
     { value: 'all', label: 'Bármely korhatár' },
+    { value: '0', label: 'Korhatár nélkül' },
     { value: '6', label: '6 éves korig' },
     { value: '12', label: '12 éves korig' },
     { value: '16', label: '16 éves korig' },
+    { value: '18', label: '18 éves korig' },
+    { value: 'X', label: 'Csak X' },
 ];
 
 const DAY_PARTS = [
@@ -151,7 +154,10 @@ function MoviesPage() {
             || m.title.toLowerCase().includes(term)
             || (m.originalTitle || '').toLowerCase().includes(term);
         const matchesGenre = selectedGenres.size === 0 || (m.genreNames || []).some(g => selectedGenres.has(g));
-        const matchesAge = maxAge === 'all' || (m.ageRating >= 0 && m.ageRating <= Number(maxAge));
+        const matchesAge = maxAge === 'all'
+            || (maxAge === 'X'
+                ? m.isAdultOnly
+                : !m.isAdultOnly && m.ageRating >= 0 && m.ageRating <= Number(maxAge));
         const matchesTime = !screeningFilterActive || (screeningsByMovie.get(m.id) ?? []).some(matchesScreening);
         return matchesSearch && matchesGenre && matchesAge && matchesTime;
     });
