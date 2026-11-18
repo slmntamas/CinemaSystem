@@ -125,7 +125,7 @@ namespace systembackend.Controllers
                     Tickets = b.Tickets.Select(t => new
                     {
                         t.FinalPrice,
-                        TicketType = t.TicketType != null ? t.TicketType.Name : "Jegy",
+                        TicketType = t.TicketTypeName,
                         SeatType = t.Seat != null ? t.Seat.SeatType.TypeName : "Szék"
                     }).ToList()
                 })

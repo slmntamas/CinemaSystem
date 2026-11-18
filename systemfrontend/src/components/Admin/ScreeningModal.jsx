@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useMemo } from 'react';
+﻿import { useState, useEffect, useMemo, useRef } from 'react';
 import movieService from '../../services/movieService';
 import roomService from '../../services/roomService';
 import screeningService from '../../services/screeningService';
@@ -77,6 +77,8 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
     const [calendarOpen, setCalendarOpen] = useState(false);
 
     const [formData, setFormData] = useState(getInitialFormData);
+    const [saving, setSaving] = useState(false);
+    const savingRef = useRef(false);
 
     useEffect(() => {
         if (isOpen) {
@@ -189,7 +191,13 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
         setFormData({ ...formData, daySpecificTimes: newDayTimes });
     };
 
-    const handleSubmit = () => {
+    const handleClose = () => {
+        if (!savingRef.current) onClose();
+    };
+
+    const handleSubmit = async () => {
+        if (savingRef.current) return;
+
         if (formData.basePrice === '' || Number(formData.basePrice) < 0) {
             alert('Add meg a vetítés alapárát.');
             return;
@@ -223,14 +231,21 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
             return;
         }
 
-        onSave(formData, starts.map(toLocalISOString));
+        savingRef.current = true;
+        setSaving(true);
+        try {
+            await onSave(formData, starts.map(toLocalISOString));
+        } finally {
+            savingRef.current = false;
+            setSaving(false);
+        }
     };
 
     if (!isOpen) return null;
 
     return (
         <div className="fixed inset-0 z-[120] leading-relaxed text-left">
-            <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md" onClick={onClose}></div>
+            <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md" onClick={handleClose}></div>
 
             <div className="absolute inset-0 overflow-y-auto p-4 flex">
                 <div className="relative bg-white w-full max-w-4xl rounded-[3rem] shadow-2xl overflow-hidden m-auto border border-slate-200">
@@ -238,7 +253,7 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
                     {/* FEJLÉC */}
                     <div className="px-8 py-6 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center gap-4">
                         <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase">Vetítés ütemezése</h2>
-                        <button onClick={onClose}
+                        <button onClick={handleClose}
                             className="w-10 h-10 shrink-0 flex items-center justify-center rounded-2xl bg-white shadow-sm border border-slate-100 text-slate-400 hover:text-red-500 hover:border-red-100 transition-all font-bold text-xl">✕</button>
                     </div>
 
@@ -468,8 +483,11 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
                         {/* MENTÉS GOMB */}
                         <button type="button"
                             onClick={handleSubmit}
-                            className="w-full bg-slate-900 hover:bg-blue-700 text-white font-black py-6 rounded-[2rem] shadow-2xl shadow-blue-500/20 transition-all uppercase tracking-[0.3em] text-xs">
-                            {formData.mode === 'single' ? 'Egyedi vetítés rögzítése' : 'Vetítéssorozat generálása'}
+                            disabled={saving}
+                            className="w-full bg-slate-900 hover:bg-blue-700 text-white font-black py-6 rounded-[2rem] shadow-2xl shadow-blue-500/20 transition-all uppercase tracking-[0.3em] text-xs disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-slate-900">
+                            {saving
+                                ? 'Mentés folyamatban...'
+                                : formData.mode === 'single' ? 'Egyedi vetítés rögzítése' : 'Vetítéssorozat generálása'}
                         </button>
                     </div>
                 </div>

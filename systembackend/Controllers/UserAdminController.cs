@@ -87,7 +87,9 @@ namespace systembackend.Controllers
                         PosX = t.Seat != null ? t.Seat.PosX : 0,
                         PosY = t.Seat != null ? t.Seat.PosY : 0,
                         SeatType = t.Seat != null ? t.Seat.SeatType.TypeName : null,
-                        TicketType = t.TicketType != null ? t.TicketType.Name : null,
+                        TicketType = t.TicketTypeName,
+                        t.DiscountMultiplier,
+                        t.SeatPrice,
                         t.FinalPrice
                     }).ToList()
                 })

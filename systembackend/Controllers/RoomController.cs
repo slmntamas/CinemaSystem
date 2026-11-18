@@ -45,8 +45,10 @@ namespace systembackend.Controllers
                 })
                 .ToListAsync();
 
+            var liveFrom = now.AddDays(-1);
+
             var running = await _context.Screenings
-                .Where(s => s.StartTime <= now)
+                .Where(s => s.IsPublished && s.StartTime >= liveFrom && s.StartTime <= now)
                 .Select(s => new { s.RoomId, s.StartTime, s.Movie.DurationMinutes, Cleanup = s.Room.DefaultCleanupTime })
                 .ToListAsync();
 

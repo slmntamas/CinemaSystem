@@ -16,7 +16,6 @@ namespace systembackend.Controllers
     {
         private const string ChildTicketName = "Gyermek";
         private const int ChildMaxAgeRating = 12;
-        private const int CancelHoursBefore = 1;
 
         private readonly CinemaDbContext _context;
         private readonly RecommendationService _recommendations;
@@ -190,7 +189,7 @@ namespace systembackend.Controllers
                 })
                 .ToListAsync();
 
-            var deadline = DateTime.Now.AddHours(CancelHoursBefore);
+            var now = DateTime.Now;
 
             return Ok(rows.Select(r => new
             {
@@ -204,7 +203,7 @@ namespace systembackend.Controllers
                 r.PosterUrl,
                 r.RoomName,
                 r.Tickets,
-                CanCancel = r.BookingStatus == "Paid" && r.StartTime > deadline
+                CanCancel = r.BookingStatus == "Paid" && BookingCancellation.IsCancellable(r.StartTime, now)
             }));
         }
 
