@@ -11,8 +11,6 @@ namespace systembackend.Controllers
     [Authorize(Roles = "Admin")]
     public class BookingAdminController : ControllerBase
     {
-        private const int CancelHoursBefore = 1;
-
         private readonly CinemaDbContext _context;
 
         public BookingAdminController(CinemaDbContext context)
@@ -59,7 +57,7 @@ namespace systembackend.Controllers
                 })
                 .ToListAsync();
 
-            var deadline = DateTime.Now.AddHours(CancelHoursBefore);
+            var now = DateTime.Now;
 
             return Ok(rows.Select(r => new
             {
@@ -78,7 +76,7 @@ namespace systembackend.Controllers
                 r.AudioLanguage,
                 r.SubtitleLanguage,
                 r.Tickets,
-                CanCancel = r.BookingStatus == "Paid" && r.StartTime > deadline
+                CanCancel = r.BookingStatus == "Paid" && BookingCancellation.IsCancellableByAdmin(r.StartTime, now)
             }));
         }
     }

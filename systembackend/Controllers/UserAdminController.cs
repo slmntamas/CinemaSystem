@@ -11,8 +11,6 @@ namespace systembackend.Controllers
     [Authorize(Roles = "Admin")]
     public class UserAdminController : ControllerBase
     {
-        private const int CancelHoursBefore = 1; // ugyanaz, mint a BookingController-ben
-
         private readonly CinemaDbContext _context;
 
         public UserAdminController(CinemaDbContext context)
@@ -95,7 +93,7 @@ namespace systembackend.Controllers
                 })
                 .ToListAsync();
 
-            var deadline = DateTime.Now.AddHours(CancelHoursBefore);
+            var now = DateTime.Now;
 
             int? age = null;
             var birth = user.UserProfile?.BirthDate;
@@ -137,7 +135,7 @@ namespace systembackend.Controllers
                     r.AudioLanguage,
                     r.SubtitleLanguage,
                     r.Tickets,
-                    CanCancel = r.BookingStatus == "Paid" && r.StartTime > deadline
+                    CanCancel = r.BookingStatus == "Paid" && BookingCancellation.IsCancellableByAdmin(r.StartTime, now)
                 })
             });
         }
@@ -187,8 +185,8 @@ namespace systembackend.Controllers
 
             if (booking == null) return NotFound("A foglalás nem található.");
             if (booking.BookingStatus != "Paid") return BadRequest("Ez a foglalás már nem mondható le.");
-            if (booking.Screening == null || !BookingCancellation.IsCancellable(booking.Screening.StartTime, DateTime.Now))
-                return BadRequest($"A foglalás a vetítés előtt legfeljebb {BookingCancellation.CancelHoursBefore} órával mondható le.");
+            if (booking.Screening == null || !BookingCancellation.IsCancellableByAdmin(booking.Screening.StartTime, DateTime.Now))
+                return BadRequest("Már elkezdődött vetítés foglalása nem mondható le.");
 
             await BookingCancellation.CancelAsync(_context, booking);
             await _context.SaveChangesAsync();

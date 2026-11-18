@@ -132,7 +132,7 @@ namespace systembackend.Controllers
                 })
                 .ToListAsync();
 
-            var deadline = DateTime.Now.AddHours(1);
+            var now = DateTime.Now;
             var paid = bookings.Where(b => b.BookingStatus == "Paid").ToList();
 
             var ticketTypes = paid
@@ -178,7 +178,7 @@ namespace systembackend.Controllers
                     b.AudioLanguage,
                     b.SubtitleLanguage,
                     b.Tickets,
-                    CanCancel = b.BookingStatus == "Paid" && b.StartTime > deadline
+                    CanCancel = b.BookingStatus == "Paid" && BookingCancellation.IsCancellableByAdmin(b.StartTime, now)
                 })
             });
         }

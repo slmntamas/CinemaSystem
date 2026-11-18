@@ -9,7 +9,8 @@ namespace systembackend.Services
 
         public static bool IsCancellable(DateTime startTime, DateTime now) =>
             startTime > now.AddHours(CancelHoursBefore);
-
+        public static bool IsCancellableByAdmin(DateTime startTime, DateTime now) =>
+            startTime > now;
         public static async Task CancelAsync(CinemaDbContext context, Booking booking)
         {
             var seatIds = booking.Tickets.Select(t => t.SeatId ?? 0).ToList();

@@ -178,7 +178,7 @@ function BookingDetailsModal({ booking, isOpen, onClose, onReload, onOpenUser })
                                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                                     {booking.canCancel
                                         ? 'A lemondás után a székek felszabadulnak.'
-                                        : 'A lemondási határidő lejárt (a vetítés előtt legfeljebb 1 órával mondható le).'}
+                                        : 'A vetítés már elkezdődött, a foglalás nem mondható le.'}
                                 </p>
                                 <button
                                     type="button"
