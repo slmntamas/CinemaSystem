@@ -79,7 +79,7 @@ namespace systembackend.Controllers
                 .Where(s => s.IsPublished && s.StartTime >= from && s.StartTime < to)
                 .Select(s => new
                 {
-                    Capacity = _context.Seats.Count(t => t.RoomId == s.RoomId && t.IsAvailable != false),
+                    Capacity = _context.Seats.Count(t => t.RoomId == s.RoomId),
                     Sold = _context.Bookings
                         .Where(b => b.ScreeningId == s.Id && b.BookingStatus == "Paid")
                         .Sum(b => b.Tickets.Count())
@@ -249,7 +249,7 @@ namespace systembackend.Controllers
                     Duration = s.Movie.DurationMinutes,
                     RoomName = s.Room!.RoomName,
                     Cleanup = s.Room.DefaultCleanupTime,
-                    Capacity = _context.Seats.Count(t => t.RoomId == s.RoomId && t.IsAvailable != false),
+                    Capacity = _context.Seats.Count(t => t.RoomId == s.RoomId),
                     Sold = _context.Bookings
                         .Where(b => b.ScreeningId == s.Id && b.BookingStatus == "Paid")
                         .Sum(b => b.Tickets.Count())

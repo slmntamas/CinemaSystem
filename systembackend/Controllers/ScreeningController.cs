@@ -89,7 +89,7 @@ namespace systembackend.Controllers
                     x.IsPublished,
                     DurationMinutes = x.Movie.DurationMinutes,
                     RoomName = x.Room.RoomName,
-                    Capacity = _context.Seats.Count(t => t.RoomId == x.RoomId && t.IsAvailable != false),
+                    Capacity = _context.Seats.Count(t => t.RoomId == x.RoomId),
                     AudioLanguage = x.AudioLanguage.Name,
                     SubtitleLanguage = x.SubtitleLanguage != null ? x.SubtitleLanguage.Name : null
                 })
