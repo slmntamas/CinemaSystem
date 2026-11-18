@@ -182,7 +182,8 @@ function MovieHub() {
                     </div>
 
                     {/* 2. SOR: KERESŐSÁV */}
-                    <div className="relative group max-w-md transition-all">
+                    <div className="relative group max-w-md transition-all space-y-3">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block ml-1">Keresés</label>
                         <input
                             type="text"
                             placeholder="ID, FILMCÍM"

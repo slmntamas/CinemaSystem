@@ -2,12 +2,34 @@ import { useState, useEffect, useCallback } from 'react';
 import dashboardService from '../../services/dashboardService';
 import screeningService from '../../services/screeningService';
 import ScreeningDetailsModal from '../../components/Admin/ScreeningDetailsModal';
-import roomService from '../../services/roomService';
 
 const RANGES = [['today', 'Ma'], ['7', '7 nap'], ['30', '30 nap']];
+const METRICS = [['revenue', 'Bevétel'], ['tickets', 'Jegyek'], ['bookings', 'Foglalások']];
+const METRIC_COLORS = { revenue: '#2563eb', tickets: '#10b981', bookings: '#8b5cf6' };
 const PALETTE = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444'];
 
+const LIVE_ROW_HEIGHT = 80;
+const LIVE_VISIBLE = 3;
+const LIST_ROW_HEIGHT = 56;
+const LIST_VISIBLE = 10;
+
+const STATUS_LABELS = {
+    Finished: ['Lement', 'text-slate-300'],
+    Running: ['Fut', 'text-emerald-600'],
+    Upcoming: ['Hátravan', 'text-blue-600'],
+};
+
+const ROOM_STATES = {
+    InUse: ['Használatban', 'text-blue-600'],
+    Cleaning: ['Takarítás', 'text-amber-600'],
+    Free: ['Szabad', 'text-emerald-600'],
+};
+
 const ft = (n) => `${Math.round(n || 0).toLocaleString('hu-HU')} Ft`;
+
+const oneDecimal = (n) => n.toLocaleString('hu-HU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+const fmtTime = (v) => new Date(v).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
 
 const compact = (v) => {
     if (v >= 1000000) return `${(v / 1000000).toFixed(1)}M`;
@@ -23,74 +45,45 @@ const niceMax = (v) => {
     return nf * exp;
 };
 
-const Card = ({ children, className = '' }) => (
-    <div className={`bg-white rounded-[2rem] border border-slate-100 shadow-sm ${className}`}>{children}</div>
-);
-
-const CardTitle = ({ children, right }) => (
-    <div className="flex items-center justify-between gap-4 mb-5">
-        <h3 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">{children}</h3>
-        {right}
-    </div>
-);
+const percentOf = (sold, capacity) => (capacity > 0 ? Math.round((sold / capacity) * 100) : 0);
 
 const Empty = ({ children = 'Nincs adat az időszakban' }) => (
     <p className="py-10 text-center text-[10px] font-bold text-slate-300 uppercase italic tracking-widest">{children}</p>
 );
 
-const Delta = ({ cur, prev }) => {
-    if (!prev) {
-        return cur > 0
-            ? <span className="text-blue-600 text-[9px] font-black uppercase tracking-wider">új</span>
-            : <span className="text-[9px] font-black text-slate-300">—</span>;
+const BlockTitle = ({ children, right }) => (
+    <div className="flex items-center gap-4">
+        <h3 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">{children}</h3>
+        <div className="h-px flex-1 bg-slate-100"></div>
+        {right}
+    </div>
+);
+
+const Delta = ({ cur, prev, points = false, inverse = false }) => {
+    if (!points && !prev) {
+        return <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Nincs előző adat</p>;
     }
-    const pct = ((cur - prev) / prev) * 100;
-    const up = pct >= 0;
+
+    const diff = points ? cur - prev : ((cur - prev) / prev) * 100;
+    if (Math.abs(diff) < 0.05) {
+        return <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Változatlan</p>;
+    }
+
+    const good = inverse ? diff < 0 : diff > 0;
     return (
-        <span className={`text-[9px] font-black tracking-wider ${up ? 'text-emerald-600' : 'text-red-500'}`}>
-            {up ? '+' : '−'}{Math.abs(pct).toFixed(1)}%
-        </span>
+        <p className={`text-[10px] font-black uppercase tracking-widest ${good ? 'text-emerald-600' : 'text-red-500'}`}>
+            {diff > 0 ? '+' : '−'}{oneDecimal(Math.abs(diff))}{points ? ' százalékpont' : '%'}
+        </p>
     );
 };
 
-const Sparkline = ({ values, color, gid }) => {
-    const W = 120, H = 36, P = 2;
-    const max = Math.max(...values, 1);
-    const n = values.length;
-    const x = (i) => (n === 1 ? W / 2 : P + (i * (W - 2 * P)) / (n - 1));
-    const y = (v) => H - P - (v / max) * (H - 2 * P);
-    const line = values.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i)} ${y(v)}`).join(' ');
-    const area = `${line} L${x(n - 1)} ${H} L${x(0)} ${H} Z`;
-
-    return (
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-9" preserveAspectRatio="none">
-            <defs>
-                <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" stopColor={color} stopOpacity="0.25" />
-                    <stop offset="100%" stopColor={color} stopOpacity="0" />
-                </linearGradient>
-            </defs>
-            <path d={area} fill={`url(#${gid})`} />
-            <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-        </svg>
-    );
-};
-
-const Kpi = ({ label, value, cur, prev, sub, spark, color, gid, bar }) => (
-    <Card className="p-6 flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-2">
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
-            <Delta cur={cur} prev={prev} />
-        </div>
-        <p className="text-2xl font-black text-slate-900 tracking-tighter leading-none">{value}</p>
-        {spark && <Sparkline values={spark} color={color} gid={gid} />}
-        {bar !== undefined && (
-            <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${Math.min(bar, 100)}%` }}></div>
-            </div>
-        )}
+const KpiCell = ({ label, value, sub, children }) => (
+    <div className="px-8 py-6 flex flex-col gap-2 min-w-0">
+        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
+        <p className="text-2xl font-black text-slate-900 tracking-tighter leading-none truncate">{value}</p>
         {sub && <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{sub}</p>}
-    </Card>
+        {children}
+    </div>
 );
 
 const AreaChart = ({ data, valueKey, color, format, gid }) => {
@@ -187,7 +180,7 @@ const Donut = ({ items }) => {
                 </g>
             </svg>
 
-            <div className="flex-1 w-full space-y-2.5">
+            <div className="w-full space-y-2.5">
                 {items.map((it, i) => (
                     <div key={it.name} className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -195,7 +188,7 @@ const Donut = ({ items }) => {
                             <span className="text-[10px] font-black text-slate-600 uppercase tracking-wider truncate">{it.name}</span>
                         </div>
                         <span className="text-[10px] font-black text-slate-900 whitespace-nowrap">
-                            {it.count} <span className="text-slate-400">({Math.round((it.count / total) * 100)}%)</span>
+                            {it.count} <span className="text-slate-400">– {Math.round((it.count / total) * 100)}%</span>
                         </span>
                     </div>
                 ))}
@@ -212,12 +205,12 @@ const BarList = ({ items }) => {
         <div className="space-y-4">
             {items.map((it, i) => (
                 <div key={it.name} className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-black text-slate-600 uppercase tracking-wider">{it.name}</span>
-                        <span className="text-[10px] font-black text-slate-900">{it.count} <span className="text-slate-400">• {ft(it.revenue)}</span></span>
+                    <div className="flex items-center justify-between gap-3">
+                        <span className="text-[10px] font-black text-slate-600 uppercase tracking-wider truncate">{it.name}</span>
+                        <span className="text-[10px] font-black text-slate-900 whitespace-nowrap">{it.count} <span className="text-slate-400">• {ft(it.revenue)}</span></span>
                     </div>
                     <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
-                        <div className="h-full rounded-full transition-all" style={{ width: `${(it.count / max) * 100}%`, background: PALETTE[i % PALETTE.length] }}></div>
+                        <div className="h-full rounded-full" style={{ width: `${(it.count / max) * 100}%`, background: PALETTE[i % PALETTE.length] }}></div>
                     </div>
                 </div>
             ))}
@@ -225,64 +218,40 @@ const BarList = ({ items }) => {
     );
 };
 
-const KpiCell = ({ label, value, cur, prev, spark, color, gid, sub }) => (
-    <div className="px-8 py-6 flex flex-col gap-2.5 min-w-0">
-        <div className="flex items-start justify-between gap-2">
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
-            {cur !== undefined && <Delta cur={cur} prev={prev} />}
-        </div>
-        <p className="text-2xl font-black text-slate-900 tracking-tighter leading-none truncate">{value}</p>
-        {spark && <Sparkline values={spark} color={color} gid={gid} />}
-        {sub && <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{sub}</p>}
-    </div>
-);
+const MovieList = ({ movies }) => {
+    if (movies.length === 0) return <Empty>Nincs film az időszakban</Empty>;
+    const max = Math.max(...movies.map(m => m.revenue), 0);
 
-const Section = ({ title, right, children }) => (
-    <section className="px-8 py-8 border-t border-slate-100 space-y-5">
-        <div className="flex items-center gap-4">
-            <h3 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">{title}</h3>
-            <div className="h-px flex-1 bg-slate-100"></div>
-            {right}
+    return (
+        <div className="h-[300px] overflow-y-auto pr-2 space-y-4">
+            {movies.map((m, i) => (
+                <div key={m.id} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-3">
+                        <span className="text-[10px] font-black text-slate-700 uppercase tracking-wider truncate">
+                            <span className="text-slate-300 mr-2">{i + 1}.</span>{m.title}
+                        </span>
+                        <span className="text-[10px] font-black text-slate-900 whitespace-nowrap">
+                            {ft(m.revenue)} <span className="text-slate-400">• {m.tickets} jegy</span>
+                        </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div className="h-full rounded-full bg-blue-600" style={{ width: `${max > 0 ? (m.revenue / max) * 100 : 0}%` }}></div>
+                    </div>
+                </div>
+            ))}
         </div>
-        {children}
-    </section>
-);
+    );
+};
 
-const ScreeningFeature = ({ title, tone, items, empty, onOpen, render }) => (
-    <div className="px-8 py-8 space-y-5">
-        <div className="flex items-center gap-3">
-            <span className={`w-2 h-2 rounded-full ${tone}`}></span>
-            <h3 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">{title}</h3>
+const ScrollList = ({ rowHeight, visible, items, empty, children }) => {
+    if (items.length === 0) return <Empty>{empty}</Empty>;
+
+    return (
+        <div className="overflow-y-auto pr-2" style={{ maxHeight: rowHeight * visible }}>
+            {items.map(item => children(item))}
         </div>
-        {items.length === 0 ? (
-            <p className="py-6 text-[10px] font-bold text-slate-300 uppercase italic tracking-widest">{empty}</p>
-        ) : (
-            <div className="space-y-4">
-                {items.map(s => {
-                    const pct = s.capacity > 0 ? Math.round((s.sold / s.capacity) * 100) : 0;
-                    return (
-                        <button key={s.id} type="button" onClick={() => onOpen(s.id)}
-                            className="w-full text-left space-y-3 hover:opacity-80 transition-all">
-                            <div>
-                                <h4 className="text-xl font-black tracking-tighter text-slate-900 uppercase leading-tight">{s.movieTitle}</h4>
-                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">{render(s)}</p>
-                            </div>
-                            <div>
-                                <div className="flex justify-between mb-1">
-                                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{s.sold} / {s.capacity} szék</span>
-                                    <span className="text-[9px] font-black text-slate-900">{pct}%</span>
-                                </div>
-                                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                                    <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${Math.min(pct, 100)}%` }}></div>
-                                </div>
-                            </div>
-                        </button>
-                    );
-                })}
-            </div>
-        )}
-    </div>
-);
+    );
+};
 
 function Dashboard() {
     const [range, setRange] = useState('7');
@@ -291,17 +260,14 @@ function Dashboard() {
     const [error, setError] = useState(false);
     const [metric, setMetric] = useState('revenue');
     const [detailsScreening, setDetailsScreening] = useState(null);
-    const [rooms, setRooms] = useState([]);
-    const [now] = useState(() => Date.now());
+    const [now, setNow] = useState(() => Date.now());
 
     const load = useCallback(async () => {
         setLoading(true);
         setError(false);
         try {
-            const [dash, roomList] = await Promise.all([dashboardService.get(range), roomService.getAllRooms()]);
-            setData(dash);
-            setRooms(roomList);
-
+            setData(await dashboardService.get(range));
+            setNow(Date.now());
         } catch (err) {
             console.error("Hiba a vezérlőpult betöltésekor:", err);
             setError(true);
@@ -332,24 +298,39 @@ function Dashboard() {
         }
     };
 
+    const minutesUntil = (v) => Math.max(0, Math.round((new Date(v).getTime() - now) / 60000));
+
+    const nextStartLabel = (v) => {
+        if (!v) return 'Nincs kiírva';
+        const date = new Date(v);
+        const sameDay = date.toDateString() === new Date(now).toDateString();
+        return sameDay
+            ? `Ma ${fmtTime(v)}`
+            : `${date.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })} ${fmtTime(v)}`;
+    };
+
     const cur = data?.current.summary;
     const prev = data?.previous.summary;
     const series = data?.series || [];
-    const hasSeries = series.some(s => s.revenue > 0 || s.tickets > 0);
+    const hasSeries = series.some(s => s.revenue > 0 || s.tickets > 0 || s.bookings > 0);
 
     const total = cur ? cur.bookings + cur.cancelled : 0;
     const prevTotal = prev ? prev.bookings + prev.cancelled : 0;
     const cancelRate = total > 0 ? (cur.cancelled / total) * 100 : 0;
     const prevCancelRate = prevTotal > 0 ? (prev.cancelled / prevTotal) * 100 : 0;
 
-    const fmtTime = (v) => new Date(v).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
-
-    const untilLabel = (v) => {
-        const m = Math.max(0, Math.round((new Date(v).getTime() - now) / 60000));
-        return m < 60 ? `${m} perc múlva` : m < 1440 ? `${Math.floor(m / 60)} óra ${m % 60} perc múlva` : `${Math.floor(m / 1440)} nap múlva`;
+    const liveRow = (s, info) => {
+        const pct = percentOf(s.sold, s.capacity);
+        return (
+            <button key={s.id} type="button" onClick={() => openDetails(s.id)}
+                className="w-full text-left flex flex-col justify-center border-b border-slate-100 last:border-b-0 hover:bg-slate-50/60 transition-all px-2"
+                style={{ height: LIVE_ROW_HEIGHT }}>
+                <h4 className="text-sm font-black tracking-tighter text-slate-900 uppercase leading-tight truncate">{s.movieTitle}</h4>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1 truncate">{s.roomName} • {info}</p>
+                <p className="text-[9px] font-black text-slate-600 uppercase tracking-widest mt-1">{s.sold} / {s.capacity} szék • {pct}%</p>
+            </button>
+        );
     };
-
-    const leftLabel = (v) => `${Math.max(0, Math.round((new Date(v).getTime() - now) / 60000))} perc van hátra`;
 
     return (
         <div className="p-8 max-w-7xl mx-auto space-y-8 text-left">
@@ -360,19 +341,18 @@ function Dashboard() {
                     <div className="h-1 w-20 bg-blue-600 mt-2"></div>
                 </div>
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest hidden sm:block">
-                    {new Date().toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}
+                    {new Date(now).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}
                 </p>
             </header>
 
             {error && (
-                <div className="bg-red-50 text-red-500 p-4 rounded-2xl text-[10px] font-black uppercase text-center border border-red-100">
+                <p className="text-red-500 text-[10px] font-black uppercase tracking-widest text-center">
                     A vezérlőpult adatai nem tölthetők be.
-                </div>
+                </p>
             )}
 
             <div className={`bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden transition-opacity ${loading ? 'opacity-60' : ''}`}>
 
-                {/* VEZÉRLŐSÁV */}
                 <div className="px-8 py-5 bg-slate-50/50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
                     <div className="flex p-1 bg-slate-100 rounded-2xl shadow-inner">
                         {RANGES.map(([value, label]) => (
@@ -396,162 +376,136 @@ function Dashboard() {
                     )
                 ) : (
                     <>
-                        {/* KPI SÁV */}
                         <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-slate-100">
-                            <KpiCell label="Bevétel" value={ft(cur.revenue)} cur={cur.revenue} prev={prev.revenue} />
-                            <KpiCell label="Eladott jegy" value={`${cur.tickets} db`} cur={cur.tickets} prev={prev.tickets} />
-                            <KpiCell label="Foglalás" value={`${cur.bookings} db`} cur={cur.bookings} prev={prev.bookings} />
-                            <KpiCell label="Lemondási arány" value={`${cancelRate.toFixed(1)}%`}
-                                cur={cancelRate} prev={prevCancelRate} sub={`${cur.cancelled} lemondott`} />
+                            <KpiCell label="Bevétel" value={ft(cur.revenue)} sub="Vásárlás ideje szerint">
+                                <Delta cur={cur.revenue} prev={prev.revenue} />
+                            </KpiCell>
+                            <KpiCell label="Eladott jegy" value={`${cur.tickets} db`} sub={`${cur.bookings} foglalás`}>
+                                <Delta cur={cur.tickets} prev={prev.tickets} />
+                            </KpiCell>
+                            <KpiCell label="Telítettség" value={`${data.current.occupancy}%`}
+                                sub={`${data.current.sold} / ${data.current.capacity} szék • vetítés ideje szerint`}>
+                                <Delta cur={data.current.occupancy} prev={data.previous.occupancy} points />
+                            </KpiCell>
+                            <KpiCell label="Lemondási arány" value={`${oneDecimal(cancelRate)}%`} sub={`${cur.cancelled} lemondott`}>
+                                <Delta cur={cancelRate} prev={prevCancelRate} points inverse />
+                            </KpiCell>
                         </div>
 
-                            <div className="grid grid-cols-1 lg:grid-cols-2 lg:divide-x divide-slate-100 border-t border-slate-100">
-                                <ScreeningFeature
-                                    title="Jelenleg tart" tone="bg-emerald-500 animate-pulse"
-                                    items={data.running} empty="Most nem fut vetítés"
-                                    onOpen={openDetails}
-                                    render={(s) => `${s.roomName} • ${fmtTime(s.startTime)} – ${fmtTime(s.endTime)} • ${leftLabel(s.endTime)}`} />
-                                <div className="border-t lg:border-t-0 border-slate-100">
-                                    <ScreeningFeature
-                                        title="Következő vetítés" tone="bg-blue-600"
-                                        items={data.upcoming.slice(0, 1)} empty="Nincs közelgő vetítés"
-                                        onOpen={openDetails}
-                                        render={(s) => `${s.roomName} • ${fmtTime(s.startTime)} • ${untilLabel(s.startTime)}`} />
-                                </div>
-                            </div>
-
-                            {/* IDŐSOR + JEGYTÍPUSOK */}
                         <div className="grid grid-cols-1 lg:grid-cols-3 lg:divide-x divide-slate-100 border-t border-slate-100">
                             <div className="lg:col-span-2 px-8 py-8 space-y-5">
-                                <div className="flex items-center gap-4">
-                                    <h3 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">
-                                        {data.days === 1 ? 'Alakulás óránként' : 'Alakulás naponként'}
-                                    </h3>
-                                    <div className="h-px flex-1 bg-slate-100"></div>
+                                <BlockTitle right={
                                     <div className="flex p-1 bg-slate-100 rounded-xl shadow-inner">
-                                        {[['revenue', 'Bevétel'], ['tickets', 'Jegyek']].map(([value, label]) => (
+                                        {METRICS.map(([value, label]) => (
                                             <button key={value} type="button" onClick={() => setMetric(value)}
                                                 className={`px-4 py-1.5 rounded-lg text-[9px] font-black tracking-widest uppercase transition-all ${metric === value ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}>
                                                 {label}
                                             </button>
                                         ))}
                                     </div>
-                                </div>
+                                }>
+                                    {data.days === 1 ? 'Alakulás óránként' : 'Alakulás naponként'}
+                                </BlockTitle>
 
                                 {hasSeries ? (
                                     <AreaChart key={metric} data={series} valueKey={metric}
-                                        color={metric === 'revenue' ? '#2563eb' : '#10b981'}
+                                        color={METRIC_COLORS[metric]}
                                         format={metric === 'revenue' ? ft : (v) => `${v} db`}
                                         gid={`g-main-${metric}`} />
                                 ) : <Empty />}
                             </div>
 
                             <div className="px-8 py-8 space-y-5 border-t lg:border-t-0 border-slate-100">
-                                <h3 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">Jegytípusok</h3>
+                                <BlockTitle>Filmek az időszakban</BlockTitle>
+                                <MovieList movies={data.movies} />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-3 lg:divide-x divide-slate-100 border-t border-slate-100">
+                            <div className="px-8 py-8 space-y-5">
+                                <BlockTitle>Jegytípusok</BlockTitle>
                                 <Donut items={data.ticketTypes} />
                             </div>
+                            <div className="px-8 py-8 space-y-5 border-t lg:border-t-0 border-slate-100">
+                                <BlockTitle>Széktípusok</BlockTitle>
+                                <BarList items={data.seatCategories} />
                             </div>
-
-                         {/* TERMEK */}
-                            <div className="px-8 py-8 space-y-5">
-                                <h3 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">Termek</h3>
-
-                                {rooms.length === 0 ? <Empty>Nincs terem</Empty> : (
-                                    <table className="w-full text-left border-collapse">
-                                        <thead>
-                                            <tr className="border-b border-slate-100">
-                                                <th className="pb-3 text-[9px] font-black text-slate-400 uppercase tracking-widest">Terem</th>
-                                                <th className="pb-3 text-[9px] font-black text-slate-400 uppercase tracking-widest">Állapot</th>
-                                                <th className="pb-3 text-[9px] font-black text-slate-400 uppercase tracking-widest">Használat</th>
-                                                <th className="pb-3 text-[9px] font-black text-slate-400 uppercase tracking-widest text-center">Székek</th>
-                                                <th className="pb-3 text-[9px] font-black text-slate-400 uppercase tracking-widest text-center">Vetítések</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-slate-100">
-                                            {rooms.map(r => {
-                                                const run = data.running.find(s => s.roomName === r.roomName);
-                                                const [usage, usageColor] = r.inUse
-                                                    ? ['Használatban', 'text-blue-600']
-                                                    : r.cleaning
-                                                        ? ['Takarítás', 'text-amber-600']
-                                                        : ['Szabad', 'text-slate-300'];
-                                                return (
-                                                    <tr key={r.id}>
-                                                        <td className="py-4 pr-3">
-                                                            <h5 className="font-black text-slate-900 text-sm uppercase tracking-tighter leading-tight">{r.roomName}</h5>
-                                                        </td>
-                                                        <td className="py-4 pr-3">
-                                                            <span className={`text-[9px] font-black uppercase tracking-widest ${r.isActive ? 'text-emerald-600' : 'text-slate-400'}`}>
-                                                                {r.isActive ? 'Aktív' : 'Inaktív'}
-                                                            </span>
-                                                        </td>
-                                                        <td className="py-4 pr-3">
-                                                            <span className={`text-[9px] font-black uppercase tracking-widest ${usageColor}`}>{usage}</span>
-                                                            {r.inUse && run && (
-                                                                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1 truncate max-w-[160px]">
-                                                                    {run.movieTitle} • {Math.max(0, Math.round((new Date(run.endTime).getTime() - now) / 60000))} perc
-                                                                </p>
-                                                            )}
-                                                        </td>
-                                                        <td className="py-4 text-center">
-                                                            <span className="text-sm font-black text-slate-900">{r.seatCount}</span>
-                                                            {r.inactiveSeatCount > 0 && (
-                                                                <p className="text-[9px] font-bold text-red-400 uppercase tracking-widest">{r.inactiveSeatCount} inaktív</p>
-                                                            )}
-                                                        </td>
-                                                        <td className="py-4 text-center">
-                                                            <span className={`text-sm font-black ${r.upcomingScreenings > 0 ? 'text-slate-900' : 'text-slate-300'}`}>{r.upcomingScreenings}</span>
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            })}
-                                        </tbody>
-                                    </table>
-                                )}
+                            <div className="px-8 py-8 space-y-5 border-t lg:border-t-0 border-slate-100">
+                                <BlockTitle>Vetítéstípusok</BlockTitle>
+                                <BarList items={data.screeningTypes} />
                             </div>
+                        </div>
 
-                        {/* KÖZELGŐ VETÍTÉSEK */}
-                        <Section title="Közelgő vetítések">
-                            {data.upcoming.length === 0 ? <Empty>Nincs közelgő vetítés</Empty> : (
-                                <div className="divide-y divide-slate-100">
-                                    {data.upcoming.map(s => {
-                                        const pct = s.capacity > 0 ? Math.round((s.sold / s.capacity) * 100) : 0;
-                                        const start = new Date(s.startTime);
+                        <div className="px-8 py-5 bg-slate-50/50 border-y border-slate-100">
+                            <h2 className="font-black text-sm uppercase tracking-[0.2em] text-slate-900">Ma / élő</h2>
+                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+                                Az időszakválasztótól független, csak publikált vetítések
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-3 lg:divide-x divide-slate-100">
+                            <div className="lg:col-span-2 px-8 py-8 space-y-5">
+                                <BlockTitle>Most futó vetítések – {data.running.length}</BlockTitle>
+                                <ScrollList rowHeight={LIVE_ROW_HEIGHT} visible={LIVE_VISIBLE} items={data.running} empty="Most nem fut vetítés">
+                                    {(s) => liveRow(s, `${fmtTime(s.startTime)} – ${fmtTime(s.endTime)} • ${minutesUntil(s.endTime)} perc van hátra`)}
+                                </ScrollList>
+                            </div>
+                            <div className="px-8 py-8 space-y-5 border-t lg:border-t-0 border-slate-100">
+                                <BlockTitle>Egy órán belül – {data.soon.length}</BlockTitle>
+                                <ScrollList rowHeight={LIVE_ROW_HEIGHT} visible={LIVE_VISIBLE} items={data.soon} empty="Egy órán belül nem indul vetítés">
+                                    {(s) => liveRow(s, `${fmtTime(s.startTime)} • ${minutesUntil(s.startTime)} perc múlva`)}
+                                </ScrollList>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-3 lg:divide-x divide-slate-100 border-t border-slate-100">
+                            <div className="lg:col-span-2 px-8 py-8 space-y-5">
+                                <BlockTitle>Mai vetítések – {data.today.length}</BlockTitle>
+                                <ScrollList rowHeight={LIST_ROW_HEIGHT} visible={LIST_VISIBLE} items={data.today} empty="Ma nincs publikált vetítés">
+                                    {(s) => {
+                                        const [label, color] = STATUS_LABELS[s.status] || ['—', 'text-slate-400'];
                                         return (
                                             <button key={s.id} type="button" onClick={() => openDetails(s.id)}
-                                                className="w-full flex flex-wrap items-center gap-x-6 gap-y-2 py-4 text-left hover:bg-slate-50/60 transition-all rounded-xl px-2 -mx-2">
-                                                <div className="w-24 shrink-0">
-                                                    <p className="text-sm font-black text-slate-900 leading-tight">
-                                                        {start.toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' })}
-                                                    </p>
-                                                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
-                                                        {start.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })}
-                                                    </p>
+                                                className="w-full text-left flex items-center gap-4 border-b border-slate-100 last:border-b-0 hover:bg-slate-50/60 transition-all px-2"
+                                                style={{ height: LIST_ROW_HEIGHT }}>
+                                                <span className="w-12 shrink-0 text-sm font-black text-slate-900">{fmtTime(s.startTime)}</span>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-xs font-black text-slate-900 uppercase tracking-tighter truncate">{s.movieTitle}</p>
+                                                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">{s.roomName}</p>
                                                 </div>
-                                                <div className="flex-1 min-w-[160px]">
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <h5 className="font-black text-slate-900 text-sm uppercase tracking-tighter leading-tight">{s.movieTitle}</h5>
-                                                        {!s.published && (
-                                                            <span className="text-amber-600 text-[8px] font-black uppercase tracking-widest">Nem publikus</span>
-                                                        )}
-                                                    </div>
-                                                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{s.roomName}</p>
-                                                </div>
-                                                <div className="w-44 shrink-0">
-                                                    <div className="flex justify-between mb-1">
-                                                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{s.sold} / {s.capacity}</span>
-                                                        <span className="text-[9px] font-black text-slate-900">{pct}%</span>
-                                                    </div>
-                                                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                                                        <div className={`h-full rounded-full transition-all ${pct >= 90 ? 'bg-amber-500' : 'bg-blue-600'}`} style={{ width: `${Math.min(pct, 100)}%` }}></div>
-                                                    </div>
-                                                </div>
+                                                <span className="w-28 shrink-0 text-right text-[9px] font-black text-slate-600 uppercase tracking-widest">
+                                                    {s.sold} / {s.capacity} • {percentOf(s.sold, s.capacity)}%
+                                                </span>
+                                                <span className={`w-20 shrink-0 text-right text-[9px] font-black uppercase tracking-widest ${color}`}>{label}</span>
                                             </button>
                                         );
-                                    })}
-                                </div>
-                            )}
-                        </Section>
+                                    }}
+                                </ScrollList>
+                            </div>
+
+                            <div className="px-8 py-8 space-y-5 border-t lg:border-t-0 border-slate-100">
+                                <BlockTitle>Termek – {data.rooms.length}</BlockTitle>
+                                <ScrollList rowHeight={LIST_ROW_HEIGHT} visible={LIST_VISIBLE} items={data.rooms} empty="Nincs terem">
+                                    {(r) => {
+                                        const [state, stateColor] = ROOM_STATES[r.state] || ['—', 'text-slate-400'];
+                                        return (
+                                            <div key={r.id}
+                                                className="flex items-center gap-3 border-b border-slate-100 last:border-b-0 px-2"
+                                                style={{ height: LIST_ROW_HEIGHT }}>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-xs font-black text-slate-900 uppercase tracking-tighter truncate">{r.roomName}</p>
+                                                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">
+                                                        <span className={r.isActive ? 'text-emerald-600' : 'text-slate-300'}>{r.isActive ? 'Aktív' : 'Inaktív'}</span>
+                                                        {' • '}Következő: {nextStartLabel(r.nextStart)}
+                                                    </p>
+                                                </div>
+                                                <span className={`shrink-0 text-[9px] font-black uppercase tracking-widest ${stateColor}`}>{state}</span>
+                                            </div>
+                                        );
+                                    }}
+                                </ScrollList>
+                            </div>
+                        </div>
                     </>
                 )}
             </div>
