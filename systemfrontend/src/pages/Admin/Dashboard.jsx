@@ -77,12 +77,11 @@ const Delta = ({ cur, prev, points = false, inverse = false }) => {
     );
 };
 
-const KpiCell = ({ label, value, sub, children }) => (
+const KpiCell = ({ label, value, sub }) => (
     <div className="px-8 py-6 flex flex-col gap-2 min-w-0">
         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
         <p className="text-2xl font-black text-slate-900 tracking-tighter leading-none truncate">{value}</p>
         {sub && <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{sub}</p>}
-        {children}
     </div>
 );
 
@@ -310,14 +309,11 @@ function Dashboard() {
     };
 
     const cur = data?.current.summary;
-    const prev = data?.previous.summary;
     const series = data?.series || [];
     const hasSeries = series.some(s => s.revenue > 0 || s.tickets > 0 || s.bookings > 0);
 
     const total = cur ? cur.bookings + cur.cancelled : 0;
-    const prevTotal = prev ? prev.bookings + prev.cancelled : 0;
     const cancelRate = total > 0 ? (cur.cancelled / total) * 100 : 0;
-    const prevCancelRate = prevTotal > 0 ? (prev.cancelled / prevTotal) * 100 : 0;
 
     const liveRow = (s, info) => {
         const pct = percentOf(s.sold, s.capacity);
@@ -377,19 +373,11 @@ function Dashboard() {
                 ) : (
                     <>
                         <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-slate-100">
-                            <KpiCell label="Bevétel" value={ft(cur.revenue)} sub="Vásárlás ideje szerint">
-                                <Delta cur={cur.revenue} prev={prev.revenue} />
-                            </KpiCell>
-                            <KpiCell label="Eladott jegy" value={`${cur.tickets} db`} sub={`${cur.bookings} foglalás`}>
-                                <Delta cur={cur.tickets} prev={prev.tickets} />
-                            </KpiCell>
+                            <KpiCell label="Bevétel" value={ft(cur.revenue)} />
+                            <KpiCell label="Eladott jegy" value={`${cur.tickets} db`} sub={`${cur.bookings} foglalás`} />
                             <KpiCell label="Telítettség" value={`${data.current.occupancy}%`}
-                                sub={`${data.current.sold} / ${data.current.capacity} szék • vetítés ideje szerint`}>
-                                <Delta cur={data.current.occupancy} prev={data.previous.occupancy} points />
-                            </KpiCell>
-                            <KpiCell label="Lemondási arány" value={`${oneDecimal(cancelRate)}%`} sub={`${cur.cancelled} lemondott`}>
-                                <Delta cur={cancelRate} prev={prevCancelRate} points inverse />
-                            </KpiCell>
+                                sub={`${data.current.sold} / ${data.current.capacity} szék`} />
+                            <KpiCell label="Lemondási arány" value={`${oneDecimal(cancelRate)}%`} sub={`${cur.cancelled} lemondott`} />
                         </div>
 
                         <div className="grid grid-cols-1 lg:grid-cols-3 lg:divide-x divide-slate-100 border-t border-slate-100">
@@ -438,9 +426,6 @@ function Dashboard() {
 
                         <div className="px-8 py-5 bg-slate-50/50 border-y border-slate-100">
                             <h2 className="font-black text-sm uppercase tracking-[0.2em] text-slate-900">Ma / élő</h2>
-                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">
-                                Az időszakválasztótól független, csak publikált vetítések
-                            </p>
                         </div>
 
                         <div className="grid grid-cols-1 lg:grid-cols-3 lg:divide-x divide-slate-100">

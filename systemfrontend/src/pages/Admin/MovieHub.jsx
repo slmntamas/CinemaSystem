@@ -1,4 +1,4 @@
-﻿import { Fragment, useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import movieService from '../../services/movieService';
 import MovieImportModal from '../../components/Admin/MovieImportModal';
 import MovieDetailsModal from '../../components/Admin/MovieDetailsModal';
@@ -128,7 +128,7 @@ function MovieHub() {
             <div className="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
 
                 {/* STATISZTIKA SÁV */}
-                <div className="px-8 py-4 border-b border-slate-100 bg-slate-50/40 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <div className="px-8 py-4 border-b border-slate-100 bg-slate-50/40 flex flex-wrap items-center gap-x-8 gap-y-1">
                     {[
                         [movies.length, 'film'],
                         [movies.filter(m => getStatus(m) === 'showing').length, 'műsoron'],
@@ -136,13 +136,10 @@ function MovieHub() {
                         [movies.filter(m => getStatus(m) === 'draft').length, 'előkészítés'],
                         [movies.filter(m => getStatus(m) === 'inactive').length, 'inaktív'],
                         [movies.filter(m => (m.missingFields?.length || 0) > 0).length, 'hiányos'],
-                    ].map(([count, label], i) => (
-                        <Fragment key={label}>
-                            {i > 0 && <span className="text-slate-300 font-black">•</span>}
-                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                                <span className="text-slate-900">{count}</span> {label}
-                            </span>
-                        </Fragment>
+                    ].map(([count, label]) => (
+                        <span key={label} className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                            <span className="text-slate-900">{count}</span> {label}
+                        </span>
                     ))}
                 </div>
 
@@ -297,14 +294,14 @@ function MovieHub() {
                                                     title={`Vetítéshez hiányzik: ${movie.missingRequiredFields.join(', ')}\nÖsszes hiány: ${movie.missingFields.join(', ')}`}
                                                     className="text-red-600 text-[9px] font-black uppercase tracking-widest cursor-help"
                                                 >
-                                                    Nem vetíthető ({movie.missingFields.length})
+                                                    Nem vetíthető – {movie.missingFields.length}
                                                 </span>
                                             ) : movie.missingFields?.length > 0 ? (
                                                 <span
                                                     title={`Hiányzik: ${movie.missingFields.join(', ')}`}
                                                     className="text-amber-600 text-[9px] font-black uppercase tracking-widest cursor-help"
                                                 >
-                                                    Hiányos ({movie.missingFields.length})
+                                                    Hiányos – {movie.missingFields.length}
                                                 </span>
                                             ) : (
                                                     <span className="text-slate-500 text-[9px] font-black uppercase tracking-widest">

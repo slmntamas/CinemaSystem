@@ -143,7 +143,7 @@ function BookingDetailsModal({ booking, isOpen, onClose, onReload, onOpenUser })
 
                     {/* JEGYEK */}
                     <section className="space-y-4">
-                        <SectionTitle>Jegyek ({booking.tickets.length})</SectionTitle>
+                        <SectionTitle>Jegyek – {booking.tickets.length}</SectionTitle>
                         <div className="space-y-2">
                             {booking.tickets.map((t, i) => (
                                 <div key={i} className="flex justify-between items-center bg-slate-50 px-4 py-3 rounded-xl">

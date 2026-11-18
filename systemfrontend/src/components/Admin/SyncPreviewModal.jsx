@@ -193,7 +193,7 @@ function SyncPreviewModal({ movieId, movieTitle, onClose, onApplied }) {
                         </button>
                         <button type="button" disabled={applying || selected.size === 0} onClick={handleApply}
                             className="flex-[2] py-4 rounded-2xl bg-blue-600 text-white text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
-                            {applying ? 'Alkalmazás...' : `Alkalmazás (${selected.size})`}
+                            {applying ? 'Alkalmazás...' : `Alkalmazás – ${selected.size}`}
                         </button>
                     </div>
                 )}

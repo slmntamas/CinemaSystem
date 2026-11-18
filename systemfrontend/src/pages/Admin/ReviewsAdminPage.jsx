@@ -134,19 +134,16 @@ function ReviewsAdminPage() {
 
             <div className="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
                 {stats && (
-                    <div className="px-8 py-4 border-b border-slate-100 bg-slate-50/40 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <div className="px-8 py-4 border-b border-slate-100 bg-slate-50/40 flex flex-wrap items-center gap-x-8 gap-y-1">
                         {[
                             [stats.total, 'értékelés'],
                             [stats.withText, 'szöveges'],
                             [stats.scoreOnly, 'csak pontszám'],
                             [stats.hidden, 'rejtett'],
-                        ].map(([count, label], i) => (
-                            <Fragment key={label}>
-                                {i > 0 && <span className="text-slate-300 font-black">•</span>}
-                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                                    <span className="text-slate-900">{count}</span> {label}
-                                </span>
-                            </Fragment>
+                        ].map(([count, label]) => (
+                            <span key={label} className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                <span className="text-slate-900">{count}</span> {label}
+                            </span>
                         ))}
                     </div>
                 )}

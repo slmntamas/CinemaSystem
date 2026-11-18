@@ -110,11 +110,10 @@ namespace systembackend.Controllers
             var days = range == "today" ? 1 : range == "30" ? 30 : 7;
             var from = now.Date.AddDays(-(days - 1));
             var to = now.Date.AddDays(1);
-            var prevFrom = from.AddDays(-days);
 
             var raw = await _context.Bookings
                 .AsNoTracking()
-                .Where(b => b.BookingTime >= prevFrom && b.BookingTime < to)
+                .Where(b => b.BookingTime >= from && b.BookingTime < to)
                 .Select(b => new
                 {
                     b.BookingTime,
@@ -149,9 +148,7 @@ namespace systembackend.Controllers
                 }).ToList()
             }).ToList();
 
-            var current = rows.Where(r => r.Time >= from && r.Time < to).ToList();
-            var previous = rows.Where(r => r.Time >= prevFrom && r.Time < from).ToList();
-            var paidNow = current.Where(r => r.Paid).ToList();
+            var paidNow = rows.Where(r => r.Paid).ToList();
 
             var series = new List<object>();
             if (days == 1)
@@ -232,7 +229,6 @@ namespace systembackend.Controllers
                 .ToList();
 
             var occNow = await OccupancyAsync(from, to);
-            var occPrev = await OccupancyAsync(prevFrom, from);
 
             var today = now.Date;
             var tomorrow = today.AddDays(1);
@@ -333,16 +329,11 @@ namespace systembackend.Controllers
                 Days = days,
                 Current = new
                 {
-                    Summary = Summarize(current),
+                    Summary = Summarize(rows),
                     Occupancy = Percent(occNow.Sold, occNow.Capacity),
                     Sold = occNow.Sold,
                     Capacity = occNow.Capacity,
                     Screenings = occNow.Screenings
-                },
-                Previous = new
-                {
-                    Summary = Summarize(previous),
-                    Occupancy = Percent(occPrev.Sold, occPrev.Capacity)
                 },
                 Series = series,
                 Movies = movies,

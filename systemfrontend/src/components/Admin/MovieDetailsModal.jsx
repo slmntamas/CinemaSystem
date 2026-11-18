@@ -409,7 +409,7 @@ function MovieDetailsModal({ movie, isOpen, onClose, onUpdate, onReload }) {
                                         {sortedCreditGroups.map(([occupation, credits]) => (
                                             <div key={occupation} className="space-y-3">
                                                 <p className="text-[10px] font-black text-blue-500 uppercase tracking-widest">
-                                                    {occupation} ({credits.length})
+                                                    {occupation} – {credits.length}
                                                 </p>
                                                 <div className="flex flex-wrap gap-x-4 gap-y-2">
                                                     {credits.map(credit => (

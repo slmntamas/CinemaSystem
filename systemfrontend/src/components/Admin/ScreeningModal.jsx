@@ -319,7 +319,7 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
                                                 value={formData.screeningTypeId} onChange={(e) => setFormData({ ...formData, screeningTypeId: parseInt(e.target.value) })}>
                                                 {screeningTypes.map(st => (
                                                     <option key={st.id} value={st.id}>
-                                                        {st.typeName} ({st.multiplier}x)
+                                                        {st.typeName} – {st.multiplier}x
                                                     </option>
                                                 ))}
                                             </select>
@@ -330,7 +330,7 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
                                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Hang nyelve</label>
                                         <select className="w-full bg-slate-100/50 border-none rounded-2xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 text-slate-900"
                                             value={formData.audioLanguageId} onChange={(e) => setFormData({ ...formData, audioLanguageId: e.target.value })}>
-                                            {languages.map(l => <option key={l.id} value={l.id}>{l.name} ({l.isoCode})</option>)}
+                                            {languages.map(l => <option key={l.id} value={l.id}>{l.name} – {l.isoCode}</option>)}
                                         </select>
                                     </div>
                                     <div>
@@ -338,7 +338,7 @@ function ScreeningModal({ isOpen, onClose, onSave, existingScreenings = [] }) {
                                         <select className="w-full bg-slate-100/50 border-none rounded-2xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 text-slate-900"
                                             value={formData.subtitleLanguageId} onChange={(e) => setFormData({ ...formData, subtitleLanguageId: e.target.value })}>
                                             <option value="">Nincs felirat</option>
-                                            {languages.map(l => <option key={l.id} value={l.id}>{l.name} ({l.isoCode})</option>)}
+                                            {languages.map(l => <option key={l.id} value={l.id}>{l.name} – {l.isoCode}</option>)}
                                         </select>
                                     </div>
                                 </div>

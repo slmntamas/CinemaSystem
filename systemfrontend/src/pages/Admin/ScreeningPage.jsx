@@ -459,7 +459,7 @@ function ScreeningPage() {
                             onClick={stop(() => handleDeleteSelected(selectedDrafts))}
                             className={dangerBtn}
                         >
-                            Kijelöltek törlése ({selectedDrafts.length})
+                            Kijelöltek törlése – {selectedDrafts.length}
                         </button>
                         <button
                             type="button"
@@ -468,7 +468,7 @@ function ScreeningPage() {
                             onClick={stop(() => handlePublishSelected(group, selectedDrafts))}
                             className={primaryBtn}
                         >
-                            Kijelöltek publikálása ({selectedDrafts.length})
+                            Kijelöltek publikálása – {selectedDrafts.length}
                         </button>
                     </div>
                 ))}
@@ -483,7 +483,7 @@ function ScreeningPage() {
                         onClick={stop(() => handleUnpublishSelected(group, selectedPublished))}
                         className={outlineBtn}
                     >
-                        Kijelöltek visszavonása ({selectedPublished.length})
+                        Kijelöltek visszavonása – {selectedPublished.length}
                     </button>
                 ))}
                 {openSubSections.has(publishedKey) && renderColumnHeader(publishedKey)}

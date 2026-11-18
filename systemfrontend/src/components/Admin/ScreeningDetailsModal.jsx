@@ -177,7 +177,7 @@ function ScreeningDetailsModal({ screening, onClose, onReload }) {
 
                         {/* FOGLALÁSOK */}
                         <section className="space-y-4">
-                            <SectionTitle>Foglalások ({screening.bookings.length})</SectionTitle>
+                            <SectionTitle>Foglalások – {screening.bookings.length}</SectionTitle>
                             {screening.bookings.length === 0 ? (
                                 <p className="text-[10px] font-bold text-slate-300 uppercase italic">Még nincs foglalás.</p>
                             ) : (

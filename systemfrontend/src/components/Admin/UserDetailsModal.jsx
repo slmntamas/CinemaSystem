@@ -80,9 +80,6 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                                 <h2 className="font-black tracking-tighter text-2xl text-slate-900 uppercase truncate">{name || user.userName || 'Törölt felhasználó'}</h2>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ID: {user.id}</span>
-                                    {user.userName && (
-                                        <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">@{user.userName}</span>
-                                    )}
                                     {user.email && (
                                         <span className="text-[10px] font-bold text-blue-500 tracking-widest">{user.email}</span>
                                     )}
@@ -127,20 +124,20 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                                     </div>
                                 ))}
                             </div>
-
-                            <div className="px-6 py-5 border-t border-slate-200 space-y-2">
-                                <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">Kedvelt műfajok</p>
-                                {user.genres.length > 0 ? (
-                                    <div className="flex flex-wrap gap-2">
-                                        {user.genres.map(g => (
-                                            <span key={g} className="px-3 py-1 bg-white text-slate-600 rounded-lg text-[10px] font-black uppercase tracking-tighter border border-slate-200">{g}</span>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <p className="text-[10px] font-bold text-slate-300 uppercase italic">Nincs megadva</p>
-                                )}
-                            </div>
                         </div>
+                    </section>
+
+                    <section className="space-y-4">
+                        <SectionTitle>Kedvelt műfajok</SectionTitle>
+                        {user.genres.length > 0 ? (
+                            <div className="flex flex-wrap gap-x-6 gap-y-2">
+                                {user.genres.map(g => (
+                                    <span key={g} className="text-[11px] font-black text-slate-700 uppercase tracking-wider">{g}</span>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-[10px] font-bold text-slate-300 uppercase italic">Nincs megadva</p>
+                        )}
                     </section>
                     {/* FIÓK ÁLLAPOTA */}
                     {canManage && (
@@ -148,12 +145,9 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                             <SectionTitle>Fiók állapota</SectionTitle>
 
                             <div className="flex flex-wrap items-center justify-between gap-4">
-                                <div className="flex items-center gap-3">
-                                    <span className={`w-2 h-2 rounded-full ${isSuspended ? 'bg-red-500' : 'bg-emerald-500'}`}></span>
-                                    <span className={`text-[10px] font-black uppercase tracking-widest ${isSuspended ? 'text-red-500' : 'text-emerald-600'}`}>
-                                        {isSuspended ? 'Felfüggesztve' : 'Aktív'}
-                                    </span>
-                                </div>
+                                <span className={`text-[10px] font-black uppercase tracking-widest ${isSuspended ? 'text-red-500' : 'text-emerald-600'}`}>
+                                    {isSuspended ? 'Felfüggesztve' : 'Aktív'}
+                                </span>
 
                                 {isSuspended ? (
                                     <button
@@ -181,7 +175,7 @@ function UserDetailsModal({ user, isOpen, onClose, onReload }) {
                     {/* FOGLALÁSOK */}
                     <section className="space-y-4">
                         <button type="button" onClick={() => setBookingsOpen(o => !o)} className="w-full flex items-center gap-4 text-left">
-                            <h3 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">Foglalások ({user.bookings.length})</h3>
+                            <h3 className="font-black text-xs uppercase tracking-[0.2em] text-slate-400">Foglalások – {user.bookings.length}</h3>
                             <span className={`inline-block w-0 h-0 border-y-[5px] border-y-transparent border-l-[8px] border-l-slate-900 transition-transform ${bookingsOpen ? 'rotate-90' : ''}`}></span>
                             <div className="h-px flex-1 bg-slate-100"></div>
                         </button>

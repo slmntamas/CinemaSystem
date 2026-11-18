@@ -350,7 +350,7 @@ function MovieImportModal({ isOpen, onClose, onImportSuccess }) {
                                                 {previewGroups.map(([occupation, people]) => (
                                                     <div key={occupation} className="space-y-3">
                                                         <p className="text-[10px] font-black text-blue-500 uppercase tracking-widest">
-                                                            {occupation} ({people.length})
+                                                            {occupation} – {people.length}
                                                         </p>
                                                         <div className="flex flex-wrap gap-x-4 gap-y-2">
                                                             {people.map(person => (
