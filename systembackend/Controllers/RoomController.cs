@@ -172,6 +172,51 @@ namespace systembackend.Controllers
             if (cleanupTime < 0 || cleanupTime > 120)
                 return BadRequest("A takarítási idő 0 és 120 perc között lehet!");
 
+            if (cleanupTime > room.DefaultCleanupTime)
+            {
+                var now = DateTime.Now;
+                var from = now.AddHours(-24);
+
+                var screenings = await _context.Screenings
+                    .AsNoTracking()
+                    .Where(s => s.RoomId == id && s.StartTime > from)
+                    .OrderBy(s => s.StartTime)
+                    .ThenBy(s => s.Id)
+                    .Select(s => new
+                    {
+                        s.Id,
+                        s.StartTime,
+                        Title = s.Movie != null ? s.Movie.Title : "",
+                        Duration = s.Movie != null ? s.Movie.DurationMinutes : 0
+                    })
+                    .ToListAsync();
+
+                var conflicts = new List<string>();
+                var maxAllowed = int.MaxValue;
+
+                for (var i = 1; i < screenings.Count; i++)
+                {
+                    var prev = screenings[i - 1];
+                    var next = screenings[i];
+                    if (next.StartTime <= now) continue;
+
+                    var gap = (int)Math.Floor((next.StartTime - prev.StartTime.AddMinutes(prev.Duration)).TotalMinutes);
+                    maxAllowed = Math.Min(maxAllowed, gap);
+
+                    if (gap < cleanupTime)
+                        conflicts.Add($"• {prev.StartTime:MM. dd. HH:mm} {prev.Title} (#{prev.Id}) → {next.StartTime:HH:mm} {next.Title} (#{next.Id}): {Math.Max(gap, 0)} perc szünet");
+                }
+
+                if (conflicts.Count > 0)
+                {
+                    var shown = string.Join("\n", conflicts.Take(5));
+                    var more = conflicts.Count > 5 ? $"\n... és még {conflicts.Count - 5} további" : "";
+
+                    return Conflict($"A takarítási idő nem állítható {cleanupTime} percre, mert {conflicts.Count} helyen nem fér be a már kiírt vetítések közé. " +
+                                    $"Jelenleg legfeljebb {Math.Max(maxAllowed, 0)} perc állítható be.\n\n{shown}{more}");
+                }
+            }
+
             room.DefaultCleanupTime = cleanupTime;
             await _context.SaveChangesAsync();
 

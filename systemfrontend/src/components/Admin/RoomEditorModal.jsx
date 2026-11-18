@@ -56,14 +56,16 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
     };
 
     const handleSaveChanges = async () => {
-        setSubmitting(true);
-        try {
-            const cleanupMinutes = parseInt(localCleanupTime);
-            if (isNaN(cleanupMinutes) || cleanupMinutes < 0 || cleanupMinutes > 120) {
-                alert("A takarítási idő 0 és 120 perc közötti egész szám lehet!");
-                return;
-            }
+        const cleanupMinutes = parseInt(localCleanupTime);
+        if (isNaN(cleanupMinutes) || cleanupMinutes < 0 || cleanupMinutes > 120) {
+            alert("A takarítási idő 0 és 120 perc közötti egész szám lehet!");
+            return;
+        }
 
+        setSubmitting(true);
+        let partiallySaved = false;
+
+        try {
             const toAvailability = localSeats.filter(changedAvail);
 
             const toDeactivate = toAvailability.filter(s => s.isAvailable === false).map(s => s.id);
@@ -74,23 +76,36 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
                 )) return;
             }
 
+            if (cleanupMinutes !== room.defaultCleanupTime) {
+                await roomService.updateCleanupTime(room.id, cleanupMinutes);
+                partiallySaved = true;
+            }
+
             const requests = toAvailability.map(s => roomService.setSeatAvailable(s.id, s.isAvailable));
 
             if (localIsActive !== room.isActive) {
                 requests.push(roomService.toggleRoomActive(room.id));
             }
 
-            if (cleanupMinutes !== room.defaultCleanupTime) {
-                requests.push(roomService.updateCleanupTime(room.id, cleanupMinutes));
+            if (requests.length > 0) {
+                partiallySaved = true;
+                await Promise.all(requests);
             }
-
-            await Promise.all(requests);
 
             onUpdate();
             onClose();
         } catch (error) {
             console.error("Hiba a mentés során:", error);
-            alert("Hiba történt a mentéskor!");
+            const data = error.response?.data;
+            const message = typeof data === 'string' && data ? data : "Hiba történt a mentéskor!";
+
+            if (partiallySaved) {
+                alert(`${message}\n\nA módosítások egy része már elmentésre került, ezért az ablak bezárul. Nyisd meg újra a termet a friss állapothoz.`);
+                onUpdate();
+                onClose();
+            } else {
+                alert(message);
+            }
         } finally {
             setSubmitting(false);
         }
