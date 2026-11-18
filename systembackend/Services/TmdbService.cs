@@ -177,7 +177,7 @@ namespace systembackend.Services
             if (actors && HasItems(credits, "cast"))
             {
                 var occ = await GetOrCreateOccupation("Színész");
-                foreach (var person in credits.GetProperty("cast").EnumerateArray().Take(10))
+                foreach (var person in credits.GetProperty("cast").EnumerateArray().DistinctBy(c => Int(c, "id")).Take(10))
                     await AddCredit(movieId, person, occ.Id);
             }
 
@@ -281,7 +281,7 @@ namespace systembackend.Services
             if (group == "actors")
             {
                 if (HasItems(credits, "cast"))
-                    list.AddRange(credits.GetProperty("cast").EnumerateArray().Take(10));
+                    list.AddRange(credits.GetProperty("cast").EnumerateArray().DistinctBy(c => Int(c, "id")).Take(10));
             }
             else if (HasItems(credits, "crew"))
             {
