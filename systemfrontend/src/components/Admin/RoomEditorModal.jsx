@@ -84,7 +84,7 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
             const requests = toAvailability.map(s => roomService.setSeatAvailable(s.id, s.isAvailable));
 
             if (localIsActive !== room.isActive) {
-                requests.push(roomService.toggleRoomActive(room.id));
+                requests.push(roomService.setRoomActive(room.id, localIsActive));
             }
 
             if (requests.length > 0) {

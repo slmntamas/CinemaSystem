@@ -97,12 +97,14 @@ const roomService = {
             return [];
         }
     },
-    toggleRoomActive: async (roomId) => {
+    setRoomActive: async (roomId, isActive) => {
         try {
-            const response = await axios.patch(`${API_URL}/${roomId}/toggle-active`);
+            const response = await axios.patch(`${API_URL}/${roomId}/active`, isActive, {
+                headers: { 'Content-Type': 'application/json' }
+            });
             return response.data;
         } catch (error) {
-            console.error("Hiba a terem státuszának váltásakor:", error);
+            console.error("Hiba a terem státuszának módosításakor:", error);
             throw error;
         }
     },

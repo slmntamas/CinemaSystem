@@ -153,13 +153,13 @@ namespace systembackend.Controllers
         }
 
         // PATCH: api/Room/5/toggle-active
-        [HttpPatch("{id}/toggle-active")]
-        public async Task<IActionResult> ToggleRoomActive(int id)
+        [HttpPatch("{id}/active")]
+        public async Task<IActionResult> SetRoomActive(int id, [FromBody] bool isActive)
         {
             var room = await _context.Rooms.FindAsync(id);
             if (room == null) return NotFound();
 
-            room.IsActive = !(room.IsActive ?? true);
+            room.IsActive = isActive;
             await _context.SaveChangesAsync();
 
             return Ok(new { message = "Terem státusza sikeresen frissítve!", isActive = room.IsActive });
