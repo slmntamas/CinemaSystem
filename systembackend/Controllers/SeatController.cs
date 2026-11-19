@@ -45,8 +45,19 @@ namespace systembackend.Controllers
             var seat = await _context.Seats.FindAsync(id);
             if (seat == null) return NotFound();
 
+            await using var tx = await _context.Database.BeginTransactionAsync();
+
             seat.IsAvailable = isAvailable;
             await _context.SaveChangesAsync();
+
+            if (!isAvailable)
+            {
+                await _context.ReservedSeats
+                    .Where(r => r.SeatId == id && r.IsConfirmed != true)
+                    .ExecuteDeleteAsync();
+            }
+
+            await tx.CommitAsync();
 
             return Ok(new { message = isAvailable ? "Szék újra elérhető." : "Szék kivonva a használatból.", isAvailable });
         }

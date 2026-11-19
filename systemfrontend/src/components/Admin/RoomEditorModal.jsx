@@ -72,7 +72,7 @@ function RoomEditorModal({ room, isOpen, onClose, onUpdate }) {
             if (toDeactivate.length > 0) {
                 const { affected } = await roomService.getDeactivationImpact(toDeactivate);
                 if (affected > 0 && !window.confirm(
-                    `Az inaktiválás ${affected} jövőbeli foglalást vagy jegyet érint. A meglévő jegyek érvényesek maradnak, de az érintett vendégeket neked kell értesíteni. Folytatod?`
+                    `Az inaktiválás ${affected} jövőbeli foglalást vagy jegyet érint. A kifizetett jegyek érvényesek maradnak. A még ki nem fizetett foglalásokból a szék törlődik. Folytatod?`
                 )) return;
             }
 
