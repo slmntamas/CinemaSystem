@@ -1,6 +1,7 @@
 import axios from 'axios';
+import { API_BASE_URL } from './apiConfig';
 
-const API_URL = 'https://localhost:7221/api/Screening';
+const API_URL = `${API_BASE_URL}/Screening`;
 
 const screeningService = {
     getAllScreenings: async () => {

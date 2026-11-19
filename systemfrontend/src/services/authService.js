@@ -1,6 +1,8 @@
 import axios from 'axios';
 
-const API_URL = 'https://localhost:7221/api/Auth';
+import { API_BASE_URL } from './apiConfig';
+
+const API_URL = `${API_BASE_URL}/Auth`;
 
 const authService = {
     login: async (email, password) => {

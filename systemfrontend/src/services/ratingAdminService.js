@@ -1,6 +1,7 @@
 import axios from 'axios';
+import { API_BASE_URL } from './apiConfig';
 
-const API_URL = 'https://localhost:7221/api/RatingAdmin';
+const API_URL = `${API_BASE_URL}/RatingAdmin`;
 
 const ratingAdminService = {
     getAll: async ({ search = '', status = 'all', sort = 'created', dir = 'desc', page = 1, pageSize = 20 } = {}) => {

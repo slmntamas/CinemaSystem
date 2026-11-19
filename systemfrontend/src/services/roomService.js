@@ -1,8 +1,9 @@
 import axios from 'axios';
+import { API_BASE_URL } from './apiConfig';
 
-const API_URL = 'https://localhost:7221/api/Room';
+const API_URL = `${API_BASE_URL}/Room`;
 
-const SEAT_API_URL = 'https://localhost:7221/api/Seat';
+const SEAT_API_URL = `${API_BASE_URL}/Seat`;
 
 const roomService = {
     getAllRooms: async () => {

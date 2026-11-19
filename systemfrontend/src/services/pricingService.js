@@ -1,6 +1,7 @@
 import axios from 'axios';
+import { API_BASE_URL } from './apiConfig';
 
-const API_URL = 'https://localhost:7221/api/Pricing';
+const API_URL = `${API_BASE_URL}/Pricing`;
 
 const pricingService = {
     getPricing: async () => {
