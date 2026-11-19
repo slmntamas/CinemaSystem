@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
@@ -14,7 +15,9 @@ namespace systembackend.Services.Recommendation
         private const string ImageBaseUrl = "https://image.tmdb.org/t/p/w500";
         private const int ModelEntryMaxHours = 24;
         private const int FallbackCacheMinutes = 1;
-        private const int BookedInPromptMax = 12;
+        private const int BookedInPromptMax = 10;
+        private const int MinLikedScore = 6;
+        private const int AssumedLikedScore = 7;
 
         private sealed record ModelEntry(List<RecommendationDto> Items, DateTime CreatedUtc);
         private sealed record FallbackEntry(List<RecommendationDto> Items, bool NeedsModel);
@@ -45,6 +48,8 @@ namespace systembackend.Services.Recommendation
             public string Status { get; set; } = "";
         }
 
+        private sealed record LikedFilm(string Title, float[]? Vector);
+
         private sealed class Prepared
         {
             public List<RecommendationDto> Fallback { get; set; } = new();
@@ -53,6 +58,7 @@ namespace systembackend.Services.Recommendation
             public List<string> LikedGenres { get; set; } = new();
             public List<PromptBooked> Booked { get; set; } = new();
             public List<Candidate> ModelCandidates { get; set; } = new();
+            public List<LikedFilm> LikedFilms { get; set; } = new();
         }
 
         public RecommendationService(CinemaDbContext context, MovieVectorStore store, IChatProvider chat,
@@ -146,6 +152,7 @@ namespace systembackend.Services.Recommendation
                     maxChars);
 
                 var sw = Stopwatch.StartNew();
+                _logger.LogDebug("Ajánló ({UserId}) prompt:\n{System}\n---\n{User}", userId, prompt.System, prompt.User);
                 var raw = await _chat.CompleteAsync(prompt.System, prompt.User, ct);
                 _logger.LogDebug("Ajánló ({UserId}) nyers válasz: {Raw}", userId, raw);
 
@@ -160,18 +167,42 @@ namespace systembackend.Services.Recommendation
                 }
 
                 var byId = prepared.ModelCandidates.ToDictionary(c => c.Id);
-                var items = picks.Select(p => ToDto(byId[p.Id], p.Reason)).ToList();
+                var likedSet = new HashSet<string>(prepared.LikedGenres, StringComparer.OrdinalIgnoreCase);
+                var allGenres = await _context.Genres.AsNoTracking().Select(g => g.Type).ToListAsync(ct);
+
+                var items = new List<RecommendationDto>();
+                foreach (var p in picks)
+                {
+                    var candidate = byId[p.Id];
+                    var otherTitles = prepared.ModelCandidates.Where(x => x.Id != candidate.Id).Select(x => x.Title);
+                    var reason = p.Reason;
+
+                    if (reason != null)
+                    {
+                        var problem = RecommendationPrompt.CheckReason(reason, candidate.Title, prepared.Booked, otherTitles);
+                        if (problem != null)
+                        {
+                            _logger.LogInformation(
+                                "Ajánló ({UserId}): a(z) {MovieId} indoklása elutasítva ({Problem}), a tartalék indoklás kerül a helyére. Eredeti: {Reason}",
+                                userId, candidate.Id, problem, reason);
+                            reason = null;
+                        }
+                    }
+
+                    items.Add(ToDto(candidate, reason != null
+                        ? RecommendationPrompt.FixArticles(reason)
+                        : FallbackReason(candidate, likedSet, prepared.LikedFilms)));
+                }
 
                 if (items.Count < _options.PickCount)
                 {
                     var used = picks.Select(p => p.Id).ToHashSet();
-                    var likedSet = new HashSet<string>(prepared.LikedGenres, StringComparer.OrdinalIgnoreCase);
 
                     foreach (var c in prepared.ModelCandidates)
                     {
                         if (items.Count >= _options.PickCount) break;
                         if (used.Add(c.Id))
-                            items.Add(ToDto(c, OverlapReason(c, likedSet)));
+                            items.Add(ToDto(c, FallbackReason(c, likedSet, prepared.LikedFilms)));
                     }
                 }
 
@@ -261,6 +292,20 @@ namespace systembackend.Services.Recommendation
 
             var historyIds = history.Select(h => h.MovieId).ToList();
 
+            var likedHistory = history
+                .Select(h => new
+                {
+                    h.MovieId,
+                    h.Last,
+                    h.Watched,
+                    Score = scores.TryGetValue(h.MovieId, out var s) ? (int?)s : null
+                })
+                .Where(h => h.Score == null || h.Score >= MinLikedScore)
+                .OrderByDescending(h => h.Score ?? AssumedLikedScore)
+                .ThenByDescending(h => h.Last)
+                .ToList();
+            var likedHistoryIds = likedHistory.Select(h => h.MovieId).ToList();
+
             if (_options.ExcludeBookedMovies)
             {
                 var bookedIds = historyIds.ToHashSet();
@@ -276,7 +321,7 @@ namespace systembackend.Services.Recommendation
                 LikedGenres = liked
             };
 
-            if (liked.Count == 0 && historyIds.Count == 0)
+            if (liked.Count == 0 && likedHistoryIds.Count == 0)
             {
                 var byVote = candidates
                     .OrderByDescending(c => c.Vote ?? 0m)
@@ -285,7 +330,7 @@ namespace systembackend.Services.Recommendation
 
                 prepared.Fallback = byVote
                     .Take(_options.MaxCount)
-                    .Select(c => ToDto(c, "Magasra értékelt"))
+                    .Select(c => ToDto(c, FallbackReason(c, likedSet, prepared.LikedFilms)))
                     .ToList();
                 prepared.ModelCandidates = byVote.Take(Math.Max(1, _options.CandidateCount)).ToList();
                 prepared.NeedsModel = _options.ChatEnabled && prepared.ModelCandidates.Count > 0;
@@ -294,19 +339,24 @@ namespace systembackend.Services.Recommendation
 
             var bookedRows = await _context.Movies
                 .AsNoTracking()
-                .Where(m => historyIds.Contains(m.Id))
+                .Where(m => likedHistoryIds.Contains(m.Id))
                 .Select(m => new { m.Id, m.Title, m.MovieDescription, Genres = m.Genres.Select(g => g.Type).ToList() })
                 .ToListAsync(ct);
             var bookedById = bookedRows.ToDictionary(m => m.Id);
 
-            prepared.Booked = history
+            prepared.LikedFilms = likedHistory
+                .Where(h => bookedById.ContainsKey(h.MovieId))
+                .Select(h => new LikedFilm(bookedById[h.MovieId].Title, _store.Get($"movie-{h.MovieId}")))
+                .ToList();
+
+            prepared.Booked = likedHistory
                 .Where(h => bookedById.ContainsKey(h.MovieId))
                 .Take(BookedInPromptMax)
                 .Select(h => new PromptBooked(
                     bookedById[h.MovieId].Title,
                     bookedById[h.MovieId].Genres,
                     bookedById[h.MovieId].MovieDescription,
-                    scores.TryGetValue(h.MovieId, out var score) ? (int?)score : null,
+                    h.Score,
                     h.Watched))
                 .ToList();
 
@@ -316,7 +366,7 @@ namespace systembackend.Services.Recommendation
                 var v = _store.Get($"genre-{g.Id}");
                 if (v != null) sources.Add(v);
             }
-            foreach (var id in historyIds)
+            foreach (var id in likedHistoryIds)
             {
                 var v = _store.Get($"movie-{id}");
                 if (v != null) sources.Add(v);
@@ -354,17 +404,39 @@ namespace systembackend.Services.Recommendation
             prepared.ModelCandidates = ranked.Take(Math.Max(1, _options.CandidateCount)).ToList();
             prepared.Fallback = ranked
                 .Take(_options.MaxCount)
-                .Select(c => ToDto(c, OverlapReason(c, likedSet)))
+                .Select(c => ToDto(c, FallbackReason(c, likedSet, prepared.LikedFilms)))
                 .ToList();
             prepared.NeedsModel = _options.ChatEnabled && prepared.ModelCandidates.Count > 0;
 
             return prepared;
         }
 
-        private static string? OverlapReason(Candidate c, HashSet<string> liked)
+        private string FallbackReason(Candidate c, HashSet<string> likedGenres, IReadOnlyList<LikedFilm> likedFilms)
         {
-            var match = c.Genres.FirstOrDefault(liked.Contains);
-            return match != null ? $"Kedvenc műfajod: {match}" : null;
+            var genre = c.Genres.FirstOrDefault(likedGenres.Contains);
+            if (genre != null) return $"Kedvenc műfajod: {genre}";
+
+            var cv = _store.Get($"movie-{c.Id}");
+            if (cv != null)
+            {
+                LikedFilm? best = null;
+                var bestScore = double.NegativeInfinity;
+                foreach (var f in likedFilms)
+                {
+                    if (f.Vector == null || f.Vector.Length != cv.Length) continue;
+                    var score = Dot(cv, f.Vector);
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        best = f;
+                    }
+                }
+                if (best != null) return $"Hasonló, mint: {best.Title}";
+            }
+
+            if (c.Vote is > 0) return $"TMDB-értékelés: {c.Vote.Value.ToString("0.0", CultureInfo.InvariantCulture)}";
+
+            return c.Status == MovieShowStatus.NowShowing ? "Most műsoron" : "Hamarosan a mozikban";
         }
 
         private static RecommendationDto ToDto(Candidate c, string? reason) => new()

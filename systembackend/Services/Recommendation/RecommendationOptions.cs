@@ -17,11 +17,14 @@
         public int ChatGpuLayerCount { get; set; } = 99;
         public int ChatContextSize { get; set; } = 6144;
         public int ChatMaxTokens { get; set; } = 500;
+        public float ChatTemperature { get; set; } = 0.6f;
+        public float ChatTopP { get; set; } = 0.8f;
+        public int ChatTopK { get; set; } = 20;
         public int ChatIdleUnloadMinutes { get; set; } = 5;
         public int ChatRetryMinutes { get; set; } = 5;
-        public int CandidateCount { get; set; } = 40;
+        public int CandidateCount { get; set; } = 25;
         public int PickCount { get; set; } = 5;
-        public int DescriptionLength { get; set; } = 160;
+        public int DescriptionLength { get; set; } = 250;
 
         public int ResultCacheMinutes { get; set; } = 60;
         public bool ExcludeBookedMovies { get; set; } = true;

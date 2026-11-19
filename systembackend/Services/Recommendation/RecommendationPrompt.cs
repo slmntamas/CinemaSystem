@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Globalization;
 
 namespace systembackend.Services.Recommendation
@@ -15,18 +16,20 @@ namespace systembackend.Services.Recommendation
             IReadOnlyList<PromptMovie> candidates, int pickCount, int descriptionLength, int maxChars)
         {
             var system =
-                "Te egy mozi ajánlórendszere vagy. A feladatod: a felhasználó adatai alapján kiválasztani a megadott JELÖLTEK közül azt a " + pickCount + " filmet, amelyet a legszívesebben megnézne, és rangsorolni őket (az első a legjobb).\n" +
+                "Te egy mozi ajánlórendszere vagy. A felhasználó adatai alapján válaszd ki a megadott JELÖLTEK közül azt a " + pickCount + " filmet, amelyet a legszívesebben megnézne, rangsorold őket (az első a legjobb), és mindegyikhez írj rövid, személyes indoklást.\n" +
                 "Az adatok jelentése:\n" +
                 "- Kedvelt műfajok: a felhasználó a profiljában maga jelölte meg őket.\n" +
-                "- Korábbi filmjei: amelyekre jegyet vett, a legutóbbi elöl. Az „értékelése” a felhasználó saját pontszáma 1-től 10-ig (1 = egyáltalán nem tetszett, 10 = nagyon tetszett). A „nem értékelte” azt jelenti, hogy látta, de nem adott pontot. A „még nem látta” azt jelenti, hogy egy későbbi vetítésre van jegye.\n" +
+                "- Korábbi filmjei: amelyekre jegyet vett és tetszettek neki, a legjobbra értékelt elöl. Az „értékelése” a felhasználó saját pontszáma 1-től 10-ig. A „nem értékelte” azt jelenti, hogy látta, nem adott pontot, de feltehetően tetszett neki. A „még nem látta” azt jelenti, hogy egy későbbi vetítésre van jegye, tehát érdekli.\n" +
                 "- TMDB: a film közönségértékelése 0-tól 10-ig.\n" +
                 "- Állapot: „Most műsoron” = jelenleg vannak vetítései, „Hamarosan” = később kerül műsorra.\n" +
                 "Hogy ezekből mire következtetsz, és melyik adatot mennyire veszed figyelembe, azt te döntöd el.\n" +
                 "Szabályok:\n" +
                 "1) Csak a jelöltek azonosítói használhatók, mindegyik legfeljebb egyszer.\n" +
                 "2) Pontosan " + pickCount + " filmet adj. Ha nincs ennyi nagyon jó találat, válaszd a legközelebb állókat.\n" +
-                "3) Az indoklás egy rövid, természetes magyar mondat (legfeljebb 15 szó, a film címét ne ismételd meg). Csak a megadott adatokra hivatkozhat, semmit ne találj ki a filmről, és ne állítsd egy filmről, hogy olyan műfajú, amit a műfajai között nem látsz.\n" +
-                "4) Kizárólag érvényes JSON-t adj vissza, más szöveget ne: {\"ajanlasok\":[{\"id\":<szám>,\"indoklas\":\"...\"}]}";
+                "3) Az indoklás egy természetes magyar mondat, legfeljebb 15 szó, tegezve. Azt írd le, miért tetszhet neki ez a film.\n" +
+                "4) Más filmre csak a „Korábbi filmjei” közül hivatkozz. A film saját címét és a többi jelölt címét ne írd le.\n" +
+                "Példa: „Ha tetszett a Holdutazás, ez is egy nagy léptékű utazás az ismeretlenbe.” (a cím kitalált)\n" +
+                "5) Kizárólag érvényes JSON-t adj vissza, más szöveget ne: {\"ajanlasok\":[{\"id\":<szám>,\"indoklas\":\"...\"}]}";
 
             var sb = new StringBuilder();
             sb.AppendLine("FELHASZNÁLÓ:");
@@ -37,7 +40,7 @@ namespace systembackend.Services.Recommendation
 
             if (booked.Count > 0)
             {
-                sb.AppendLine("- Korábbi filmjei (a legutóbbi elöl):");
+                sb.AppendLine("- Korábbi filmjei (a legjobbra értékelt elöl):");
                 foreach (var b in booked)
                 {
                     var desc = Short(b.Description, 120);
@@ -121,7 +124,49 @@ namespace systembackend.Services.Recommendation
 
             return result;
         }
+        public static string? CheckReason(string reason, string ownTitle, IReadOnlyList<PromptBooked> liked, IEnumerable<string> otherTitles)
+        {
+            var text = reason.ToLowerInvariant();
+            foreach (var l in liked)
+                text = RemoveTitle(text, l.Title);
 
+            if (ContainsTitle(text, ownTitle))
+                return "a film saját címét említi";
+
+            foreach (var other in otherTitles)
+            {
+                if (ContainsTitle(text, other))
+                    return $"másik jelöltre hivatkozik: {other}";
+            }
+
+            return null;
+        }
+
+        public static string FixArticles(string reason) =>
+            Regex.Replace(reason, @"\b(a|az) (A|Az) ", "$2 ");
+
+        private static IEnumerable<string> TitleVariants(string title)
+        {
+            var full = title.Trim().ToLowerInvariant();
+            if (full.Length >= 3) yield return full;
+
+            var colon = full.IndexOf(':');
+            if (colon > 0)
+            {
+                var head = full[..colon].Trim();
+                if (head.Length >= 4) yield return head;
+            }
+        }
+
+        private static bool ContainsTitle(string text, string title) =>
+            TitleVariants(title).Any(v => Regex.IsMatch(text, @"(?<!\w)" + Regex.Escape(v)));
+
+        private static string RemoveTitle(string text, string title)
+        {
+            foreach (var variant in TitleVariants(title))
+                text = text.Replace(variant, " ");
+            return text;
+        }
         private static string Genres(IReadOnlyList<string> genres) =>
             genres.Count > 0 ? string.Join(", ", genres) : "-";
 

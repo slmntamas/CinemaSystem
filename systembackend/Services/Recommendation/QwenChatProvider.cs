@@ -49,7 +49,12 @@ namespace systembackend.Services.Recommendation
                 {
                     MaxTokens = _options.ChatMaxTokens,
                     AntiPrompts = new[] { "<|im_end|>" },
-                    SamplingPipeline = new DefaultSamplingPipeline { Temperature = 0.2f }
+                    SamplingPipeline = new DefaultSamplingPipeline
+                    {
+                        Temperature = _options.ChatTemperature,
+                        TopP = _options.ChatTopP,
+                        TopK = _options.ChatTopK
+                    }
                 };
 
                 var sw = Stopwatch.StartNew();
