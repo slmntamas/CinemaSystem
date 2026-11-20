@@ -51,8 +51,6 @@ public partial class CinemaDbContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
-    public virtual DbSet<UserActivityLog> UserActivityLogs { get; set; }
-
     public virtual DbSet<UserProfile> UserProfiles { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -456,27 +454,6 @@ public partial class CinemaDbContext : DbContext
                         j.IndexerProperty<int>("UserId").HasColumnName("UserID");
                         j.IndexerProperty<int>("GenreId").HasColumnName("GenreID");
                     });
-        });
-
-        modelBuilder.Entity<UserActivityLog>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("PK__UserActi__3214EC270371AEAD");
-
-            entity.Property(e => e.Id).HasColumnName("ID");
-            entity.Property(e => e.ActivityTimestamp).HasDefaultValueSql("(getdate())");
-            entity.Property(e => e.ActivityType).HasMaxLength(100);
-            entity.Property(e => e.MovieId).HasColumnName("MovieID");
-            entity.Property(e => e.UserId).HasColumnName("UserID");
-
-            entity.HasOne(d => d.Movie).WithMany(p => p.UserActivityLogs)
-                .HasForeignKey(d => d.MovieId)
-                .OnDelete(DeleteBehavior.Cascade)
-                .HasConstraintName("FK__UserActiv__Movie__2DE6D218");
-
-            entity.HasOne(d => d.User).WithMany(p => p.UserActivityLogs)
-                .HasForeignKey(d => d.UserId)
-                .OnDelete(DeleteBehavior.SetNull)
-                .HasConstraintName("FK__UserActiv__UserI__2CF2ADDF");
         });
 
         modelBuilder.Entity<UserProfile>(entity =>

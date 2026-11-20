@@ -31,8 +31,6 @@ public partial class User
 
     public virtual Role? Role { get; set; }
 
-    public virtual ICollection<UserActivityLog> UserActivityLogs { get; set; } = new List<UserActivityLog>();
-
     public virtual UserProfile? UserProfile { get; set; }
 
     public virtual ICollection<Genre> Genres { get; set; } = new List<Genre>();

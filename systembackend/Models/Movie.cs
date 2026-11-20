@@ -59,7 +59,5 @@ public partial class Movie
 
     public virtual Studio? Studio { get; set; }
 
-    public virtual ICollection<UserActivityLog> UserActivityLogs { get; set; } = new List<UserActivityLog>();
-
     public virtual ICollection<Genre> Genres { get; set; } = new List<Genre>();
 }
