@@ -168,14 +168,13 @@ namespace systembackend.Services.Recommendation
 
                 var byId = prepared.ModelCandidates.ToDictionary(c => c.Id);
                 var likedSet = new HashSet<string>(prepared.LikedGenres, StringComparer.OrdinalIgnoreCase);
-                var allGenres = await _context.Genres.AsNoTracking().Select(g => g.Type).ToListAsync(ct);
 
                 var items = new List<RecommendationDto>();
                 foreach (var p in picks)
                 {
                     var candidate = byId[p.Id];
                     var otherTitles = prepared.ModelCandidates.Where(x => x.Id != candidate.Id).Select(x => x.Title);
-                    var reason = p.Reason;
+                    var reason = await GenerateReasonAsync(userId, candidate, prepared, likedSet, ct);
 
                     if (reason != null)
                     {
@@ -192,6 +191,12 @@ namespace systembackend.Services.Recommendation
                     items.Add(ToDto(candidate, reason != null
                         ? RecommendationPrompt.FixArticles(reason)
                         : FallbackReason(candidate, likedSet, prepared.LikedFilms)));
+                }
+
+                if (_queue.Version(userId) != version)
+                {
+                    _logger.LogInformation("Ajánló ({UserId}): az eredmény elavult, eldobva.", userId);
+                    return;
                 }
 
                 if (items.Count < _options.PickCount)
@@ -345,7 +350,7 @@ namespace systembackend.Services.Recommendation
             var bookedById = bookedRows.ToDictionary(m => m.Id);
 
             prepared.LikedFilms = likedHistory
-                .Where(h => bookedById.ContainsKey(h.MovieId))
+                .Where(h => h.Watched && bookedById.ContainsKey(h.MovieId))
                 .Select(h => new LikedFilm(bookedById[h.MovieId].Title, _store.Get($"movie-{h.MovieId}")))
                 .ToList();
 
@@ -411,28 +416,68 @@ namespace systembackend.Services.Recommendation
             return prepared;
         }
 
+        private async Task<string?> GenerateReasonAsync(int userId, Candidate c, Prepared prepared,
+            HashSet<string> likedSet, CancellationToken ct)
+        {
+            var sharedGenre = c.Genres.FirstOrDefault(likedSet.Contains);
+            var (similar, similarity) = MostSimilarLiked(c, prepared.LikedFilms);
+
+            var prompt = RecommendationPrompt.BuildReason(
+                prepared.LikedGenres,
+                prepared.Booked,
+                new PromptMovie(c.Id, c.Title, c.ReleaseDate?.Year, c.Genres, c.Description, c.Vote, c.Status),
+                sharedGenre,
+                similar?.Title,
+                _options.DescriptionLength);
+
+            try
+            {
+                _logger.LogDebug("Ajánló ({UserId}) indoklás prompt a(z) {MovieId} filmhez (hasonlóság: {Similarity:0.000}):\n{User}",
+                    userId, c.Id, similarity, prompt.User);
+                var raw = await _chat.CompleteAsync(prompt.System, prompt.User, ct);
+                _logger.LogDebug("Ajánló ({UserId}) indoklás a(z) {MovieId} filmhez: {Raw}", userId, c.Id, raw);
+                return RecommendationPrompt.CleanReason(raw);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Ajánló ({UserId}): a(z) {MovieId} indoklása nem készült el, a tartalék indoklás kerül a helyére.",
+                    userId, c.Id);
+                return null;
+            }
+        }
+
+        private (LikedFilm? Film, double Score) MostSimilarLiked(Candidate c, IReadOnlyList<LikedFilm> likedFilms)
+        {
+            var cv = _store.Get($"movie-{c.Id}");
+            if (cv == null) return (null, double.NegativeInfinity);
+
+            LikedFilm? best = null;
+            var bestScore = double.NegativeInfinity;
+            foreach (var f in likedFilms)
+            {
+                if (f.Vector == null || f.Vector.Length != cv.Length) continue;
+                var score = Dot(cv, f.Vector);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = f;
+                }
+            }
+
+            return (best, bestScore);
+        }
+
         private string FallbackReason(Candidate c, HashSet<string> likedGenres, IReadOnlyList<LikedFilm> likedFilms)
         {
             var genre = c.Genres.FirstOrDefault(likedGenres.Contains);
             if (genre != null) return $"Kedvenc műfajod: {genre}";
 
-            var cv = _store.Get($"movie-{c.Id}");
-            if (cv != null)
-            {
-                LikedFilm? best = null;
-                var bestScore = double.NegativeInfinity;
-                foreach (var f in likedFilms)
-                {
-                    if (f.Vector == null || f.Vector.Length != cv.Length) continue;
-                    var score = Dot(cv, f.Vector);
-                    if (score > bestScore)
-                    {
-                        bestScore = score;
-                        best = f;
-                    }
-                }
-                if (best != null) return $"Hasonló, mint: {best.Title}";
-            }
+            var (best, _) = MostSimilarLiked(c, likedFilms);
+            if (best != null) return $"Hasonló, mint: {best.Title}";
 
             if (c.Vote is > 0) return $"TMDB-értékelés: {c.Vote.Value.ToString("0.0", CultureInfo.InvariantCulture)}";
 

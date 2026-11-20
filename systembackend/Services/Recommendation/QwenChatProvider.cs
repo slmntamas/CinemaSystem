@@ -17,6 +17,7 @@ namespace systembackend.Services.Recommendation
 
         private LLamaWeights? _weights;
         private ModelParams? _parameters;
+        private LLamaContext? _context;
         private DateTime _lastUsedUtc = DateTime.UtcNow;
 
         public QwenChatProvider(IOptions<RecommendationOptions> options, IHostEnvironment env, ILogger<QwenChatProvider> logger)
@@ -44,7 +45,8 @@ namespace systembackend.Services.Recommendation
                     $"<|im_start|>user\n{user}<|im_end|>\n" +
                     "<|im_start|>assistant\n<think>\n\n</think>\n\n";
 
-                var executor = new StatelessExecutor(_weights!, _parameters!);
+                _context!.NativeHandle.MemoryClear();
+                var executor = new InteractiveExecutor(_context);
                 var inference = new InferenceParams
                 {
                     MaxTokens = _options.ChatMaxTokens,
@@ -71,7 +73,7 @@ namespace systembackend.Services.Recommendation
                     "Ajánló chat: prompt {Chars} karakter, első token {First} ms, összesen {Total} ms.",
                     prompt.Length, firstTokenMs, sw.ElapsedMilliseconds);
 
-                return output.ToString();
+                return output.ToString().Replace("<|im_end|>", "").Trim();
             }
             finally
             {
@@ -120,6 +122,8 @@ namespace systembackend.Services.Recommendation
         {
             if (_weights == null) return;
 
+            _context?.Dispose();
+            _context = null;
             _weights.Dispose();
             _weights = null;
             _parameters = null;
@@ -128,7 +132,7 @@ namespace systembackend.Services.Recommendation
 
         private void EnsureLoaded()
         {
-            if (_weights != null) return;
+            if (_weights != null && _context != null) return;
 
             if (!File.Exists(_modelPath))
                 throw new FileNotFoundException($"Az ajánló chat modell nem található: {_modelPath}");
@@ -142,6 +146,7 @@ namespace systembackend.Services.Recommendation
             };
 
             _weights = LLamaWeights.LoadFromFile(_parameters);
+            _context = _weights.CreateContext(_parameters);
         }
     }
 }
