@@ -1,5 +1,6 @@
 ﻿import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import ExternalSources from './ExternalSources';
 
 const MENU_ITEMS = [
     { path: '/admin', label: 'Vezérlőpult' },
@@ -41,7 +42,7 @@ function Sidebar() {
             <div className="mx-6 h-px bg-white/10"></div>
 
             {/* MENÜ */}
-            <nav className="flex-1 px-4 py-6 space-y-1.5">
+            <nav className="flex-1 overflow-y-auto px-4 py-6 space-y-1.5">
                 {MENU_ITEMS.map((item) => (
                     <Link
                         key={item.path}
@@ -54,6 +55,10 @@ function Sidebar() {
                     </Link>
                 ))}
             </nav>
+
+            <div className="px-6 pb-4">
+                <ExternalSources compact />
+            </div>
 
             {/* FELHASZNÁLÓ */}
             <div className="p-6 border-t border-white/10 space-y-4">
