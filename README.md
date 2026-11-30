@@ -24,8 +24,8 @@ Hardver: legalább 8 GB memória, az AI-alapú ajánlóval 16 GB. Az ajánló GP
 
 2. Az adatbázis létrehozása
 
-Az SQL Server Management Studióban a helyi SQL Server példányhoz csatlakozva a database/CinemaDB.sql szkriptet kell lefuttatni. A szkript létrehozza a CinemaDB adatbázist, a táblákat, a kényszereket és az alapadatokat.
-
+Az SQL Server Management Studióban a helyi SQL Server példányhoz csatlakozva a database/CinemaDBSchema.sql szkriptet kell lefuttatni. A szkript létrehozza a CinemaDB adatbázist, a táblákat, a kényszereket és az alapadatokat.
+Ha a gépen már létezik CinemaDB nevű adatbázis, a szkript hibával leáll. Ilyenkor a meglévő adatbázist előbb törölni vagy át kell nevezni.
 
 3. A szerver beállítása
 
@@ -72,6 +72,7 @@ A fájlok a letöltési oldal Files and versions fülén érhetők el. A fájln�
 
 Modellek nélkül az appsettings.json Recommendation szekciójában az Enabled értéket false-ra kell állítani. Ekkor a rendszer minden más funkciója változatlanul működik, csak a „Neked ajánlott” sor nem jelenik meg.
 
+Videokártya nélkül a Recommendation szekcióban a ChatGpuLayerCount értéket 0-ra kell állítani, ekkor a nyelvi modell is processzoron fut, lassabban.
 
 4. A szerver indítása
 
